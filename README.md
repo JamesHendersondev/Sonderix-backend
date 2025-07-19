@@ -1,55 +1,53 @@
 # Sonderix Backend
 
-The backend platform for the Sonderix authentication and billing service.
+> 🚧 **Status:** This project is under active development. The core foundation, tooling, and quality-assurance systems are complete. Feature development is the next phase.
+
+The backend platform for the Sonderix authentication and billing service, built with a modern, scalable architecture.
 
 ---
 
-## Local Development Setup
+## Local Development
 
 ### Prerequisites
 
-- [Node.js](https://nodejs.org/) (v20.x or higher)
-- [npm](https://www.npmjs.com/)
-- [Docker](https://www.docker.com/) & [Docker Compose](https://docs.docker.com/compose/)
+-   [Node.js](https://nodejs.org/) (v20.x or higher)
+-   [npm](https://www.npmjs.com/)
+-   [Docker](https://www.docker.com/) & [Docker Compose](https://docs.docker.com/compose/)
 
-### Instructions
+### Core Setup
 
 1.  **Install Dependencies**
-
     ```bash
     npm install
     ```
 
-2.  **Setup Environment**
-
-    ```bash
-    cp .env.example .env
-    ```
-
-    _Update the `.env` file with your database credentials._
+2.  **Configure Environment**
+    *   Create your local environment file by copying the example:
+        ```bash
+        cp .env.example .env
+        ```
+    *   Update the `.env` file with your specific credentials, especially for the database.
 
 3.  **Start Services**
-    _This command starts the PostgreSQL and Redis containers._
-
-    ```bash
-    docker-compose up -d
-    ```
+    *   The local database (PostgreSQL) and cache (Redis) are managed via Docker. Once the `docker-compose.yml` is finalized, you will start them with:
+        ```bash
+        docker-compose up -d
+        ```
 
 4.  **Run Database Migrations**
+    *   After the database service is running, apply the schema:
+        ```bash
+        npm run db:migrate:dev
+        ```
 
-    ```bash
-    npm run db:migrate:dev
-    ```
-
-5.  **Start the Development Server**
-    ```bash
-    npm run dev
-    ```
-
-The server will be running at `http://localhost:3000` (or the port specified in your `.env` file).
+5.  **Run the Development Server**
+    *   This command starts the application with hot-reloading.
+        ```bash
+        npm run dev
+        ```
 
 ---
 
 ## License
 
-This project is `UNLICENSED`.
+This project is proprietary and `UNLICENSED`.
