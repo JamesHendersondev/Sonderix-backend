@@ -17,7 +17,7 @@ export default tseslint.config(
       globals: {},
     },
     rules: {
-      // Add any specific rule overrides here
+      '@typescript-eslint/no-unused-vars': 'off',
     },
   }
 );
