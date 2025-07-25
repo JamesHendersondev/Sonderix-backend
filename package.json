@@ -39,26 +39,18 @@
   ],
   "author": "Sonderix Project",
   "license": "UNLICENSED",
-  "dependencies": {
-    "@prisma/client": "^6.12.0",
-    "cors": "^2.8.5",
-    "dotenv": "^17.2.0",
-    "express": "^4.21.2",
-    "express-async-errors": "^3.1.1",
-    "helmet": "^8.1.0",
-    "zod": "^4.0.5"
-  },
   "devDependencies": {
     "@commitlint/cli": "^19.8.1",
     "@commitlint/config-conventional": "^19.8.1",
-    "@types/express": "^5.0.3",
     "@types/node": "^24.0.15",
     "@typescript-eslint/eslint-plugin": "^8.37.0",
     "@typescript-eslint/parser": "^8.37.0",
     "@vitest/coverage-v8": "^3.2.4",
     "eslint": "^9.31.0",
     "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-import": "^2.32.0",
     "eslint-plugin-prettier": "^5.5.3",
+    "eslint-plugin-security": "^3.0.1",
     "husky": "^9.1.7",
     "lint-staged": "^16.1.2",
     "pino-pretty": "^13.0.0",
@@ -71,5 +63,9 @@
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.37.0",
     "vitest": "^3.2.4"
+  },
+  "dependencies": {
+    "dotenv": "^17.2.0",
+    "zod": "^4.0.5"
   }
 }
