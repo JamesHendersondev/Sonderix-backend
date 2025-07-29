@@ -1,8 +1,8 @@
-console.log('Sonderix backend starting...');
 import '@/config/env';
+import app from '@/app';
+import { logger } from './lib/logger';
 
-const main = () => {
-  console.log('Server is up and running on port 3000');
-};
-
-main();
+app.listen(process.env.PORT, () => {
+  logger.info(`Server is running on http://localhost:${process.env.PORT}`);
+  logger.info(`Environment: ${process.env.NODE_ENV}`);
+});
