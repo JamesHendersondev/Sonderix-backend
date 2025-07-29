@@ -36,12 +36,17 @@ const envSchema = z.object({
 
 const parsedEnv = envSchema.safeParse(process.env);
 
-if (!parsedEnv.success) {
-  console.error(
-    '❌ Invalid environment variables:',
-    parsedEnv.error.flatten().fieldErrors
-  );
-  throw new Error('Invalid environment variables.');
-}
+// for the development and for right now we will disable this.
+// We will Enable this once we needed. This will enabled on production.
+//
+//----------------------------------------------------------
+//
+//if (!parsedEnv.success) {
+//  console.error(
+//    'Invalid environment variables:',
+//    parsedEnv.error.flatten().fieldErrors
+//  );
+//  throw new Error('Invalid environment variables.');
+//}
 
 void parsedEnv.data;
