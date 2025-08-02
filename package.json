@@ -9,7 +9,7 @@
   },
   "scripts": {
     "build": "rimraf dist && tsc && tsc-alias",
-    "start": "node dist/index.js",
+    "start": "cross-env NODE_ENV=production node dist/index.js",
     "dev": "tsx watch src/index.ts",
     "dev:start": "tsx watch src/index.ts",
     "clean": "rimraf dist coverage",
@@ -47,6 +47,7 @@
     "@typescript-eslint/eslint-plugin": "^8.37.0",
     "@typescript-eslint/parser": "^8.37.0",
     "@vitest/coverage-v8": "^3.2.4",
+    "cross-env": "^10.0.0",
     "eslint": "^9.31.0",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-import": "^2.32.0",

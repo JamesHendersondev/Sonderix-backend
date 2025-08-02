@@ -32,6 +32,9 @@ const envSchema = z.object({
 
   // CORS
   CORS_ORIGIN: z.string().url({ message: 'CORS_ORIGIN must be a valid URL' }),
+
+  // Server Close Delay
+  GRACEFUL_SHUTDOWN_TIMEOUT: z.number().int().nonnegative(),
 });
 
 const parsedEnv = envSchema.safeParse(process.env);
