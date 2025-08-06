@@ -1,8 +1,20 @@
 import express, { Response, Request } from 'express';
-import { logger, httpLogger } from '@/lib/logger';
+import { httpLogger, logger } from '@/lib/logger';
+import helmet from 'helmet';
+import cors from 'cors';
+
+const origin = process.env.CORS_ORIGIN || 'http://localhost:3000/';
+if (!process.env.CORS_ORIGIN) {
+  logger.warn('CORS_ORIGIN is not set. Defaulting to http://localhost:3000/');
+}
 
 const app = express();
+
 app.use(httpLogger);
+app.use(helmet());
+app.use(cors({ origin, credentials: true }));
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 
 app.get('/', (req: Request, res: Response) => {
   res.send('Hello World');

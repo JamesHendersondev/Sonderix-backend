@@ -35,6 +35,9 @@ const envSchema = z.object({
 
   // Server Close Delay
   GRACEFUL_SHUTDOWN_TIMEOUT: z.number().int().nonnegative(),
+
+  // Frontend URL
+  FRONTEND_URL: z.string().url({ message: 'FRONTEND_URL must be a valid URL' }),
 });
 
 const parsedEnv = envSchema.safeParse(process.env);
