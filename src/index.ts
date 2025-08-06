@@ -1,6 +1,6 @@
 import '@/config/env';
 import app from '@/app';
-import { logger } from './lib/logger';
+import { logger } from '@/lib/logger';
 import { type Server } from 'http';
 import terminateAlert from '@/utils/shutdown';
 

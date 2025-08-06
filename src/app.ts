@@ -2,6 +2,8 @@ import express, { Response, Request } from 'express';
 import { httpLogger, logger } from '@/lib/logger';
 import helmet from 'helmet';
 import cors from 'cors';
+import notFound from '@/shared/middleware/not-found.middleware';
+import errorMiddleware from '@/shared/middleware/error.middleware';
 
 const origin = process.env.CORS_ORIGIN || 'http://localhost:3000/';
 if (!process.env.CORS_ORIGIN) {
@@ -20,4 +22,6 @@ app.get('/', (req: Request, res: Response) => {
   res.send('Hello World');
 });
 
+app.use(notFound);
+app.use(errorMiddleware);
 export default app;

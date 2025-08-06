@@ -38,6 +38,9 @@ const envSchema = z.object({
 
   // Frontend URL
   FRONTEND_URL: z.string().url({ message: 'FRONTEND_URL must be a valid URL' }),
+
+  // Console Log Errors
+  LOG_ERRORS: z.boolean().default(false),
 });
 
 const parsedEnv = envSchema.safeParse(process.env);
