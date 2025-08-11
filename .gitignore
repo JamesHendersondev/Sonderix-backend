@@ -48,3 +48,5 @@ coverage/
 # Misc
 .node_repl_history
 *.tgz
+
+/src/generated/prisma
