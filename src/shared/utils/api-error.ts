@@ -1,3 +1,16 @@
+interface AppErrorOptions {
+  message: string;
+  statusCode: number;
+  isOperational?: boolean;
+  originalError?: Error;
+  isUnExpectedError?: boolean;
+  code?: string;
+}
+
+type AppErrorConstructorArgs =
+  | [AppErrorOptions]
+  | [string, number, boolean?, Error?, boolean?, string?];
+
 class AppError extends Error {
   statusCode: number;
   isOperational: boolean;
@@ -5,13 +18,13 @@ class AppError extends Error {
   isUnExpectedError?: boolean;
   code?: string;
 
-  constructor(...args: any[]) {
+  constructor(...args: AppErrorConstructorArgs) {
     if (
       args.length === 1 &&
       typeof args[0] === 'object' &&
       !Array.isArray(args[0])
     ) {
-      const options = args[0];
+      const options = args[0] as AppErrorOptions;
       super(options.message);
       this.statusCode = options.statusCode;
       this.isOperational = options.isOperational ?? true;
@@ -26,7 +39,8 @@ class AppError extends Error {
         originalError,
         isUnExpectedError = false,
         code,
-      ] = args;
+      ] = args as [string, number, boolean?, Error?, boolean?, string?];
+
       super(message);
       this.statusCode = statusCode;
       this.isOperational = isOperational;
