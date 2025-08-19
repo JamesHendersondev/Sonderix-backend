@@ -4,6 +4,7 @@ import helmet from 'helmet';
 import cors from 'cors';
 import notFound from '@/shared/middleware/not-found.middleware';
 import errorMiddleware from '@/shared/middleware/error.middleware';
+import authRouter from '@/modules/auth/auth.routes';
 
 const origin = process.env.CORS_ORIGIN || 'http://localhost:3000/';
 if (!process.env.CORS_ORIGIN) {
@@ -11,6 +12,8 @@ if (!process.env.CORS_ORIGIN) {
 }
 
 const app = express();
+
+app.use(authRouter);
 
 app.use(httpLogger);
 app.use(helmet());

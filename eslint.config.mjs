@@ -18,6 +18,7 @@ export default tseslint.config(
     },
     rules: {
       '@typescript-eslint/no-unused-vars': 'off',
+      'prettier/prettier': ['error', { endOfLine: 'auto' }],
     },
   }
 );

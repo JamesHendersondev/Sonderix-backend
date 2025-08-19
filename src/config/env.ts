@@ -26,6 +26,7 @@ const envSchema = z.object({
   DATABASE_URL: z.string().startsWith('postgresql://', {
     message: 'DATABASE_URL must be a valid PostgreSQL connection string',
   }),
+
   REDIS_URL: z.string().startsWith('redis://', {
     message: 'REDIS_URL must be a valid Redis connection string',
   }),
@@ -41,6 +42,27 @@ const envSchema = z.object({
 
   // Console Log Errors
   LOG_ERRORS: z.boolean().default(false),
+
+  // Primary SMTP configuration
+  SMTP_HOST: z.string().min(1, 'SMTP_HOST is required'),
+  SMTP_PORT: z
+    .string()
+    .transform(Number)
+    .refine((val) => val > 0, 'SMTP_PORT must be a positive number'),
+  SMTP_SECURE: z.boolean().default(true),
+  SMTP_USER: z.string().min(1, 'SMTP_USER is required'),
+  SMTP_PASS: z.string().min(1, 'SMTP_PASS is required'),
+  SMTP_FROM: z.string().min(1, 'SMTP_FROM is required'),
+
+  // Optional fallback SMTP
+  SMTP_FALLBACK_HOST: z.string().optional(),
+  SMTP_FALLBACK_PORT: z
+    .string()
+    .transform((val) => (val ? Number(val) : undefined))
+    .optional(),
+  SMTP_FALLBACK_SECURE: z.boolean().optional(),
+  SMTP_FALLBACK_USER: z.string().optional(),
+  SMTP_FALLBACK_PASS: z.string().optional(),
 });
 
 const parsedEnv = envSchema.safeParse(process.env);
