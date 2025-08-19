@@ -23,11 +23,11 @@ const envSchema = z.object({
   JWT_ACCESS_TOKEN_EXPIRES_IN: z.string().default('15m'),
 
   // External Services
-  DATABASE_URL: z.string().startsWith('postgresql://', {
+  DATABASE_URL: z.string().startsWith('postgres://', {
     message: 'DATABASE_URL must be a valid PostgreSQL connection string',
   }),
 
-  REDIS_URL: z.string().startsWith('redis://', {
+  REDIS_URL: z.string().startsWith('rediss://', {
     message: 'REDIS_URL must be a valid Redis connection string',
   }),
 
@@ -35,49 +35,63 @@ const envSchema = z.object({
   CORS_ORIGIN: z.string().url({ message: 'CORS_ORIGIN must be a valid URL' }),
 
   // Server Close Delay
-  GRACEFUL_SHUTDOWN_TIMEOUT: z.number().int().nonnegative(),
+  // this can be provided as a string in env, we coerce to number
+  GRACEFUL_SHUTDOWN_TIMEOUT: z.coerce.number().int().nonnegative(),
 
   // Frontend URL
   FRONTEND_URL: z.string().url({ message: 'FRONTEND_URL must be a valid URL' }),
 
   // Console Log Errors
-  LOG_ERRORS: z.boolean().default(false),
+  // coerce from string like "true" or "false" into boolean
+  LOG_ERRORS: z.coerce.boolean().default(false),
 
   // Primary SMTP configuration
   SMTP_HOST: z.string().min(1, 'SMTP_HOST is required'),
-  SMTP_PORT: z
-    .string()
-    .transform(Number)
-    .refine((val) => val > 0, 'SMTP_PORT must be a positive number'),
-  SMTP_SECURE: z.boolean().default(true),
+  SMTP_PORT: z.preprocess(
+    (val) => {
+      if (val === undefined || val === null) return undefined;
+      if (typeof val === 'string' && val.trim() === '') return undefined;
+      return Number(val);
+    },
+    z
+      .number()
+      .int()
+      .positive({ message: 'SMTP_PORT must be a positive number' })
+  ),
+  SMTP_SECURE: z.coerce.boolean().default(true),
   SMTP_USER: z.string().min(1, 'SMTP_USER is required'),
   SMTP_PASS: z.string().min(1, 'SMTP_PASS is required'),
   SMTP_FROM: z.string().min(1, 'SMTP_FROM is required'),
 
   // Optional fallback SMTP
   SMTP_FALLBACK_HOST: z.string().optional(),
-  SMTP_FALLBACK_PORT: z
-    .string()
-    .transform((val) => (val ? Number(val) : undefined))
-    .optional(),
-  SMTP_FALLBACK_SECURE: z.boolean().optional(),
+  SMTP_FALLBACK_PORT: z.preprocess((val) => {
+    if (val === undefined || val === null) return undefined;
+    if (typeof val === 'string' && val.trim() === '') return undefined;
+    return Number(val);
+  }, z.number().int().positive().optional()),
+  SMTP_FALLBACK_SECURE: z.preprocess((val) => {
+    if (val === undefined || val === null) return undefined;
+    if (typeof val === 'boolean') return val;
+    if (typeof val === 'string') {
+      const s = val.trim();
+      if (s === '') return undefined;
+      const low = s.toLowerCase();
+      if (low === 'true' || low === '1') return true;
+      if (low === 'false' || low === '0') return false;
+    }
+    return val;
+  }, z.boolean().optional()),
   SMTP_FALLBACK_USER: z.string().optional(),
   SMTP_FALLBACK_PASS: z.string().optional(),
 });
 
 const parsedEnv = envSchema.safeParse(process.env);
 
-// for the development and for right now we will disable this.
-// We will Enable this once we needed. This will enabled on production.
-//
-//----------------------------------------------------------
-//
-//if (!parsedEnv.success) {
-//  console.error(
-//    'Invalid environment variables:',
-//    parsedEnv.error.flatten().fieldErrors
-//  );
-//  throw new Error('Invalid environment variables.');
-//}
+if (!parsedEnv.success) {
+  console.error('Invalid environment variables:');
+  console.error(JSON.stringify(parsedEnv.error.flatten().fieldErrors, null, 2));
+  throw new Error('Invalid environment variables.');
+}
 
-void parsedEnv.data;
+export const env = parsedEnv.data;

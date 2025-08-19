@@ -3,9 +3,7 @@ import * as authRepository from '@/modules/auth/auth.repository';
 import * as passwordUtils from '@/shared/utils/password';
 import AppError from '@/shared/utils/api-error';
 import { User } from '@prisma/client';
-import { SanitizedUser } from './auth.types';
-
-type RegisterUserData = { name?: string; email: string; password: string };
+import { RegisterUserData, SanitizedUser } from './auth.types';
 
 const registerUser = async (data: RegisterUserData): Promise<SanitizedUser> => {
   if (await authRepository.findByEmail(data.email)) {
