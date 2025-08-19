@@ -24,14 +24,11 @@ const worker = new Worker(
           };
 
           const info = await transporter.sendMail(mailOptions);
-
           logger.info(`Email sent: ${info.messageId}`);
           const previewUrl = nodemailer.getTestMessageUrl(info);
           if (previewUrl) logger.info(`Preview URL: ${previewUrl}`);
-
           break;
         }
-
         default:
           logger.warn(`No handler for job: ${job.name}`);
       }
