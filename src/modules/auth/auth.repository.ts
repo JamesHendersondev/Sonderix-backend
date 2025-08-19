@@ -1,6 +1,5 @@
 import prisma from '@/lib/prisma';
 import AppError from '@/shared/utils/api-error';
-import { hashPassword } from '@/shared/utils/password';
 import { Prisma, User } from '@prisma/client';
 
 const findByEmail = async (email: string): Promise<User | null> => {
@@ -25,7 +24,7 @@ const findByEmail = async (email: string): Promise<User | null> => {
 type CreateUser = {
   name?: string;
   email: string;
-  password: string;
+  hashedPassword: string;
 };
 
 const createUser = async (userData: CreateUser): Promise<User> => {
@@ -34,7 +33,7 @@ const createUser = async (userData: CreateUser): Promise<User> => {
       data: {
         name: userData.name,
         email: userData.email,
-        hashedPassword: await hashPassword(userData.password),
+        hashedPassword: userData.hashedPassword,
       },
     });
     return user;
