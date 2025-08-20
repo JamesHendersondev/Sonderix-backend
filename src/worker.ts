@@ -18,9 +18,16 @@ const worker = new Worker(
           const { email, name } = job.data;
           const mailOptions = {
             from: process.env.SMTP_FROM as string,
-            to: email,
+            to: `"${name ?? 'User'}" <${email}>`,
             subject: 'Verify Your Email',
-            html: `<p>Hello ${name}, please verify your email.</p>`,
+            text: `Hello ${name ?? 'User'}, please verify your email.`,
+            html: `
+    <html>
+      <body>
+        <p>Hello ${name ?? 'User'}, please verify your email.</p>
+      </body>
+    </html>
+  `,
           };
 
           const info = await transporter.sendMail(mailOptions);

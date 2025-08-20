@@ -2,7 +2,6 @@ import emailQueue from '@/lib/queue';
 import * as authRepository from '@/modules/auth/auth.repository';
 import * as passwordUtils from '@/shared/utils/password';
 import AppError from '@/shared/utils/api-error';
-import { User } from '@prisma/client';
 import { RegisterUserData, SanitizedUser } from './auth.types';
 
 const registerUser = async (data: RegisterUserData): Promise<SanitizedUser> => {
