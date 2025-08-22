@@ -1,13 +1,18 @@
 import prisma from '@/lib/prisma';
 import AppError from '@/shared/utils/api-error';
 import { Prisma, User } from '@prisma/client';
+import { SanitizedUser } from './auth.types';
 
-const findByEmail = async (email: string): Promise<User | null> => {
+const findByEmail = async (email: string): Promise<SanitizedUser | null> => {
   try {
     const user: User | null = await prisma.user.findUnique({
       where: { email },
     });
-    return user;
+
+    if (!user) return null;
+
+    const { hashedPassword, ...userWithoutPassword } = user;
+    return userWithoutPassword as SanitizedUser;
   } catch (err: unknown) {
     const original = err instanceof Error ? err : new Error(String(err));
     throw new AppError({
@@ -27,7 +32,7 @@ type CreateUser = {
   hashedPassword: string;
 };
 
-const createUser = async (userData: CreateUser): Promise<User> => {
+const createUser = async (userData: CreateUser): Promise<SanitizedUser> => {
   try {
     const user: User = await prisma.user.create({
       data: {
@@ -36,7 +41,8 @@ const createUser = async (userData: CreateUser): Promise<User> => {
         hashedPassword: userData.hashedPassword,
       },
     });
-    return user;
+    const { hashedPassword, ...userWithoutPassword } = user;
+    return userWithoutPassword as SanitizedUser;
   } catch (err: unknown) {
     if (err instanceof Prisma.PrismaClientKnownRequestError) {
       if (err.code === 'P2002') {

@@ -1,6 +1,5 @@
-import registerUser from '@/modules/auth/auth.service';
+import { registerUser } from '@/modules/auth/auth.service';
 import { NextFunction, Request, Response } from 'express';
-import { User } from '@prisma/client';
 import { SanitizedUser } from './auth.types';
 
 const register = async (req: Request, res: Response, next: NextFunction) => {

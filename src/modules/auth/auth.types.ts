@@ -6,4 +6,8 @@ export type RegisterUserData = {
   password: string;
 };
 
+export type findUserByEmail = {
+  email: string;
+};
+
 export type SanitizedUser = Omit<User, 'hashedPassword'>;

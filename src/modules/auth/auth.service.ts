@@ -2,7 +2,7 @@ import emailQueue from '@/lib/queue';
 import * as authRepository from '@/modules/auth/auth.repository';
 import * as passwordUtils from '@/shared/utils/password';
 import AppError from '@/shared/utils/api-error';
-import { RegisterUserData, SanitizedUser } from './auth.types';
+import { findUserByEmail, RegisterUserData, SanitizedUser } from './auth.types';
 
 const registerUser = async (data: RegisterUserData): Promise<SanitizedUser> => {
   if (await authRepository.findByEmail(data.email)) {
@@ -27,8 +27,7 @@ const registerUser = async (data: RegisterUserData): Promise<SanitizedUser> => {
     name: user.name,
   });
 
-  const { hashedPassword, ...userWithoutPassword } = user;
-  return userWithoutPassword;
+  return user;
 };
 
-export default registerUser;
+export { registerUser };
