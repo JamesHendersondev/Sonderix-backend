@@ -6,8 +6,16 @@ export type RegisterUserData = {
   password: string;
 };
 
-export type findUserByEmail = {
-  email: string;
-};
+export type VerificationEmailInput =
+  | {
+      userID: string;
+      email?: string;
+      token: string;
+    }
+  | {
+      userID?: string;
+      email: string;
+      token: string;
+    };
 
 export type SanitizedUser = Omit<User, 'hashedPassword'>;
