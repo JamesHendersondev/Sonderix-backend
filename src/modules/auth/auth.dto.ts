@@ -27,4 +27,10 @@ const registerUserSchema = z.object({
   }),
 });
 
-export { registerUserSchema };
+const verifyEmailSchema = z.object({
+  query: z.object({
+    token: z.string().min(1, 'Token is required'),
+  }),
+});
+
+export { registerUserSchema, verifyEmailSchema };

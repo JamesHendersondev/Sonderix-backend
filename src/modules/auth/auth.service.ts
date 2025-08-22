@@ -24,7 +24,7 @@ const registerUser = async (data: RegisterUserData): Promise<SanitizedUser> => {
   });
 
   const token = tokenUtils.generateToken();
-  const hashedToken = await tokenUtils.hashToken(token);
+  const hashedToken = tokenUtils.hashToken(token);
 
   await authRepository.saveVerificationToken({
     userID: user.id,
@@ -41,4 +41,9 @@ const registerUser = async (data: RegisterUserData): Promise<SanitizedUser> => {
   return user;
 };
 
-export { registerUser };
+const verifyEmailService = async (token: string): Promise<void> => {
+  const hashedToken = tokenUtils.hashToken(token);
+  await authRepository.verifyVerificationToken(hashedToken);
+};
+
+export { registerUser, verifyEmailService };

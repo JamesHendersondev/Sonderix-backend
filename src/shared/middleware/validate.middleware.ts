@@ -6,6 +6,23 @@ import AppError from '@/shared/utils/api-error';
 const validate = (schema: ZodObject) => {
   return async (req: Request, res: Response, next: NextFunction) => {
     try {
+      const hasData =
+        (req.body && Object.keys(req.body).length > 0) ||
+        (req.query && Object.keys(req.query).length > 0) ||
+        (req.params && Object.keys(req.params).length > 0);
+
+      if (!hasData) {
+        return next(
+          new AppError({
+            message: 'No data provided for validation',
+            code: 'VALIDATION_ERROR',
+            statusCode: 400,
+            isOperational: true,
+            isUnExpectedError: false,
+          })
+        );
+      }
+
       const validated = (await schema.parseAsync({
         body: req.body,
         query: req.query,
@@ -21,7 +38,7 @@ const validate = (schema: ZodObject) => {
       }
 
       if (validated.query !== undefined) {
-        req.query = validated.query;
+        Object.assign(req.query, validated.query);
       }
 
       if (validated.params !== undefined) {
@@ -32,7 +49,15 @@ const validate = (schema: ZodObject) => {
     } catch (error) {
       if (error instanceof ZodError) {
         const message = error.issues.map((issue) => issue.message).join(', ');
-        return next(new AppError({ statusCode: 400, message }));
+        return next(
+          new AppError({
+            message: 'Validation error: ' + message,
+            statusCode: 400,
+            isOperational: true,
+            isUnExpectedError: false,
+            code: 'VALIDATION_ERROR',
+          })
+        );
       }
 
       return next(error);

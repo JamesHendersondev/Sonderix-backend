@@ -2,6 +2,7 @@ import prisma from '@/lib/prisma';
 import AppError from '@/shared/utils/api-error';
 import { Prisma, User } from '@prisma/client';
 import { SanitizedUser, VerificationEmailInput } from './auth.types';
+import { isBefore } from 'date-fns';
 
 const findByEmail = async (email: string): Promise<SanitizedUser | null> => {
   try {
@@ -112,4 +113,82 @@ const saveVerificationToken = async (
   }
 };
 
-export { findByEmail, createUser, saveVerificationToken };
+const verifyVerificationToken = async (hashedToken: string): Promise<void> => {
+  try {
+    const userID = await prisma.verificationToken.findFirst({
+      where: {
+        purpose: 'EMAIL_VERIFICATION',
+        hashedToken,
+      },
+      select: {
+        identifier: true,
+        expires: true,
+        createdAt: true,
+      },
+    });
+
+    if (!userID) {
+      throw new AppError({
+        message: 'Invalid verification token',
+        statusCode: 401,
+        isOperational: true,
+        isUnExpectedError: false,
+        code: 'AUTH_INVALID_TOKEN',
+      });
+    }
+
+    if (isBefore(userID.expires, new Date())) {
+      await prisma.verificationToken.deleteMany({
+        where: {
+          identifier: userID.identifier,
+          purpose: 'EMAIL_VERIFICATION',
+          hashedToken,
+        },
+      });
+      throw new AppError({
+        message: 'Verification token has expired',
+        statusCode: 401,
+        isOperational: true,
+        isUnExpectedError: false,
+        code: 'AUTH_TOKEN_EXPIRED',
+      });
+    }
+
+    await prisma.$transaction([
+      prisma.user.update({
+        where: { id: userID.identifier },
+        data: {
+          emailVerified: new Date(),
+        },
+      }),
+      prisma.verificationToken.deleteMany({
+        where: {
+          identifier: userID.identifier,
+          purpose: 'EMAIL_VERIFICATION',
+          hashedToken,
+        },
+      }),
+    ]);
+  } catch (err: unknown) {
+    if (err instanceof AppError) {
+      throw err;
+    }
+    const original = err instanceof Error ? err : new Error(String(err));
+    throw new AppError({
+      message:
+        'An unexpected error occurred while Verifying Email Verification',
+      statusCode: 500,
+      isOperational: false,
+      originalError: original,
+      isUnExpectedError: true,
+      code: 'UNEXPECTED_ERROR',
+    });
+  }
+};
+
+export {
+  findByEmail,
+  createUser,
+  saveVerificationToken,
+  verifyVerificationToken,
+};
