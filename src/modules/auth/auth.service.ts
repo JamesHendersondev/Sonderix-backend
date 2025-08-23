@@ -4,15 +4,16 @@ import * as passwordUtils from '@/shared/utils/password';
 import AppError from '@/shared/utils/api-error';
 import { RegisterUserData, SanitizedUser } from './auth.types';
 import * as tokenUtils from '@/shared/utils/verification-token';
+import ErrorCodes from '@/shared/constants/error-codes';
 
 const registerUser = async (data: RegisterUserData): Promise<SanitizedUser> => {
   if (await authRepository.findByEmail(data.email)) {
     throw new AppError({
-      message: 'User Already Exists. Please Use Different Email Address.',
-      statusCode: 409,
+      message: ErrorCodes.USER.USER_ALREADY_EXISTS.message,
+      statusCode: ErrorCodes.USER.USER_ALREADY_EXISTS.statusCode,
       isOperational: true,
       isUnExpectedError: false,
-      code: 'USER_EXISTS',
+      code: ErrorCodes.USER.USER_ALREADY_EXISTS.code,
     });
   }
   const hashedPasswordUtil = await passwordUtils.hashPassword(data.password);

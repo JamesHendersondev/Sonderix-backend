@@ -1,5 +1,6 @@
 import bcrypt from 'bcrypt';
 import AppError from './api-error';
+import ErrorCodes from '../constants/error-codes';
 
 const saltRounds = 12;
 
@@ -12,12 +13,13 @@ const hashPassword = async (plainPassword: string): Promise<string> => {
     }
     const original = err instanceof Error ? err : new Error(String(err));
     throw new AppError({
-      message: 'Failed to hash password',
-      statusCode: 500,
+      message: ErrorCodes.GENERAL.UNEXPECTED_ERROR.message,
+      statusCode: ErrorCodes.GENERAL.UNEXPECTED_ERROR.statusCode,
       isOperational: false,
       originalError: original,
       isUnExpectedError: true,
-      code: 'UNEXPECTED_ERROR',
+      operation: 'Hashing The password via Bcrypt',
+      code: ErrorCodes.GENERAL.UNEXPECTED_ERROR.code,
     });
   }
 };
@@ -34,12 +36,13 @@ const comparePassword = async (
     }
     const original = err instanceof Error ? err : new Error(String(err));
     throw new AppError({
-      message: 'Failed to compare the Password',
-      statusCode: 500,
+      message: ErrorCodes.GENERAL.UNEXPECTED_ERROR.message,
+      statusCode: ErrorCodes.GENERAL.UNEXPECTED_ERROR.statusCode,
       isOperational: false,
       originalError: original,
       isUnExpectedError: true,
-      code: 'UNEXPECTED_ERROR',
+      operation: 'Comparing The password via Bcrypt',
+      code: ErrorCodes.GENERAL.UNEXPECTED_ERROR.code,
     });
   }
 };

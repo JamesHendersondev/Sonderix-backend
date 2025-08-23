@@ -3,6 +3,7 @@ import { format } from 'date-fns';
 import AppError from '@/shared/utils/api-error';
 import applicationConfig from '@/config/applicationConfig';
 import { logger } from '@/lib/logger';
+import ErrorCodes from '../constants/error-codes';
 
 interface ErrorDetails {
   name: string;
@@ -16,7 +17,7 @@ interface ErrorDetails {
   code?: string;
   stack?: string;
   timestamp?: string;
-  location?: string;
+  operation?: string;
   request?: {
     url: string;
     method: string;
@@ -33,11 +34,11 @@ const formatDateTime = () => {
     } else if (error instanceof Error) {
       throw new AppError(
         'An error occurred while formatting date and time in the utility function',
-        500,
+        ErrorCodes.GENERAL.UNEXPECTED_ERROR.statusCode,
         false,
         error,
         true,
-        'SERVER_ERROR'
+        ErrorCodes.GENERAL.INTERNAL_SERVER_ERROR.code
       );
     }
     throw new Error(`An unexpected An unexpected error occurred: ${error}`);
@@ -104,31 +105,33 @@ const handleError = async (
       return {
         message: error.isOperational
           ? error.message
-          : error.code === 'UNEXPECTED_ERROR'
+          : error.code === ErrorCodes.GENERAL.UNEXPECTED_ERROR.code
             ? 'an unexpected error has occurred'
             : 'An internal server error occurred.',
-        status: error.isOperational ? error.statusCode || 500 : 500,
+        status: error.isOperational
+          ? error.statusCode || ErrorCodes.GENERAL.UNEXPECTED_ERROR.statusCode
+          : ErrorCodes.GENERAL.UNEXPECTED_ERROR.statusCode,
         code:
           error.isOperational && error.code
             ? error.code
-            : error.code === 'UNEXPECTED_ERROR'
-              ? 'UNEXPECTED_ERROR'
-              : 'SERVER_ERROR',
+            : error.code === ErrorCodes.GENERAL.UNEXPECTED_ERROR.code
+              ? ErrorCodes.GENERAL.UNEXPECTED_ERROR.code
+              : ErrorCodes.GENERAL.INTERNAL_SERVER_ERROR.code,
       };
     }
 
     // // Uncomment this for Upload To Database
     //await controlError(formattedError, 'Low', 'Unexpected');
     return {
-      message: 'An unexpected error occurred',
-      status: 500,
-      code: 'UNEXPECTED_ERROR',
+      message: ErrorCodes.GENERAL.UNEXPECTED_ERROR.message,
+      status: ErrorCodes.GENERAL.UNEXPECTED_ERROR.statusCode,
+      code: ErrorCodes.GENERAL.UNEXPECTED_ERROR.code,
     };
   } catch (err) {
     return {
-      message: 'An unexpected error occurred',
-      status: 500,
-      code: 'UNEXPECTED_ERROR',
+      message: ErrorCodes.GENERAL.UNEXPECTED_ERROR.message,
+      status: ErrorCodes.GENERAL.UNEXPECTED_ERROR.statusCode,
+      code: ErrorCodes.GENERAL.UNEXPECTED_ERROR.code,
     };
   }
 };

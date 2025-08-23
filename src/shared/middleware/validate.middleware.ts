@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import { ZodError, ZodObject } from 'zod';
 import { ParsedQs } from 'qs';
 import AppError from '@/shared/utils/api-error';
+import ErrorCodes from '../constants/error-codes';
 
 const validate = (schema: ZodObject) => {
   return async (req: Request, res: Response, next: NextFunction) => {
@@ -35,10 +36,10 @@ const validate = (schema: ZodObject) => {
         return next(
           new AppError({
             message: 'Validation error: ' + message,
-            statusCode: 400,
+            statusCode: ErrorCodes.VALIDATION.VALIDATION_ERROR.statusCode,
             isOperational: true,
             isUnExpectedError: false,
-            code: 'VALIDATION_ERROR',
+            code: ErrorCodes.VALIDATION.VALIDATION_ERROR.code,
           })
         );
       }

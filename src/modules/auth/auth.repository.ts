@@ -3,6 +3,7 @@ import AppError from '@/shared/utils/api-error';
 import { Prisma, User } from '@prisma/client';
 import { SanitizedUser, VerificationEmailInput } from './auth.types';
 import { isBefore } from 'date-fns';
+import ErrorCodes from '@/shared/constants/error-codes';
 
 const findByEmail = async (email: string): Promise<SanitizedUser | null> => {
   try {
@@ -18,14 +19,16 @@ const findByEmail = async (email: string): Promise<SanitizedUser | null> => {
     if (err instanceof AppError) {
       throw err;
     }
+
     const original = err instanceof Error ? err : new Error(String(err));
     throw new AppError({
-      message: 'An unexpected error occurred while retrieving the user.',
-      statusCode: 500,
+      message: ErrorCodes.GENERAL.UNEXPECTED_ERROR.message,
+      statusCode: ErrorCodes.GENERAL.UNEXPECTED_ERROR.statusCode,
       isOperational: false,
       originalError: original,
       isUnExpectedError: true,
-      code: 'UNEXPECTED_ERROR',
+      operation: 'Find user by Email in Auth Repository',
+      code: ErrorCodes.GENERAL.UNEXPECTED_ERROR.code,
     });
   }
 };
@@ -54,22 +57,22 @@ const createUser = async (userData: CreateUser): Promise<SanitizedUser> => {
     if (err instanceof Prisma.PrismaClientKnownRequestError) {
       if (err.code === 'P2002') {
         throw new AppError({
-          message: 'User Already Exists. Please Use Different Email Address.',
-          statusCode: 409,
+          message: ErrorCodes.USER.USER_ALREADY_EXISTS.message,
+          statusCode: ErrorCodes.USER.USER_ALREADY_EXISTS.statusCode,
           isOperational: true,
-          isUnExpectedError: false,
-          code: 'USER_EXISTS',
+          code: ErrorCodes.USER.USER_ALREADY_EXISTS.code,
         });
       }
     }
     const original = err instanceof Error ? err : new Error(String(err));
     throw new AppError({
-      message: 'An unexpected error occurred while Creating the user.',
-      statusCode: 500,
+      message: ErrorCodes.GENERAL.UNEXPECTED_ERROR.message,
+      statusCode: ErrorCodes.GENERAL.UNEXPECTED_ERROR.statusCode,
       isOperational: false,
       originalError: original,
       isUnExpectedError: true,
-      code: 'UNEXPECTED_ERROR',
+      operation: 'Creating the user in Auth Repository',
+      code: ErrorCodes.GENERAL.UNEXPECTED_ERROR.code,
     });
   }
 };
@@ -82,12 +85,11 @@ const saveVerificationToken = async (
       const user = await findByEmail(data.email);
       if (!user) {
         throw new AppError({
-          message:
-            'User Does Not Exists. Please Double Check Your Email Address.',
-          statusCode: 404,
+          message: ErrorCodes.USER.USER_NOT_FOUND.message,
+          statusCode: ErrorCodes.USER.USER_NOT_FOUND.statusCode,
           isOperational: true,
           isUnExpectedError: false,
-          code: 'USER_DOES_NOT_EXISTS',
+          code: ErrorCodes.USER.USER_NOT_FOUND.code,
         });
       }
       data.userID = user.id;
@@ -111,13 +113,13 @@ const saveVerificationToken = async (
     }
     const original = err instanceof Error ? err : new Error(String(err));
     throw new AppError({
-      message:
-        'An unexpected error occurred while Saving the Verification Token',
-      statusCode: 500,
+      message: ErrorCodes.GENERAL.UNEXPECTED_ERROR.message,
+      statusCode: ErrorCodes.GENERAL.UNEXPECTED_ERROR.statusCode,
       isOperational: false,
       originalError: original,
       isUnExpectedError: true,
-      code: 'UNEXPECTED_ERROR',
+      operation: 'Save Verification Token in Auth Repository',
+      code: ErrorCodes.GENERAL.UNEXPECTED_ERROR.code,
     });
   }
 };
@@ -138,11 +140,11 @@ const verifyVerificationToken = async (hashedToken: string): Promise<void> => {
 
     if (!userID) {
       throw new AppError({
-        message: 'Invalid verification token',
-        statusCode: 401,
+        message: ErrorCodes.AUTH.INVALID_VERIFICATION_TOKEN.message,
+        statusCode: ErrorCodes.AUTH.INVALID_VERIFICATION_TOKEN.statusCode,
         isOperational: true,
         isUnExpectedError: false,
-        code: 'AUTH_INVALID_TOKEN',
+        code: ErrorCodes.AUTH.INVALID_VERIFICATION_TOKEN.code,
       });
     }
 
@@ -155,11 +157,11 @@ const verifyVerificationToken = async (hashedToken: string): Promise<void> => {
         },
       });
       throw new AppError({
-        message: 'Verification token has expired',
-        statusCode: 401,
+        message: ErrorCodes.AUTH.TOKEN_EXPIRED.message,
+        statusCode: ErrorCodes.AUTH.TOKEN_EXPIRED.statusCode,
         isOperational: true,
         isUnExpectedError: false,
-        code: 'AUTH_TOKEN_EXPIRED',
+        code: ErrorCodes.AUTH.TOKEN_EXPIRED.code,
       });
     }
 
@@ -184,13 +186,13 @@ const verifyVerificationToken = async (hashedToken: string): Promise<void> => {
     }
     const original = err instanceof Error ? err : new Error(String(err));
     throw new AppError({
-      message:
-        'An unexpected error occurred while Verifying Email Verification',
-      statusCode: 500,
+      message: ErrorCodes.GENERAL.UNEXPECTED_ERROR.message,
+      statusCode: ErrorCodes.GENERAL.UNEXPECTED_ERROR.statusCode,
       isOperational: false,
       originalError: original,
       isUnExpectedError: true,
-      code: 'UNEXPECTED_ERROR',
+      operation: 'Verify Verification Token in Auth Repository',
+      code: ErrorCodes.GENERAL.UNEXPECTED_ERROR.code,
     });
   }
 };
