@@ -63,4 +63,25 @@ const verifyEmailSchema = z.object({
     ),
   }),
 });
-export { registerUserSchema, verifyEmailSchema };
+
+const loginSchema = z.object({
+  body: z.object({
+    email: z.preprocess(
+      (val) => {
+        if (Array.isArray(val)) return val[0];
+        if (val == null) return '';
+        return String(val);
+      },
+      z.string().email({ message: 'Invalid email address' })
+    ),
+    password: z.preprocess(
+      (val) => {
+        if (Array.isArray(val)) return val[0];
+        if (val == null) return '';
+        return String(val);
+      },
+      z.string().min(1, { message: 'Password is required' })
+    ),
+  }),
+});
+export { registerUserSchema, verifyEmailSchema, loginSchema };

@@ -5,7 +5,7 @@ import { SanitizedUser, VerificationEmailInput } from './auth.types';
 import { isBefore } from 'date-fns';
 import ErrorCodes from '@/shared/constants/error-codes';
 
-const findByEmail = async (email: string): Promise<SanitizedUser | null> => {
+const findByEmail = async (email: string): Promise<User | null> => {
   try {
     const user: User | null = await prisma.user.findUnique({
       where: { email },
@@ -13,8 +13,7 @@ const findByEmail = async (email: string): Promise<SanitizedUser | null> => {
 
     if (!user) return null;
 
-    const { hashedPassword, ...userWithoutPassword } = user;
-    return userWithoutPassword as SanitizedUser;
+    return user;
   } catch (err: unknown) {
     if (err instanceof AppError) {
       throw err;

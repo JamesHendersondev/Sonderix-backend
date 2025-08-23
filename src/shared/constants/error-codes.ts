@@ -71,6 +71,11 @@ const ErrorCodes = {
    * Errors related to user authentication and authorization
    */
   AUTH: {
+    INVALID_PASSWORD: {
+      code: 'INVALID_PASSWORD',
+      statusCode: 401,
+      message: 'The password provided is incorrect.',
+    },
     INVALID_CREDENTIALS: {
       code: 'INVALID_CREDENTIALS',
       statusCode: 401,
