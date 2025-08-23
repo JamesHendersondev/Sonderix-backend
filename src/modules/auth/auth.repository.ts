@@ -15,6 +15,9 @@ const findByEmail = async (email: string): Promise<SanitizedUser | null> => {
     const { hashedPassword, ...userWithoutPassword } = user;
     return userWithoutPassword as SanitizedUser;
   } catch (err: unknown) {
+    if (err instanceof AppError) {
+      throw err;
+    }
     const original = err instanceof Error ? err : new Error(String(err));
     throw new AppError({
       message: 'An unexpected error occurred while retrieving the user.',
@@ -45,6 +48,9 @@ const createUser = async (userData: CreateUser): Promise<SanitizedUser> => {
     const { hashedPassword, ...userWithoutPassword } = user;
     return userWithoutPassword as SanitizedUser;
   } catch (err: unknown) {
+    if (err instanceof AppError) {
+      throw err;
+    }
     if (err instanceof Prisma.PrismaClientKnownRequestError) {
       if (err.code === 'P2002') {
         throw new AppError({
@@ -100,6 +106,9 @@ const saveVerificationToken = async (
       },
     });
   } catch (err: unknown) {
+    if (err instanceof AppError) {
+      throw err;
+    }
     const original = err instanceof Error ? err : new Error(String(err));
     throw new AppError({
       message:

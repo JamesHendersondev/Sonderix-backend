@@ -3,7 +3,6 @@ import redis from '@/lib/redis';
 import transporter from '@/lib/mailer';
 import { logger } from '@/lib/logger';
 import nodemailer from 'nodemailer';
-import AppError from './shared/utils/api-error';
 
 type EmailJobData = {
   email: string;

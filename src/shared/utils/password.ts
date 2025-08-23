@@ -7,6 +7,9 @@ const hashPassword = async (plainPassword: string): Promise<string> => {
   try {
     return await bcrypt.hash(plainPassword, saltRounds);
   } catch (err: unknown) {
+    if (err instanceof AppError) {
+      throw err;
+    }
     const original = err instanceof Error ? err : new Error(String(err));
     throw new AppError({
       message: 'Failed to hash password',
@@ -26,6 +29,9 @@ const comparePassword = async (
   try {
     return await bcrypt.compare(plainPassword, hashedPassword);
   } catch (err: unknown) {
+    if (err instanceof AppError) {
+      throw err;
+    }
     const original = err instanceof Error ? err : new Error(String(err));
     throw new AppError({
       message: 'Failed to compare the Password',
