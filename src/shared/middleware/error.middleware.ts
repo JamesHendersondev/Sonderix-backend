@@ -1,9 +1,9 @@
 import { Request, Response, NextFunction } from 'express';
 import { format } from 'date-fns';
 import AppError from '@/shared/utils/api-error';
-import applicationConfig from '@/config/applicationConfig';
 import { logger } from '@/lib/logger';
 import ErrorCodes from '../constants/error-codes';
+import { env } from '@/config/env';
 
 interface ErrorDetails {
   name: string;
@@ -95,7 +95,7 @@ const handleError = async (
 ): Promise<{ message: string; status: number; code: string }> => {
   try {
     const formattedError = formatError(error, req);
-    if (applicationConfig.errorConsoleLog) {
+    if (env.LOG_ERRORS) {
       logger.error(formattedError);
     }
     if (error instanceof AppError) {

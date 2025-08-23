@@ -3,6 +3,7 @@ import redis from '@/lib/redis';
 import transporter from '@/lib/mailer';
 import { logger } from '@/lib/logger';
 import nodemailer from 'nodemailer';
+import { env } from './config/env';
 
 type EmailJobData = {
   email: string;
@@ -17,10 +18,10 @@ const worker = new Worker(
       switch (job.name) {
         case 'send-verification-email': {
           const { email, name, token } = job.data;
-          const verificationLink = `${process.env.FRONTEND_URL}/verify-email?token=${token}`;
+          const verificationLink = `${env.FRONTEND_URL}/verify-email?token=${token}`;
 
           const mailOptions = {
-            from: process.env.SMTP_FROM as string,
+            from: env.SMTP_FROM as string,
             to: `"${name ?? 'User'}" <${email}>`,
             subject: 'Verify Your Email Address',
             text: `Hello ${name ?? 'User'}, please verify your email address by clicking the verification link.`,

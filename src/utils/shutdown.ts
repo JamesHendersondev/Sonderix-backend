@@ -1,9 +1,10 @@
+import { env } from '@/config/env';
 import { logger } from '@/lib/logger';
 import { Server } from 'http';
 import readline from 'readline';
 
 const GRACEFUL_SHUTDOWN_TIMEOUT =
-  Number(process.env.GRACEFUL_SHUTDOWN_TIMEOUT) || 15000;
+  Number(env.GRACEFUL_SHUTDOWN_TIMEOUT) || 15000;
 
 const cleanupAndExit = async () => {
   logger.info('Shutting down database...');

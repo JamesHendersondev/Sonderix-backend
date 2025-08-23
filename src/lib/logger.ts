@@ -2,12 +2,13 @@ import pino, { type LoggerOptions } from 'pino';
 import '@/config/env';
 import pinoHttp from 'pino-http';
 import { Request, Response } from 'express';
+import { env } from '@/config/env';
 
 const options: LoggerOptions = {
-  level: process.env.LOG_LEVEL || 'info',
+  level: env.LOG_LEVEL || 'info',
 };
 
-if (process.env.NODE_ENV === 'development') {
+if (env.NODE_ENV === 'development') {
   options.transport = {
     target: 'pino-pretty',
     options: {

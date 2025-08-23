@@ -6,9 +6,10 @@ import notFound from '@/shared/middleware/not-found.middleware';
 import errorMiddleware from '@/shared/middleware/error.middleware';
 import authRouter from '@/modules/auth/auth.routes';
 import userRouter from '@/modules/users/users.routes';
+import { env } from './config/env';
 
-const origin = process.env.CORS_ORIGIN || 'http://localhost:3000/';
-if (!process.env.CORS_ORIGIN) {
+const origin = env.CORS_ORIGIN || 'http://localhost:3000/';
+if (!env.CORS_ORIGIN) {
   logger.warn('CORS_ORIGIN is not set. Defaulting to http://localhost:3000/');
 }
 
