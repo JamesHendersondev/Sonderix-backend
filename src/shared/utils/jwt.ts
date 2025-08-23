@@ -3,24 +3,20 @@ import AppError from './api-error';
 import { Role } from '@prisma/client';
 import { env } from '@/config/env';
 import ErrorCodes from '../constants/error-codes';
+import { DecodedUserPayload } from '@/@types/express';
 
 const secret = env.JWT_SECRET!;
 const expiresIn = env.JWT_ACCESS_TOKEN_EXPIRES_IN!;
 
-type payload = {
-  id: string;
-  role: Role;
-};
-
-const generateToken = (data: payload): string => {
-  return jwt.sign({ user: data.id, role: data.role }, secret, {
+const generateToken = (data: DecodedUserPayload): string => {
+  return jwt.sign({ user: data.userId, role: data.role }, secret, {
     expiresIn: expiresIn as jwt.SignOptions['expiresIn'],
   });
 };
 
-const verifyToken = (token: string): payload => {
+const verifyToken = (token: string): DecodedUserPayload => {
   try {
-    return jwt.verify(token, secret) as payload;
+    return jwt.verify(token, secret) as DecodedUserPayload;
   } catch (err: unknown) {
     if (err instanceof AppError) {
       throw err;
@@ -55,9 +51,11 @@ const verifyToken = (token: string): payload => {
   }
 };
 
-const decodeToken = (token: string): payload => {
+const decodeToken = (token: string): DecodedUserPayload => {
   try {
-    return jwt.verify(token, secret, { ignoreExpiration: true }) as payload;
+    return jwt.verify(token, secret, {
+      ignoreExpiration: true,
+    }) as DecodedUserPayload;
   } catch (err: unknown) {
     if (err instanceof AppError) {
       throw err;
