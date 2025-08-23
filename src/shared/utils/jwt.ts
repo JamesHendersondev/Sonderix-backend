@@ -1,6 +1,5 @@
 import jwt from 'jsonwebtoken';
 import AppError from './api-error';
-import { Role } from '@prisma/client';
 import { env } from '@/config/env';
 import ErrorCodes from '../constants/error-codes';
 import { DecodedUserPayload } from '@/@types/express';
@@ -9,7 +8,7 @@ const secret = env.JWT_SECRET!;
 const expiresIn = env.JWT_ACCESS_TOKEN_EXPIRES_IN!;
 
 const generateToken = (data: DecodedUserPayload): string => {
-  return jwt.sign({ user: data.userId, role: data.role }, secret, {
+  return jwt.sign(data, secret, {
     expiresIn: expiresIn as jwt.SignOptions['expiresIn'],
   });
 };

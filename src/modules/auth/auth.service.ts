@@ -87,7 +87,7 @@ const loginUser = async (
   }
 
   const token = jwtUtils.generateToken({
-    id: user.id,
+    userId: user.id,
     role: user.role,
   });
 

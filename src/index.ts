@@ -5,14 +5,14 @@ import { type Server } from 'http';
 import terminateAlert from '@/utils/shutdown';
 
 const main = () => {
-  let server: Server;
-
-  server = app.listen(process.env.PORT, () => {
+  const server: Server = app.listen(process.env.PORT, () => {
     logger.info(`Server is running on http://localhost:${process.env.PORT}`);
     logger.info(`Environment: ${process.env.NODE_ENV}`);
   });
 
-  process.env.NODE_ENV === 'production' && terminateAlert(server);
+  if (process.env.NODE_ENV === 'production') {
+    terminateAlert(server);
+  }
 };
 
 main();

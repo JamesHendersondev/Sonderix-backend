@@ -2,6 +2,7 @@ import { NextFunction, Request, Response } from 'express';
 import ErrorCodes from '../constants/error-codes';
 import AppError from '../utils/api-error';
 import * as jwtUtils from '@/shared/utils/jwt';
+import { Role } from '@prisma/client';
 
 const authMiddleware = async (
   req: Request,
@@ -14,7 +15,7 @@ const authMiddleware = async (
     throw new AppError({
       message: ErrorCodes.AUTH.MISSING_AUTH_HEADER.message,
       statusCode: ErrorCodes.AUTH.MISSING_AUTH_HEADER.statusCode,
-      isOperational: false,
+      isOperational: true,
       code: ErrorCodes.AUTH.MISSING_AUTH_HEADER.code,
     });
   }
@@ -22,7 +23,10 @@ const authMiddleware = async (
   const token = authHeader.split(' ')[1];
   const userPayload = jwtUtils.verifyToken(token);
 
-  req.user = userPayload;
+  req.user = {
+    role: userPayload.role as Role,
+    userId: userPayload.userId,
+  };
 
   next();
 };

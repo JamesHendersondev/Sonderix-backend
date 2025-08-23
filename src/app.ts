@@ -5,6 +5,7 @@ import cors from 'cors';
 import notFound from '@/shared/middleware/not-found.middleware';
 import errorMiddleware from '@/shared/middleware/error.middleware';
 import authRouter from '@/modules/auth/auth.routes';
+import userRouter from '@/modules/users/users.routes';
 
 const origin = process.env.CORS_ORIGIN || 'http://localhost:3000/';
 if (!process.env.CORS_ORIGIN) {
@@ -20,6 +21,7 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 app.use('/', authRouter);
+app.use('/', userRouter);
 
 app.get('/', (req: Request, res: Response) => {
   res.send('Hello World');
