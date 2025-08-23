@@ -22,7 +22,7 @@ const findByEmail = async (email: string): Promise<SanitizedUser | null> => {
     throw new AppError({
       message: 'An unexpected error occurred while retrieving the user.',
       statusCode: 500,
-      isOperational: true,
+      isOperational: false,
       originalError: original,
       isUnExpectedError: true,
       code: 'UNEXPECTED_ERROR',
@@ -66,7 +66,7 @@ const createUser = async (userData: CreateUser): Promise<SanitizedUser> => {
     throw new AppError({
       message: 'An unexpected error occurred while Creating the user.',
       statusCode: 500,
-      isOperational: true,
+      isOperational: false,
       originalError: original,
       isUnExpectedError: true,
       code: 'UNEXPECTED_ERROR',

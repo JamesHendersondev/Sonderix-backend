@@ -16,6 +16,7 @@ interface ErrorDetails {
   code?: string;
   stack?: string;
   timestamp?: string;
+  location?: string;
   request?: {
     url: string;
     method: string;
@@ -103,9 +104,16 @@ const handleError = async (
       return {
         message: error.isOperational
           ? error.message
-          : 'An internal server error occurred.',
+          : error.code === 'UNEXPECTED_ERROR'
+            ? 'an unexpected error has occurred'
+            : 'An internal server error occurred.',
         status: error.isOperational ? error.statusCode || 500 : 500,
-        code: error.isOperational && error.code ? error.code : 'SERVER_ERROR',
+        code:
+          error.isOperational && error.code
+            ? error.code
+            : error.code === 'UNEXPECTED_ERROR'
+              ? 'UNEXPECTED_ERROR'
+              : 'SERVER_ERROR',
       };
     }
 

@@ -5,11 +5,12 @@ interface AppErrorOptions {
   originalError?: Error;
   isUnExpectedError?: boolean;
   code?: string;
+  location?: string;
 }
 
 type AppErrorConstructorArgs =
   | [AppErrorOptions]
-  | [string, number, boolean?, Error?, boolean?, string?];
+  | [string, number, boolean?, Error?, boolean?, string?, string?];
 
 class AppError extends Error {
   statusCode: number;
@@ -17,6 +18,7 @@ class AppError extends Error {
   originalError?: Error;
   isUnExpectedError?: boolean;
   code?: string;
+  location?: string;
 
   constructor(...args: AppErrorConstructorArgs) {
     if (
@@ -31,6 +33,8 @@ class AppError extends Error {
       this.originalError = options.originalError;
       this.isUnExpectedError = options.isUnExpectedError ?? false;
       if (this.isOperational && options.code) this.code = options.code;
+      if (this.isOperational && options.location)
+        this.location = options.location;
     } else {
       const [
         message,
@@ -39,7 +43,16 @@ class AppError extends Error {
         originalError,
         isUnExpectedError = false,
         code,
-      ] = args as [string, number, boolean?, Error?, boolean?, string?];
+        location,
+      ] = args as [
+        string,
+        number,
+        boolean?,
+        Error?,
+        boolean?,
+        string?,
+        string?,
+      ];
 
       super(message);
       this.statusCode = statusCode;
@@ -47,6 +60,7 @@ class AppError extends Error {
       this.originalError = originalError;
       this.isUnExpectedError = isUnExpectedError;
       if (this.isOperational && code) this.code = code;
+      if (this.isOperational && location) this.location = location;
     }
 
     Error.captureStackTrace(this, this.constructor);

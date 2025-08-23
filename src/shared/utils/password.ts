@@ -17,7 +17,7 @@ const hashPassword = async (plainPassword: string): Promise<string> => {
       isOperational: false,
       originalError: original,
       isUnExpectedError: true,
-      code: 'HASHING_ERROR',
+      code: 'UNEXPECTED_ERROR',
     });
   }
 };
@@ -39,7 +39,7 @@ const comparePassword = async (
       isOperational: false,
       originalError: original,
       isUnExpectedError: true,
-      code: 'COMPARE_ERROR',
+      code: 'UNEXPECTED_ERROR',
     });
   }
 };
