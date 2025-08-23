@@ -15,22 +15,52 @@ const passwordRegex =
 
 const registerUserSchema = z.object({
   body: z.object({
-    name: z.string().min(2, 'Name must be at least 2 characters').optional(),
-    email: z.string().email('Invalid email address'),
-    password: z
-      .string()
-      .min(12, 'Password must be at least 12 characters')
-      .regex(
-        passwordRegex,
-        'Password must include characters from at least three of these categories: lowercase letters, uppercase letters, numbers, special characters'
-      ),
+    name: z.preprocess(
+      (val) => {
+        if (Array.isArray(val)) return val[0];
+        if (val == null) return undefined;
+        return String(val);
+      },
+      z
+        .string()
+        .min(2, { message: 'Name must be at least 2 characters' })
+        .optional()
+    ),
+    email: z.preprocess(
+      (val) => {
+        if (Array.isArray(val)) return val[0];
+        if (val == null) return '';
+        return String(val);
+      },
+      z.string().email({ message: 'Invalid email address' })
+    ),
+    password: z.preprocess(
+      (val) => {
+        if (Array.isArray(val)) return val[0];
+        if (val == null) return '';
+        return String(val);
+      },
+      z
+        .string()
+        .min(12, { message: 'Password must be at least 12 characters' })
+        .regex(passwordRegex, {
+          message:
+            'Password must include characters from at least three of these categories: lowercase letters, uppercase letters, numbers, special characters',
+        })
+    ),
   }),
 });
 
 const verifyEmailSchema = z.object({
   query: z.object({
-    token: z.string().min(1, 'Token is required'),
+    token: z.preprocess(
+      (val) => {
+        if (Array.isArray(val)) return val[0];
+        if (val == null) return '';
+        return String(val);
+      },
+      z.string().min(1, { message: 'Token is required' })
+    ),
   }),
 });
-
 export { registerUserSchema, verifyEmailSchema };
