@@ -1,6 +1,6 @@
 import express from 'express';
 import authMiddleware from '@/shared/middleware/auth.middleware';
-import { getMe } from './users.controller';
+import { getMe } from '@/modules/users/users.controller';
 
 const router = express.Router();
 

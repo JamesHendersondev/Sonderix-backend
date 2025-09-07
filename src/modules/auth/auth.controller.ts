@@ -1,8 +1,18 @@
 import * as authService from '@/modules/auth/auth.service';
-import { NextFunction, Request, Response } from 'express';
-import { SanitizedUser } from './auth.types';
+import { SanitizedUser } from '@/modules/auth/auth.types';
+import { TypedRequestHandler } from '@/shared/types/express.types';
+import {
+  RegisterUserInputType,
+  VerifyEmailInputType,
+  LoginInputType,
+  resendEmailInputType,
+} from '@/modules/auth/auth.dto';
 
-const register = async (req: Request, res: Response, next: NextFunction) => {
+const register: TypedRequestHandler<RegisterUserInputType> = async (
+  req,
+  res,
+  next
+) => {
   try {
     const user: SanitizedUser = await authService.registerUser(req.body);
     res
@@ -13,7 +23,11 @@ const register = async (req: Request, res: Response, next: NextFunction) => {
   }
 };
 
-const verifyEmail = async (req: Request, res: Response, next: NextFunction) => {
+const verifyEmail: TypedRequestHandler<VerifyEmailInputType> = async (
+  req,
+  res,
+  next
+) => {
   try {
     const { token } = req.query;
     if (!token) {
@@ -28,7 +42,7 @@ const verifyEmail = async (req: Request, res: Response, next: NextFunction) => {
   }
 };
 
-const login = async (req: Request, res: Response, next: NextFunction) => {
+const login: TypedRequestHandler<LoginInputType> = async (req, res, next) => {
   try {
     const { email, password } = req.body;
     const accessToken = await authService.loginUser(email, password);
@@ -41,4 +55,20 @@ const login = async (req: Request, res: Response, next: NextFunction) => {
   }
 };
 
-export { register, verifyEmail, login };
+const reSendEmailVerify: TypedRequestHandler<resendEmailInputType> = async (
+  req,
+  res,
+  next
+) => {
+  try {
+    const { email } = req.body;
+    await authService.resendVerificationEmail(email);
+    res.status(200).json({
+      message: 'A new verification email has been sent.',
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export { register, verifyEmail, login, reSendEmailVerify };

@@ -1,5 +1,5 @@
 import IORedis from 'ioredis';
-import { logger } from './logger';
+import { logger } from '@/lib/logger';
 import { env } from '@/config/env';
 
 const redis = new IORedis(env.REDIS_URL as string, {

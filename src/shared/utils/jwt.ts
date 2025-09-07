@@ -1,5 +1,5 @@
 import jwt from 'jsonwebtoken';
-import AppError from './api-error';
+import AppError from '@/shared/utils/api-error';
 import { env } from '@/config/env';
 import ErrorCodes from '../constants/error-codes';
 import { DecodedUserPayload } from '@/@types/express';

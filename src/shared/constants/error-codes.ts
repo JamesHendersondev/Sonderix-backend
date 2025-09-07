@@ -71,6 +71,21 @@ const ErrorCodes = {
    * Errors related to user authentication and authorization
    */
   AUTH: {
+    AUTHENTICATOR_NOT_FOUND: {
+      code: 'AUTHENTICATOR_NOT_FOUND',
+      statusCode: 404,
+      message: 'No authenticator found for this user.',
+    },
+    TFA_ALREADY_ENABLED: {
+      code: 'TFA_ALREADY_ENABLED',
+      statusCode: 409,
+      message: 'Two-factor authentication is already enabled for this account.',
+    },
+    AUTHENTICATOR_ALREADY_EXISTS: {
+      code: 'AUTHENTICATOR_ALREADY_EXISTS',
+      statusCode: 409,
+      message: 'An active authenticator already exists for this user.',
+    },
     INVALID_PASSWORD: {
       code: 'INVALID_PASSWORD',
       statusCode: 401,
@@ -106,6 +121,12 @@ const ErrorCodes = {
       statusCode: 403,
       message: 'Email verification is required.',
     },
+    EMAIL_ALREADY_VERIFIED: {
+      code: 'EMAIL_ALREADY_VERIFIED',
+      statusCode: 409,
+      message: 'Email has already been verified.',
+    },
+
     ACCOUNT_LOCKED: {
       code: 'ACCOUNT_LOCKED',
       statusCode: 423,
@@ -130,6 +151,12 @@ const ErrorCodes = {
       code: 'VERIFICATION_TOKEN_USED',
       statusCode: 409,
       message: 'The verification token has already been used.',
+    },
+    PASSWORD_RESET_SENT: {
+      code: 'PASSWORD_RESET_SENT',
+      statusCode: 200,
+      message:
+        'If an account with that email exists, a password reset link has been sent.',
     },
   },
 
@@ -199,6 +226,11 @@ const ErrorCodes = {
       code: 'INVALID_WEBHOOK_SIGNATURE',
       statusCode: 400,
       message: 'Invalid webhook signature.',
+    },
+    INVALID_ENCRYPTED_INPUT: {
+      code: 'INVALID_ENCRYPTED_INPUT',
+      statusCode: 400,
+      message: 'Invalid encrypted input format.',
     },
   },
 

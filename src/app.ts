@@ -6,7 +6,9 @@ import notFound from '@/shared/middleware/not-found.middleware';
 import errorMiddleware from '@/shared/middleware/error.middleware';
 import authRouter from '@/modules/auth/auth.routes';
 import userRouter from '@/modules/users/users.routes';
-import { env } from './config/env';
+import accountRouter from '@/modules/account/account.routes';
+import tfaRouter from '@/modules/tfa/tfa.routes';
+import { env } from '@/config/env';
 
 const origin = env.CORS_ORIGIN || 'http://localhost:3000/';
 if (!env.CORS_ORIGIN) {
@@ -23,6 +25,8 @@ app.use(express.urlencoded({ extended: true }));
 
 app.use('/', authRouter);
 app.use('/', userRouter);
+app.use('/', accountRouter);
+app.use('/tfa/', tfaRouter);
 
 app.get('/', (req: Request, res: Response) => {
   res.send('Hello World');

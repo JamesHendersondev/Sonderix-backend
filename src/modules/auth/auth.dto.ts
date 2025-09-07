@@ -84,4 +84,28 @@ const loginSchema = z.object({
     ),
   }),
 });
-export { registerUserSchema, verifyEmailSchema, loginSchema };
+
+const resendEmailSchema = z.object({
+  body: z.object({
+    email: z.preprocess(
+      (val) => {
+        if (Array.isArray(val)) return val[0];
+        if (val == null) return '';
+        return String(val);
+      },
+      z.string().email({ message: 'Invalid email address' })
+    ),
+  }),
+});
+
+export type resendEmailInputType = z.infer<typeof resendEmailSchema>;
+export type RegisterUserInputType = z.infer<typeof registerUserSchema>;
+export type VerifyEmailInputType = z.infer<typeof verifyEmailSchema>;
+export type LoginInputType = z.infer<typeof loginSchema>;
+
+export {
+  registerUserSchema,
+  verifyEmailSchema,
+  loginSchema,
+  resendEmailSchema,
+};

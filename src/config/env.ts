@@ -22,6 +22,11 @@ const envSchema = z.object({
     .min(32, { message: 'JWT_SECRET must be at least 32 characters long' }),
   JWT_ACCESS_TOKEN_EXPIRES_IN: z.string().default('15m'),
 
+  // Crypto Package Encryption Secret
+  ENCRYPTION_KEY: z
+    .string()
+    .min(32, { message: 'JWT_SECRET must be at least 32 characters long' }),
+
   // External Services
   DATABASE_URL: z.string().startsWith('postgres://', {
     message: 'DATABASE_URL must be a valid PostgreSQL connection string',

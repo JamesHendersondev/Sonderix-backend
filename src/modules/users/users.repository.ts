@@ -1,7 +1,45 @@
 import prisma from '@/lib/prisma';
-import ErrorCodes from '@/shared/constants/error-codes';
 import AppError from '@/shared/utils/api-error';
-import { User } from '@prisma/client';
+import { Prisma, User, VerificationTokenPurpose } from '@prisma/client';
+import {
+  SanitizedUser,
+  VerificationEmailInput,
+} from '@/modules/auth/auth.types';
+import { isBefore } from 'date-fns';
+import ErrorCodes from '@/shared/constants/error-codes';
+
+const findByEmail = async (email: string): Promise<User | null> => {
+  try {
+    const user: User | null = await prisma.user.findUnique({
+      where: { email },
+    });
+
+    if (!user) return null;
+
+    return user;
+  } catch (err: unknown) {
+    if (err instanceof AppError) {
+      throw err;
+    }
+
+    const original = err instanceof Error ? err : new Error(String(err));
+    throw new AppError({
+      message: ErrorCodes.GENERAL.UNEXPECTED_ERROR.message,
+      statusCode: ErrorCodes.GENERAL.UNEXPECTED_ERROR.statusCode,
+      isOperational: false,
+      originalError: original,
+      isUnExpectedError: true,
+      operation: 'Find user by Email in user repository',
+      code: ErrorCodes.GENERAL.UNEXPECTED_ERROR.code,
+    });
+  }
+};
+
+type CreateUser = {
+  name?: string;
+  email: string;
+  hashedPassword: string;
+};
 
 const findById = async (userID: string): Promise<User | null> => {
   try {
@@ -29,4 +67,269 @@ const findById = async (userID: string): Promise<User | null> => {
   }
 };
 
-export { findById };
+const createUser = async (userData: CreateUser): Promise<SanitizedUser> => {
+  try {
+    const user: User = await prisma.user.create({
+      data: {
+        name: userData.name,
+        email: userData.email,
+        hashedPassword: userData.hashedPassword,
+      },
+    });
+
+    const { hashedPassword, ...userWithoutPassword } = user;
+    return userWithoutPassword as SanitizedUser;
+  } catch (err: unknown) {
+    if (err instanceof AppError) {
+      throw err;
+    }
+    if (err instanceof Prisma.PrismaClientKnownRequestError) {
+      if (err.code === 'P2002') {
+        throw new AppError({
+          message: ErrorCodes.USER.USER_ALREADY_EXISTS.message,
+          statusCode: ErrorCodes.USER.USER_ALREADY_EXISTS.statusCode,
+          isOperational: true,
+          code: ErrorCodes.USER.USER_ALREADY_EXISTS.code,
+        });
+      }
+    }
+    const original = err instanceof Error ? err : new Error(String(err));
+    throw new AppError({
+      message: ErrorCodes.GENERAL.UNEXPECTED_ERROR.message,
+      statusCode: ErrorCodes.GENERAL.UNEXPECTED_ERROR.statusCode,
+      isOperational: false,
+      originalError: original,
+      isUnExpectedError: true,
+      operation: 'Creating the user in user repository',
+      code: ErrorCodes.GENERAL.UNEXPECTED_ERROR.code,
+    });
+  }
+};
+
+const deleteAllSessionsForUser = async (userID: string): Promise<void> => {
+  try {
+    await prisma.session.deleteMany({
+      where: {
+        userId: userID,
+      },
+    });
+  } catch (err: unknown) {
+    if (err instanceof AppError) {
+      throw err;
+    }
+    const original = err instanceof Error ? err : new Error(String(err));
+    throw new AppError({
+      message: ErrorCodes.GENERAL.UNEXPECTED_ERROR.message,
+      statusCode: ErrorCodes.GENERAL.UNEXPECTED_ERROR.statusCode,
+      isOperational: false,
+      originalError: original,
+      isUnExpectedError: true,
+      operation: 'Resetting All sessions',
+      code: ErrorCodes.GENERAL.UNEXPECTED_ERROR.code,
+    });
+  }
+};
+
+const updateUserPassword = async (
+  userID: string,
+  hashedPassword: string
+): Promise<void> => {
+  try {
+    await prisma.user.update({
+      where: {
+        id: userID,
+      },
+      data: {
+        hashedPassword,
+      },
+    });
+  } catch (err: unknown) {
+    if (err instanceof AppError) {
+      throw err;
+    }
+    const original = err instanceof Error ? err : new Error(String(err));
+    throw new AppError({
+      message: ErrorCodes.GENERAL.UNEXPECTED_ERROR.message,
+      statusCode: ErrorCodes.GENERAL.UNEXPECTED_ERROR.statusCode,
+      isOperational: false,
+      originalError: original,
+      isUnExpectedError: true,
+      operation: 'Resetting user Password',
+      code: ErrorCodes.GENERAL.UNEXPECTED_ERROR.code,
+    });
+  }
+};
+
+const createVerificationToken = async (
+  data: VerificationEmailInput
+): Promise<void> => {
+  try {
+    if (!data.userID && data.email) {
+      const user = await findByEmail(data.email);
+      if (!user) {
+        throw new AppError({
+          message: ErrorCodes.USER.USER_NOT_FOUND.message,
+          statusCode: ErrorCodes.USER.USER_NOT_FOUND.statusCode,
+          isOperational: true,
+          isUnExpectedError: false,
+          code: ErrorCodes.USER.USER_NOT_FOUND.code,
+        });
+      }
+      data.userID = user.id;
+    }
+
+    const expires =
+      data.purpose === 'EMAIL_VERIFICATION'
+        ? new Date(Date.now() + 1000 * 60 * 60 * 24)
+        : new Date(Date.now() + 1000 * 60 * 60);
+
+    await prisma.user.update({
+      where: { id: data.userID },
+      data: {
+        verificationToken: {
+          create: {
+            hashedToken: data.token,
+            purpose: data.purpose,
+            expires,
+          },
+        },
+      },
+    });
+  } catch (err: unknown) {
+    if (err instanceof AppError) {
+      throw err;
+    }
+    const original = err instanceof Error ? err : new Error(String(err));
+    throw new AppError({
+      message: ErrorCodes.GENERAL.UNEXPECTED_ERROR.message,
+      statusCode: ErrorCodes.GENERAL.UNEXPECTED_ERROR.statusCode,
+      isOperational: false,
+      originalError: original,
+      isUnExpectedError: true,
+      operation: 'save Verification Token',
+      code: ErrorCodes.GENERAL.UNEXPECTED_ERROR.code,
+    });
+  }
+};
+
+const findAndDeleteToken = async (
+  hashedToken: string,
+  purpose: VerificationTokenPurpose
+): Promise<{ userID: string; email: string }> => {
+  try {
+    const userID = await prisma.verificationToken.findFirst({
+      where: {
+        purpose,
+        hashedToken,
+      },
+      include: {
+        user: true,
+      },
+    });
+
+    if (!userID) {
+      throw new AppError({
+        message: ErrorCodes.AUTH.INVALID_VERIFICATION_TOKEN.message,
+        statusCode: ErrorCodes.AUTH.INVALID_VERIFICATION_TOKEN.statusCode,
+        isOperational: true,
+        isUnExpectedError: false,
+        code: ErrorCodes.AUTH.INVALID_VERIFICATION_TOKEN.code,
+      });
+    }
+
+    if (isBefore(userID.expires, new Date())) {
+      await prisma.verificationToken.deleteMany({
+        where: {
+          identifier: userID.identifier,
+          purpose,
+          hashedToken,
+        },
+      });
+      throw new AppError({
+        message: ErrorCodes.AUTH.TOKEN_EXPIRED.message,
+        statusCode: ErrorCodes.AUTH.TOKEN_EXPIRED.statusCode,
+        isOperational: true,
+        isUnExpectedError: false,
+        code: ErrorCodes.AUTH.TOKEN_EXPIRED.code,
+      });
+    }
+
+    if (purpose === 'EMAIL_VERIFICATION') {
+      await prisma.user.update({
+        where: { id: userID.identifier },
+        data: {
+          emailVerified: new Date(),
+        },
+      });
+    }
+
+    await prisma.verificationToken.deleteMany({
+      where: {
+        identifier: userID.identifier,
+        purpose,
+        hashedToken,
+      },
+    });
+
+    return {
+      userID: userID.user.id,
+      email: userID.user.email,
+    };
+  } catch (err: unknown) {
+    if (err instanceof AppError) {
+      throw err;
+    }
+    const original = err instanceof Error ? err : new Error(String(err));
+    throw new AppError({
+      message: ErrorCodes.GENERAL.UNEXPECTED_ERROR.message,
+      statusCode: ErrorCodes.GENERAL.UNEXPECTED_ERROR.statusCode,
+      isOperational: false,
+      originalError: original,
+      isUnExpectedError: true,
+      operation: 'verify Verification Token',
+      code: ErrorCodes.GENERAL.UNEXPECTED_ERROR.code,
+    });
+  }
+};
+
+const isUserVerified = async (id: string): Promise<Date | null> => {
+  try {
+    const user = await prisma.user.findUnique({ where: { id } });
+
+    if (!user) {
+      throw new AppError({
+        message: ErrorCodes.USER.USER_NOT_FOUND.message,
+        statusCode: ErrorCodes.USER.USER_NOT_FOUND.statusCode,
+        isOperational: true,
+        code: ErrorCodes.USER.USER_NOT_FOUND.code,
+      });
+    }
+
+    return user.emailVerified;
+  } catch (err: unknown) {
+    if (err instanceof AppError) {
+      throw err;
+    }
+    const original = err instanceof Error ? err : new Error(String(err));
+    throw new AppError({
+      message: ErrorCodes.GENERAL.UNEXPECTED_ERROR.message,
+      statusCode: ErrorCodes.GENERAL.UNEXPECTED_ERROR.statusCode,
+      isOperational: false,
+      originalError: original,
+      isUnExpectedError: true,
+      operation: 'Checking User Is Verified',
+      code: ErrorCodes.GENERAL.UNEXPECTED_ERROR.code,
+    });
+  }
+};
+
+export {
+  findByEmail,
+  findById,
+  createUser,
+  deleteAllSessionsForUser,
+  updateUserPassword,
+  createVerificationToken,
+  findAndDeleteToken,
+  isUserVerified,
+};

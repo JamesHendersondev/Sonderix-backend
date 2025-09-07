@@ -1,12 +1,28 @@
 import validate from '@/shared/middleware/validate.middleware';
-import { loginSchema, registerUserSchema, verifyEmailSchema } from './auth.dto';
-import { login, register, verifyEmail } from './auth.controller';
+import * as validateSchema from '@/modules/auth/auth.dto';
+import * as controller from '@/modules/auth/auth.controller';
 import express from 'express';
 
 const router = express.Router();
 
-router.post('/register', validate(registerUserSchema), register);
-router.get('/verify-email', validate(verifyEmailSchema), verifyEmail);
-router.post('/login', validate(loginSchema), login);
+router.post(
+  '/register',
+  validate(validateSchema.registerUserSchema),
+  controller.register
+);
+
+router.get(
+  '/verify-email',
+  validate(validateSchema.verifyEmailSchema),
+  controller.verifyEmail
+);
+
+router.post('/login', validate(validateSchema.loginSchema), controller.login);
+
+router.post(
+  '/resend-verification',
+  validate(validateSchema.resendEmailSchema),
+  controller.reSendEmailVerify
+);
 
 export default router;

@@ -1,5 +1,5 @@
 import bcrypt from 'bcrypt';
-import AppError from './api-error';
+import AppError from '@/shared/utils/api-error';
 import ErrorCodes from '../constants/error-codes';
 
 const saltRounds = 12;
