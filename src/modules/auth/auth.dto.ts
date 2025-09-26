@@ -85,6 +85,27 @@ const loginSchema = z.object({
   }),
 });
 
+const verify2fa = z.object({
+  body: z.object({
+    challengeToken: z.preprocess((val) => {
+      if (Array.isArray(val)) return val[0];
+      if (val == null) return '';
+      return String(val);
+    }, z.string()),
+    tfaCode: z.preprocess(
+      (val) => {
+        if (Array.isArray(val)) return val[0];
+        if (val == null) return '';
+        return String(val);
+      },
+      z
+        .string()
+        .length(6, { message: '2FA code must be exactly 6 digits' })
+        .regex(/^\d{6}$/, { message: '2FA code must be numeric' })
+    ),
+  }),
+});
+
 const resendEmailSchema = z.object({
   body: z.object({
     email: z.preprocess(
@@ -102,10 +123,12 @@ export type resendEmailInputType = z.infer<typeof resendEmailSchema>;
 export type RegisterUserInputType = z.infer<typeof registerUserSchema>;
 export type VerifyEmailInputType = z.infer<typeof verifyEmailSchema>;
 export type LoginInputType = z.infer<typeof loginSchema>;
+export type verify2faType = z.infer<typeof verify2fa>;
 
 export {
   registerUserSchema,
   verifyEmailSchema,
   loginSchema,
   resendEmailSchema,
+  verify2fa,
 };

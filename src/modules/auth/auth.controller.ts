@@ -6,6 +6,7 @@ import {
   VerifyEmailInputType,
   LoginInputType,
   resendEmailInputType,
+  verify2faType,
 } from '@/modules/auth/auth.dto';
 
 const register: TypedRequestHandler<RegisterUserInputType> = async (
@@ -46,9 +47,44 @@ const login: TypedRequestHandler<LoginInputType> = async (req, res, next) => {
   try {
     const { email, password } = req.body;
     const accessToken = await authService.loginUser(email, password);
+    if (accessToken.isTfaRequired) {
+      res.status(200).json({
+        message: 'Password verified. Please complete the second factor',
+        data: {
+          tfaRequired: true,
+          accessToken,
+        },
+      });
+    } else {
+      res.status(200).json({
+        message: 'User Login Successfully',
+        data: {
+          tfaRequired: false,
+          accessToken,
+        },
+      });
+    }
+  } catch (error) {
+    next(error);
+  }
+};
+
+const verify2fa: TypedRequestHandler<verify2faType> = async (
+  req,
+  res,
+  next
+) => {
+  try {
+    const { challengeToken, tfaCode } = req.body;
+    const accessToken = await authService.verifyTfaLogin(
+      challengeToken,
+      tfaCode
+    );
     res.status(200).json({
-      message: 'User Login Successfully',
-      accessToken,
+      message: 'Two-factor authentication successful. Login complete.',
+      data: {
+        accessToken,
+      },
     });
   } catch (error) {
     next(error);
@@ -71,4 +107,4 @@ const reSendEmailVerify: TypedRequestHandler<resendEmailInputType> = async (
   }
 };
 
-export { register, verifyEmail, login, reSendEmailVerify };
+export { register, verifyEmail, login, reSendEmailVerify, verify2fa };

@@ -6,6 +6,9 @@ import { RegisterUserData, SanitizedUser } from '@/modules/auth/auth.types';
 import * as tokenUtils from '@/shared/utils/verification-token';
 import ErrorCodes from '@/shared/constants/error-codes';
 import * as jwtUtils from '@/shared/utils/jwt';
+import * as tfaModel from '@/modules/tfa/tfa.repository';
+import * as cryptoModel from '@/shared/utils/crypto';
+import { verifyTotpToken } from '../tfa/tfa.util';
 
 const registerUser = async (data: RegisterUserData): Promise<SanitizedUser> => {
   if (await userRepository.findByEmail(data.email)) {
@@ -47,7 +50,7 @@ const registerUser = async (data: RegisterUserData): Promise<SanitizedUser> => {
 const loginUser = async (
   email: string,
   password: string
-): Promise<{ accessToken: string }> => {
+): Promise<{ accessToken: string; isTfaRequired: boolean }> => {
   const user = await userRepository.findByEmail(email);
 
   if (!user) {
@@ -82,12 +85,27 @@ const loginUser = async (
     });
   }
 
-  const token = jwtUtils.generateToken({
-    userId: user.id,
-    role: user.role,
-  });
+  const isTotp = await tfaModel.findAuthenticatorByUserId(user.id);
 
-  return { accessToken: token };
+  if (!isTotp) {
+    const token = jwtUtils.generateToken({
+      userId: user.id,
+      role: user.role,
+    });
+
+    return { accessToken: token, isTfaRequired: false };
+  } else {
+    const token = jwtUtils.generateToken(
+      {
+        type: '2fa-challenge',
+        userId: user.id,
+        role: user.role,
+      },
+      '5m'
+    );
+
+    return { accessToken: token, isTfaRequired: true };
+  }
 };
 
 const verifyEmail = async (token: string): Promise<void> => {
@@ -133,4 +151,76 @@ const resendVerificationEmail = async (email: string): Promise<void> => {
   });
 };
 
-export { registerUser, verifyEmail, resendVerificationEmail, loginUser };
+const verifyTfaLogin = async (
+  challengeToken: string,
+  tfaCode: string
+): Promise<{ accessToken: string }> => {
+  try {
+    const decoded = jwtUtils.verifyToken(challengeToken);
+    if (decoded.type != '2fa-challenge') {
+      throw new AppError({
+        message: ErrorCodes.AUTH.INVALID_TOKEN.message,
+        statusCode: ErrorCodes.AUTH.INVALID_TOKEN.statusCode,
+        isOperational: true,
+        code: ErrorCodes.AUTH.INVALID_TOKEN.code,
+      });
+    }
+
+    const userAuthRecord = await tfaModel.findAuthenticatorByUserId(
+      decoded.userId
+    );
+
+    if (!userAuthRecord || !userAuthRecord.encryptedTotpSecret) {
+      throw new AppError({
+        message: ErrorCodes.AUTH.AUTHENTICATOR_NOT_FOUND.message,
+        statusCode: ErrorCodes.AUTH.AUTHENTICATOR_NOT_FOUND.statusCode,
+        isOperational: true,
+        code: ErrorCodes.AUTH.AUTHENTICATOR_NOT_FOUND.code,
+      });
+    }
+
+    const decrypt = await cryptoModel.decrypt(
+      userAuthRecord.encryptedTotpSecret
+    );
+
+    const validate = verifyTotpToken(tfaCode, decrypt);
+
+    if (!validate) {
+      throw new AppError({
+        message: ErrorCodes.AUTH.INVALID_OTP.message,
+        statusCode: ErrorCodes.AUTH.INVALID_OTP.statusCode,
+        isOperational: true,
+        code: ErrorCodes.AUTH.INVALID_OTP.code,
+      });
+    }
+
+    const token = jwtUtils.generateToken({
+      userId: userAuthRecord.userId,
+      role: decoded.role,
+    });
+
+    return { accessToken: token };
+  } catch (err: unknown) {
+    if (err instanceof AppError) {
+      throw err;
+    }
+    const original = err instanceof Error ? err : new Error(String(err));
+    throw new AppError({
+      message: ErrorCodes.GENERAL.UNEXPECTED_ERROR.message,
+      statusCode: ErrorCodes.GENERAL.UNEXPECTED_ERROR.statusCode,
+      isOperational: false,
+      originalError: original,
+      isUnExpectedError: true,
+      code: ErrorCodes.GENERAL.UNEXPECTED_ERROR.code,
+      operation: 'function/method name',
+    });
+  }
+};
+
+export {
+  registerUser,
+  verifyEmail,
+  resendVerificationEmail,
+  loginUser,
+  verifyTfaLogin,
+};

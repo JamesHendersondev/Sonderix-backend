@@ -71,7 +71,7 @@ const enableTfa = async (userID: string, token: string): Promise<void> => {
       isOperational: true,
       code: ErrorCodes.AUTH.AUTHENTICATOR_NOT_FOUND.code,
     });
-  } else if (!findAUth.active) {
+  } else if (findAUth.active) {
     throw new AppError({
       message: ErrorCodes.AUTH.TFA_ALREADY_ENABLED.message,
       statusCode: ErrorCodes.AUTH.TFA_ALREADY_ENABLED.statusCode,

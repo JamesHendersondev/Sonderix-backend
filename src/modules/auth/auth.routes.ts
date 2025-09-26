@@ -20,6 +20,12 @@ router.get(
 router.post('/login', validate(validateSchema.loginSchema), controller.login);
 
 router.post(
+  '/verify-2fa',
+  validate(validateSchema.verify2fa),
+  controller.verify2fa
+);
+
+router.post(
   '/resend-verification',
   validate(validateSchema.resendEmailSchema),
   controller.reSendEmailVerify

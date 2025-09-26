@@ -6,7 +6,7 @@ import { enableTfaSchema } from './tfa.dto';
 
 const router = express.Router();
 
-router.post('/register', authMiddleware, tfaController.initiateTfaSetup);
+router.post('/setup', authMiddleware, tfaController.initiateTfaSetup);
 
 router.post(
   '/enable',

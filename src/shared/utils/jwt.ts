@@ -7,9 +7,12 @@ import { DecodedUserPayload } from '@/@types/express';
 const secret = env.JWT_SECRET!;
 const expiresIn = env.JWT_ACCESS_TOKEN_EXPIRES_IN!;
 
-const generateToken = (data: DecodedUserPayload): string => {
+const generateToken = (
+  data: DecodedUserPayload,
+  time?: jwt.SignOptions['expiresIn']
+): string => {
   return jwt.sign(data, secret, {
-    expiresIn: expiresIn as jwt.SignOptions['expiresIn'],
+    expiresIn: time ? time : (expiresIn as jwt.SignOptions['expiresIn']),
   });
 };
 
