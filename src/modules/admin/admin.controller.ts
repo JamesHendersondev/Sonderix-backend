@@ -5,11 +5,9 @@ import { UserQueryInput } from './admin.dto';
 const listUsers: RequestHandler = async (req, res, next) => {
   try {
     const query = req.query as unknown as UserQueryInput['query'];
-    const users = await admin.listUsers(query);
+    const response = await admin.listUsers(query);
 
-    res.status(200).json({
-      data: users,
-    });
+    res.status(200).json(response);
   } catch (error) {
     next(error);
   }

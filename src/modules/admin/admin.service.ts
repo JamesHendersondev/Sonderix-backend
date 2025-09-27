@@ -1,10 +1,23 @@
-import { User } from '@prisma/client';
 import { fetchUsers } from './admin.repository';
-import { QueryOptions } from './admin.types';
+import { ListUsersResponse, QueryOptions } from './admin.types';
 
-const listUsers = async (query: QueryOptions): Promise<User[]> => {
-  const users: User[] = await fetchUsers(query ? query : {});
-  return users;
+const listUsers = async (
+  query: QueryOptions = {}
+): Promise<ListUsersResponse> => {
+  const normalizedQuery: QueryOptions = { ...query };
+  const { users, total, page, limit } = await fetchUsers(normalizedQuery);
+
+  const totalPages = limit > 0 ? Math.ceil(total / limit) : 0;
+
+  return {
+    data: users,
+    pagination: {
+      totalUsers: total,
+      totalPages,
+      currentPage: page,
+      limit,
+    },
+  };
 };
 
 export { listUsers };
