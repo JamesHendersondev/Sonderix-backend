@@ -22,6 +22,13 @@ const envSchema = z.object({
     .min(32, { message: 'JWT_SECRET must be at least 32 characters long' }),
   JWT_ACCESS_TOKEN_EXPIRES_IN: z.string().default('15m'),
 
+  ADMIN_EMAIL: z
+    .string()
+    .email({ message: 'ADMIN_EMAIL must be a valid email address' }),
+  ADMIN_PASSWORD: z
+    .string()
+    .min(12, { message: 'ADMIN_PASSWORD must be at least 12 characters long' }),
+
   // Crypto Package Encryption Secret
   ENCRYPTION_KEY: z
     .string()

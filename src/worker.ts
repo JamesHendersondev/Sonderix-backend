@@ -4,12 +4,15 @@ import transporter from '@/lib/mailer';
 import { logger } from '@/lib/logger';
 import nodemailer from 'nodemailer';
 import { env } from '@/config/env';
+import pingDb from './utils/pingDB';
 
 type EmailJobData = {
   email: string;
   name?: string;
   token: string;
 };
+
+(async () => await pingDb())();
 
 const worker = new Worker(
   'emailQueue',

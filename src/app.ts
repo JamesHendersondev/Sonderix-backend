@@ -8,6 +8,7 @@ import authRouter from '@/modules/auth/auth.routes';
 import userRouter from '@/modules/users/users.routes';
 import accountRouter from '@/modules/account/account.routes';
 import tfaRouter from '@/modules/tfa/tfa.routes';
+import adminRouter from '@/modules/admin/admin.routes';
 import { env } from '@/config/env';
 
 const origin = env.CORS_ORIGIN || 'http://localhost:3000/';
@@ -27,6 +28,7 @@ app.use('/', authRouter);
 app.use('/', userRouter);
 app.use('/', accountRouter);
 app.use('/tfa/', tfaRouter);
+app.use('/admin', adminRouter);
 
 app.get('/', (req: Request, res: Response) => {
   res.send('Hello World');
