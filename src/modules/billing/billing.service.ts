@@ -7,6 +7,7 @@ import ErrorCodes from '@/shared/constants/error-codes';
 import AppError from '@/shared/utils/api-error';
 import { stripe } from '@/config/stripe';
 import { env } from '@/config/env';
+import { FRONTEND_ROUTES } from '@/config/frontend-urls';
 
 type StripeSubscriptionStatus = Stripe.Subscription.Status;
 
@@ -238,8 +239,8 @@ const createCheckoutSession = async (userId: string, plan: Plan) => {
     customer: customerId,
     mode: 'subscription',
     line_items: [{ price: planId, quantity: 1 }],
-    success_url: `${process.env.FRONTEND_URL}/billing/success?session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${process.env.FRONTEND_URL}/dashboard`,
+    success_url: FRONTEND_ROUTES.billingSuccess,
+    cancel_url: FRONTEND_ROUTES.billingCancel,
   });
 };
 

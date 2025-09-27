@@ -4,6 +4,7 @@ import transporter from '@/lib/mailer';
 import { logger } from '@/lib/logger';
 import nodemailer from 'nodemailer';
 import { env } from '@/config/env';
+import { FRONTEND_ROUTES } from '@/config/frontend-urls';
 import pingDb from './utils/pingDB';
 
 type EmailJobData = {
@@ -21,7 +22,7 @@ const worker = new Worker(
       switch (job.name) {
         case 'send-verification-email': {
           const { email, name, token } = job.data;
-          const verificationLink = `${env.FRONTEND_URL}/verify-email?token=${token}`;
+          const verificationLink = FRONTEND_ROUTES.verifyEmail(token);
 
           const mailOptions = {
             from: env.SMTP_FROM as string,
@@ -261,7 +262,7 @@ const worker = new Worker(
 
         case 'send-password-reset-email': {
           const { email, name, token } = job.data;
-          const resetLink = `${env.FRONTEND_URL}/reset-password?token=${token}`;
+          const resetLink = FRONTEND_ROUTES.resetPassword(token);
 
           const mailOptions = {
             from: env.SMTP_FROM as string,

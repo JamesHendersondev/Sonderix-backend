@@ -14,7 +14,7 @@ router.post(
 
 router.post(
   '/create-checkout-session',
-  express.raw({ type: 'application/json' }),
+  express.json(),
   authMiddleware,
   validate(createCheckoutSessionSchema),
   billingController.createCheckoutSession

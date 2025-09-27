@@ -27,7 +27,8 @@
     "prepare": "husky",
     "worker": "tsx watch src/worker.ts",
     "db:seed": "tsx prisma/seed.ts",
-    "db:seed:dev": "tsx prisma/devSeed.ts"
+    "db:seed:dev": "tsx prisma/devSeed.ts",
+    "db:clean": "prisma migrate reset --force --skip-seed"
   },
   "lint-staged": {
     "*.{js,ts,jsx,tsx}": [
