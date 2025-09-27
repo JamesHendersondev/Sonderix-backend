@@ -3,7 +3,7 @@ import { Role } from '@prisma/client';
 
 const firstOrEmpty = (val: unknown) => {
   if (Array.isArray(val)) return val[0];
-  if (val == null) return '';
+  if (val == null || val === '') return undefined;
   return String(val);
 };
 
