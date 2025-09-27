@@ -61,4 +61,10 @@ const createCheckoutSession: TypedRequestHandler<
   }
 };
 
-export { handleStripeWebhook, createCheckoutSession };
+const getProFeature: RequestHandler = (req, res) => {
+  res.status(200).json({
+    message: 'Welcome! You have access to this exclusive Pro feature.',
+  });
+};
+
+export { handleStripeWebhook, createCheckoutSession, getProFeature };

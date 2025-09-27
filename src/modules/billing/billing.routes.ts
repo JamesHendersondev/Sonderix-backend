@@ -1,6 +1,8 @@
 import express from 'express';
+import { Plan } from '@prisma/client';
 import * as billingController from '@/modules/billing/billing.controller';
 import authMiddleware from '@/shared/middleware/auth.middleware';
+import checkSubscription from '@/shared/middleware/subscription.middleware';
 import validate from '@/shared/middleware/validate.middleware';
 import { createCheckoutSessionSchema } from './billing.dto';
 
@@ -18,6 +20,13 @@ router.post(
   authMiddleware,
   validate(createCheckoutSessionSchema),
   billingController.createCheckoutSession
+);
+
+router.get(
+  '/pro-feature',
+  authMiddleware,
+  checkSubscription([Plan.PRO, Plan.ENTERPRISE]),
+  billingController.getProFeature
 );
 
 export default router;

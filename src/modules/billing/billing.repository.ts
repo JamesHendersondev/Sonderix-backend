@@ -1,7 +1,7 @@
 import prisma from '@/lib/prisma';
 import ErrorCodes from '@/shared/constants/error-codes';
 import AppError from '@/shared/utils/api-error';
-import { Plan, SubscriptionStatus } from '@prisma/client';
+import { Plan, Subscription, SubscriptionStatus } from '@prisma/client';
 import type { Prisma } from '@prisma/client';
 
 type UpsertSubscriptionInput = {
@@ -113,9 +113,34 @@ const updateStripeCustomerId = async (
   }
 };
 
+const findSubscriptionByUserId = async (
+  userId: string
+): Promise<Subscription | null> => {
+  try {
+    return prisma.subscription.findUnique({
+      where: { userId },
+    });
+  } catch (err: unknown) {
+    if (err instanceof AppError) {
+      throw err;
+    }
+    const original = err instanceof Error ? err : new Error(String(err));
+    throw new AppError({
+      message: ErrorCodes.GENERAL.UNEXPECTED_ERROR.message,
+      statusCode: ErrorCodes.GENERAL.UNEXPECTED_ERROR.statusCode,
+      isOperational: false,
+      originalError: original,
+      isUnExpectedError: true,
+      code: ErrorCodes.GENERAL.UNEXPECTED_ERROR.code,
+      operation: 'Find Subscription By User ID',
+    });
+  }
+};
+
 export {
   upsertSubscription,
   updateSubscriptionByStripeId,
   updateStripeCustomerId,
+  findSubscriptionByUserId,
 };
 export type { UpsertSubscriptionInput, UpdateSubscriptionInput };
