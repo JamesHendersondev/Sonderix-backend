@@ -86,8 +86,8 @@ model Subscription {
   createdAt            DateTime           @default(now())
   updatedAt            DateTime           @updatedAt
   stripeCustomerId     String             @unique
-  stripeSubscriptionId String             @unique
+  stripeSubscriptionId String?            @unique
   plan                 Plan               @default(STARTER)
   status               SubscriptionStatus @default(ACTIVE)
-  currentPeriodEnd     DateTime
+  currentPeriodEnd     DateTime?
 }

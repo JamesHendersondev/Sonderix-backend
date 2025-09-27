@@ -1,7 +1,12 @@
 import Stripe from 'stripe';
 import { Plan, SubscriptionStatus } from '@prisma/client';
 import { logger } from '@/lib/logger';
+import * as usersRepository from '@/modules/users/users.repository';
 import * as billingRepository from './billing.repository';
+import ErrorCodes from '@/shared/constants/error-codes';
+import AppError from '@/shared/utils/api-error';
+import { stripe } from '@/config/stripe';
+import { env } from '@/config/env';
 
 type StripeSubscriptionStatus = Stripe.Subscription.Status;
 
@@ -184,4 +189,58 @@ const processWebhookEvent = async (event: Stripe.Event): Promise<void> => {
   }
 };
 
-export { processWebhookEvent };
+const createCheckoutSession = async (userId: string, plan: Plan) => {
+  const user = await usersRepository.findById(userId);
+
+  let customerId;
+  let planId;
+
+  if (!user) {
+    throw new AppError({
+      message: ErrorCodes.USER.USER_NOT_FOUND.message,
+      statusCode: ErrorCodes.USER.USER_NOT_FOUND.statusCode,
+      isOperational: true,
+      code: ErrorCodes.USER.USER_NOT_FOUND.code,
+    });
+  }
+
+  if (user.subscription && !user.subscription.stripeCustomerId) {
+    const { id } = await stripe.customers.create({
+      name: user.name ? user.name : 'None',
+      email: user.email,
+    });
+
+    customerId = id;
+
+    await billingRepository.updateStripeCustomerId(user.id, id);
+  } else {
+    customerId = user.subscription?.stripeCustomerId;
+  }
+
+  if (plan === 'PRO') {
+    planId = env.STRIPE_PRO_PLAN_PRICE_ID;
+  }
+
+  if (plan === 'ENTERPRISE') {
+    planId = env.STRIPE_ENTERPRISE_PLAN_PRICE_ID;
+  }
+
+  if (plan === 'STARTER') {
+    throw new AppError({
+      message: ErrorCodes.GENERAL.BAD_REQUEST.message,
+      statusCode: ErrorCodes.GENERAL.BAD_REQUEST.statusCode,
+      isOperational: true,
+      code: ErrorCodes.GENERAL.BAD_REQUEST.code,
+    });
+  }
+
+  return await stripe.checkout.sessions.create({
+    customer: customerId,
+    mode: 'subscription',
+    line_items: [{ price: planId, quantity: 1 }],
+    success_url: `${process.env.FRONTEND_URL}/billing/success?session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${process.env.FRONTEND_URL}/dashboard`,
+  });
+};
+
+export { processWebhookEvent, createCheckoutSession };

@@ -48,6 +48,15 @@ const envSchema = z.object({
   STRIPE_WEBHOOK_SECRET: z.string().min(1, {
     message: 'STRIPE_WEBHOOK_SECRET must be provided',
   }),
+  STRIPE_PRODUCT_ID: z.string().min(1, {
+    message: 'STRIPE_PRODUCT_ID must be provided',
+  }),
+  STRIPE_PRO_PLAN_PRICE_ID: z.string().min(1, {
+    message: 'STRIPE_PRO_PLAN_PRICE_ID must be provided',
+  }),
+  STRIPE_ENTERPRISE_PLAN_PRICE_ID: z.string().min(1, {
+    message: 'STRIPE_ENTERPRISE_PLAN_PRICE_ID must be provided',
+  }),
 
   // CORS
   CORS_ORIGIN: z.string().url({ message: 'CORS_ORIGIN must be a valid URL' }),

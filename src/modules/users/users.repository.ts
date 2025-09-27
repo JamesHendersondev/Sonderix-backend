@@ -41,11 +41,18 @@ type CreateUser = {
   hashedPassword: string;
 };
 
-const findById = async (userID: string): Promise<User | null> => {
+const findById = async (
+  userID: string
+): Promise<Prisma.UserGetPayload<{
+  include: { subscription: true };
+}> | null> => {
   try {
     const user = await prisma.user.findUnique({
       where: {
         id: userID,
+      },
+      include: {
+        subscription: true,
       },
     });
     if (!user) return null;

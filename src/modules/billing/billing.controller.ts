@@ -5,11 +5,12 @@ import { env } from '@/config/env';
 import ErrorCodes from '@/shared/constants/error-codes';
 import AppError from '@/shared/utils/api-error';
 import * as billingService from './billing.service';
+import { TypedRequestHandler } from '@/shared/types/express.types';
+import { createCheckoutSessionSchemaType } from './billing.dto';
 
-export const handleStripeWebhook: RequestHandler = async (req, res, next) => {
+const handleStripeWebhook: RequestHandler = async (req, res, next) => {
   try {
     const signature = req.headers['stripe-signature'];
-    const wenHookSecret = env.STRIPE_WEBHOOK_SECRET;
 
     if (!signature) {
       throw new AppError({
@@ -44,3 +45,20 @@ export const handleStripeWebhook: RequestHandler = async (req, res, next) => {
     next(error);
   }
 };
+
+const createCheckoutSession: TypedRequestHandler<
+  createCheckoutSessionSchemaType
+> = async (req, res, next) => {
+  try {
+    const response = await billingService.createCheckoutSession(
+      req.user.userId,
+      req.body.plan
+    );
+
+    res.status(200).json({ url: response.url });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export { handleStripeWebhook, createCheckoutSession };
