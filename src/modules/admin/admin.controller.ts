@@ -1,4 +1,3 @@
-import { NextFunction, Request, Response } from 'express';
 import * as admin from '@/modules/admin/admin.service';
 import { TypedRequestHandler } from '@/shared/types/express.types';
 import { UserQueryInput } from './admin.dto';
@@ -18,3 +17,5 @@ const listUsers: TypedRequestHandler<UserQueryInput> = async (
     next(error);
   }
 };
+
+export { listUsers };

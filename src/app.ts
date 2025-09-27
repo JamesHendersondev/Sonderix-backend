@@ -28,7 +28,7 @@ app.use('/', authRouter);
 app.use('/', userRouter);
 app.use('/', accountRouter);
 app.use('/tfa/', tfaRouter);
-app.use('/admin', adminRouter);
+app.use('/admin/', adminRouter);
 
 app.get('/', (req: Request, res: Response) => {
   res.send('Hello World');

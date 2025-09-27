@@ -7,6 +7,7 @@ import {
   VerificationTokenPurpose,
 } from '@prisma/client';
 
+import { logger } from '../src/lib/logger';
 import { hashPassword } from '../src/shared/utils/password';
 
 const prisma = new PrismaClient();
@@ -56,7 +57,7 @@ const daysFromNow = (days: number): Date => hoursFromNow(days * 24);
 const daysAgo = (days: number): Date =>
   new Date(Date.now() - days * 24 * 60 * 60 * 1000);
 
-const userSeeds: UserSeed[] = [
+const baseUserSeeds: UserSeed[] = [
   {
     email: 'admin@sonderix.dev',
     password: 'AdminPass123!',
@@ -304,7 +305,106 @@ const userSeeds: UserSeed[] = [
   },
 ];
 
+const planCycle = [Plan.STARTER, Plan.PRO, Plan.ENTERPRISE] as const;
+const statusCycle = [
+  SubscriptionStatus.ACTIVE,
+  SubscriptionStatus.CANCELED,
+  SubscriptionStatus.PAST_DUE,
+] as const;
+
+const bulkMemberSeeds: UserSeed[] = Array.from({ length: 100 }, (_, index) => {
+  const memberNumber = index + 1;
+  const email = `member.load${memberNumber}@sonderix.dev`;
+  const password = `LoadMember${memberNumber.toString().padStart(3, '0')}!`;
+  const name = `Load Test Member ${memberNumber.toString().padStart(3, '0')}`;
+  const includeSubscription = memberNumber % 2 === 0;
+  const includeAuthenticator = memberNumber % 3 === 0;
+  const includeSessions = memberNumber % 5 !== 0;
+  const includeVerificationTokens = memberNumber % 4 === 0;
+
+  const subscription: SubscriptionSeed | undefined = includeSubscription
+    ? {
+        plan: planCycle[index % planCycle.length],
+        status: statusCycle[index % statusCycle.length],
+        stripeCustomerId: `cus_load_${memberNumber}`,
+        stripeSubscriptionId: `sub_load_${memberNumber}`,
+        currentPeriodEnd:
+          statusCycle[index % statusCycle.length] ===
+          SubscriptionStatus.CANCELED
+            ? daysAgo(7)
+            : daysFromNow(30 + (index % 3) * 15),
+      }
+    : undefined;
+
+  const authenticator: AuthenticatorSeed | undefined = includeAuthenticator
+    ? {
+        active: memberNumber % 6 !== 0,
+        hashedRecoveryCodes: [
+          `LOAD-${memberNumber}-RECOVERY-1`,
+          `LOAD-${memberNumber}-RECOVERY-2`,
+        ],
+        hashedEmailCode:
+          memberNumber % 9 === 0
+            ? `LOAD-${memberNumber}-EMAIL-CODE`
+            : undefined,
+        encryptedTotpSecret:
+          memberNumber % 4 === 0
+            ? `encrypted:totp:load-${memberNumber.toString().padStart(3, '0')}`
+            : null,
+      }
+    : undefined;
+
+  const sessions: SessionSeed[] | undefined = includeSessions
+    ? Array.from(
+        { length: Math.min((memberNumber % 3) + 1, 3) },
+        (_, sessionIndex) => ({
+          ipAddress: `198.51.100.${(memberNumber + sessionIndex) % 255}`,
+          userAgent:
+            sessionIndex % 2 === 0
+              ? 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'
+              : 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5)',
+          expires:
+            sessionIndex === 0
+              ? daysFromNow(7 + (memberNumber % 5))
+              : hoursFromNow(12 * (sessionIndex + 1)),
+        })
+      )
+    : undefined;
+
+  const verificationTokens: VerificationTokenSeed[] | undefined =
+    includeVerificationTokens
+      ? [
+          {
+            purpose: VerificationTokenPurpose.EMAIL_VERIFICATION,
+            expires: daysFromNow(3),
+            tokenSeed: `load-${memberNumber}-verify`,
+          },
+          {
+            purpose: VerificationTokenPurpose.PASSWORD_RESET,
+            expires: daysFromNow(5),
+            tokenSeed: `load-${memberNumber}-reset`,
+          },
+        ]
+      : undefined;
+
+  return {
+    email,
+    password,
+    name,
+    emailVerifiedAt:
+      memberNumber % 3 === 0 ? daysAgo(10 + (memberNumber % 5)) : undefined,
+    subscription,
+    authenticator,
+    sessions,
+    verificationTokens,
+  };
+});
+
+const userSeeds: UserSeed[] = [...baseUserSeeds, ...bulkMemberSeeds];
+
 async function main(): Promise<void> {
+  logger.info({ total: userSeeds.length }, 'Starting dev seed run');
+
   await prisma.$transaction([
     prisma.session.deleteMany(),
     prisma.verificationToken.deleteMany(),
@@ -313,9 +413,18 @@ async function main(): Promise<void> {
     prisma.user.deleteMany(),
   ]);
 
+  logger.info('Cleared existing seeded data');
+
   const createdEmails: string[] = [];
+  let index = 0;
 
   for (const seed of userSeeds) {
+    index += 1;
+    logger.info(
+      { index, total: userSeeds.length, email: seed.email },
+      'Seeding dev user'
+    );
+
     const hashedPassword = await hashPassword(seed.password);
 
     const hashedRecoveryCodes = seed.authenticator?.hashedRecoveryCodes
@@ -391,21 +500,25 @@ async function main(): Promise<void> {
     });
 
     createdEmails.push(seed.email);
+
+    if (index % 25 === 0 || index === userSeeds.length) {
+      logger.info(
+        { index, total: userSeeds.length },
+        'Progress update for dev seed'
+      );
+    }
   }
 
-  console.log(
-    `Seeded ${createdEmails.length} users with rich dev relationships.`
-  );
-  for (const email of createdEmails) {
-    console.log(` - ${email}`);
-  }
+  logger.info({ count: createdEmails.length }, 'Finished dev seed run');
 }
 
 main()
   .catch((error) => {
+    logger.error({ error }, 'Failed to run dev seed');
     console.error('Failed to run dev seed:', error);
     process.exit(1);
   })
   .finally(async () => {
     await prisma.$disconnect();
+    logger.info('Disconnected prisma client after dev seed run');
   });

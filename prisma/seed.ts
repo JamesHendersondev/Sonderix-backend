@@ -33,6 +33,7 @@ async function main(): Promise<void> {
     data: {
       email: adminEmail,
       hashedPassword,
+      emailVerified: new Date(),
       role: Role.ADMIN,
     },
   });
