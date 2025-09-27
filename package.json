@@ -11,17 +11,18 @@
     "build": "rimraf dist && tsc && tsc-alias",
     "start": "cross-env NODE_ENV=production node dist/index.js",
     "dev": "tsx watch src/index.ts",
-    "dev:start": "tsx watch src/index.ts",
     "clean": "rimraf dist coverage",
-    "lint": "eslint --config ./eslint.config.mjs . --ext .ts",
-    "lint:fix": "eslint . --ext .ts --fix",
+    "lint": "eslint --config ./eslint.config.mjs --ext .ts .",
+    "lint:fix": "eslint --config ./eslint.config.mjs --ext .ts . --fix",
     "format": "prettier --check .",
     "format:fix": "prettier --write .",
+    "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "db:generate": "prisma generate",
     "db:migrate:dev": "prisma migrate dev",
+    "db:migrate:deploy": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
     "db:studio": "prisma studio",
     "prepare": "husky",
@@ -29,7 +30,8 @@
   },
   "lint-staged": {
     "*.{js,ts,jsx,tsx}": [
-      "eslint --fix"
+      "eslint --config ./eslint.config.mjs --fix",
+      "prettier --write"
     ]
   },
   "keywords": [
@@ -45,6 +47,8 @@
     "@commitlint/cli": "^19.8.1",
     "@commitlint/config-conventional": "^19.8.1",
     "@types/bcrypt": "^6.0.0",
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.3",
     "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^24.0.15",
     "@types/nodemailer": "^7.0.0",
@@ -72,8 +76,6 @@
   },
   "dependencies": {
     "@prisma/client": "^6.13.0",
-    "@types/cors": "^2.8.19",
-    "@types/express": "^5.0.3",
     "bcrypt": "^6.0.0",
     "bullmq": "^5.58.0",
     "cors": "^2.8.5",
