@@ -1,14 +1,11 @@
+import { RequestHandler } from 'express';
 import * as admin from '@/modules/admin/admin.service';
-import { TypedRequestHandler } from '@/shared/types/express.types';
 import { UserQueryInput } from './admin.dto';
 
-const listUsers: TypedRequestHandler<UserQueryInput> = async (
-  req,
-  res,
-  next
-) => {
+const listUsers: RequestHandler = async (req, res, next) => {
   try {
-    const users = await admin.listUsers(req.query);
+    const query = req.query as unknown as UserQueryInput['query'];
+    const users = await admin.listUsers(query);
 
     res.status(200).json({
       data: users,
