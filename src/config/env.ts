@@ -42,6 +42,12 @@ const envSchema = z.object({
   REDIS_URL: z.string().startsWith('rediss://', {
     message: 'REDIS_URL must be a valid Redis connection string',
   }),
+  STRIPE_SECRET_KEY: z.string().min(1, {
+    message: 'STRIPE_SECRET_KEY must be provided',
+  }),
+  STRIPE_WEBHOOK_SECRET: z.string().min(1, {
+    message: 'STRIPE_WEBHOOK_SECRET must be provided',
+  }),
 
   // CORS
   CORS_ORIGIN: z.string().url({ message: 'CORS_ORIGIN must be a valid URL' }),
