@@ -23,10 +23,11 @@
     "db:generate": "prisma generate",
     "db:migrate:dev": "prisma migrate dev",
     "db:migrate:deploy": "prisma migrate deploy",
-    "db:seed": "tsx prisma/seed.ts",
     "db:studio": "prisma studio",
     "prepare": "husky",
-    "worker": "tsx watch src/worker.ts"
+    "worker": "tsx watch src/worker.ts",
+    "db:seed": "tsx prisma/seed.ts",
+    "db:seed:dev": "tsx prisma/devSeed.ts"
   },
   "lint-staged": {
     "*.{js,ts,jsx,tsx}": [
