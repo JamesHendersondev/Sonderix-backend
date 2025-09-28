@@ -27,5 +27,4 @@ router.get(
   checkSubscription([Plan.PRO, Plan.ENTERPRISE]),
   billingController.getProFeature
 );
-
 export default router;

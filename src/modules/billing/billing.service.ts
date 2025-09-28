@@ -9,6 +9,11 @@ import { stripe } from '@/config/stripe';
 import { env } from '@/config/env';
 import { FRONTEND_ROUTES } from '@/config/frontend-urls';
 
+const PLAN_PRICE_IDS: Partial<Record<Plan, string>> = {
+  [Plan.PRO]: env.STRIPE_PRO_PLAN_PRICE_ID,
+  [Plan.ENTERPRISE]: env.STRIPE_ENTERPRISE_PLAN_PRICE_ID,
+};
+
 type StripeSubscriptionStatus = Stripe.Subscription.Status;
 
 type SubscriptionItem = Stripe.SubscriptionItem;
@@ -209,7 +214,6 @@ const createCheckoutSession = async (userId: string, plan: Plan) => {
   const user = await usersRepository.findById(userId);
 
   let customerId: string;
-  let planId;
 
   if (!user) {
     throw new AppError({
@@ -217,6 +221,19 @@ const createCheckoutSession = async (userId: string, plan: Plan) => {
       statusCode: ErrorCodes.USER.USER_NOT_FOUND.statusCode,
       isOperational: true,
       code: ErrorCodes.USER.USER_NOT_FOUND.code,
+    });
+  }
+
+  if (
+    user.subscription &&
+    user.subscription.status === SubscriptionStatus.ACTIVE &&
+    user.subscription.plan === plan
+  ) {
+    throw new AppError({
+      message: 'You already have an active subscription.',
+      statusCode: ErrorCodes.GENERAL.CONFLICT.statusCode,
+      isOperational: true,
+      code: ErrorCodes.GENERAL.CONFLICT.code,
     });
   }
 
@@ -233,15 +250,9 @@ const createCheckoutSession = async (userId: string, plan: Plan) => {
     customerId = user.stripeCustomerId;
   }
 
-  if (plan === 'PRO') {
-    planId = env.STRIPE_PRO_PLAN_PRICE_ID;
-  }
+  const planId = PLAN_PRICE_IDS[plan];
 
-  if (plan === 'ENTERPRISE') {
-    planId = env.STRIPE_ENTERPRISE_PLAN_PRICE_ID;
-  }
-
-  if (plan === 'STARTER') {
+  if (!planId) {
     throw new AppError({
       message: ErrorCodes.GENERAL.BAD_REQUEST.message,
       statusCode: ErrorCodes.GENERAL.BAD_REQUEST.statusCode,
