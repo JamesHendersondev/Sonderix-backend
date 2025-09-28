@@ -78,6 +78,7 @@
   },
   "dependencies": {
     "@prisma/client": "^6.13.0",
+    "@sentry/node": "^10.15.0",
     "bcrypt": "^6.0.0",
     "bullmq": "^5.58.0",
     "cors": "^2.8.5",
@@ -91,6 +92,7 @@
     "otplib": "^12.0.1",
     "pino": "^9.7.0",
     "pino-http": "^10.5.0",
+    "prom-client": "^15.1.3",
     "stripe": "^18.5.0",
     "zod": "^4.0.5"
   }

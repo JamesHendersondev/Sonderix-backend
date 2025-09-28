@@ -1,5 +1,6 @@
 import express, { Response, Request } from 'express';
 import { httpLogger, logger } from '@/lib/logger';
+import { metricsMiddleware, registry } from '@/lib/metrics';
 import helmet from 'helmet';
 import cors from 'cors';
 import notFound from '@/shared/middleware/not-found.middleware';
@@ -20,6 +21,7 @@ if (!env.CORS_ORIGIN) {
 
 const app = express();
 
+app.use(metricsMiddleware);
 app.use(httpLogger);
 app.use(helmet());
 app.use(cors({ origin, credentials: true }));
@@ -34,6 +36,16 @@ app.use('/', userRouter);
 app.use('/', accountRouter);
 app.use('/tfa/', tfaRouter);
 app.use('/admin/', adminRouter);
+
+app.get('/metrics', async (_req: Request, res: Response) => {
+  try {
+    res.setHeader('Content-Type', registry.contentType);
+    res.send(await registry.metrics());
+  } catch (error) {
+    logger.error({ error }, 'Failed to collect metrics snapshot');
+    res.status(503).send('Metrics temporarily unavailable');
+  }
+});
 
 app.get('/', (req: Request, res: Response) => {
   res.send('Hello World');
