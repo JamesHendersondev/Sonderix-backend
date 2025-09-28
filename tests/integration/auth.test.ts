@@ -1,0 +1,47 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import prisma from '../../src/lib/prisma';
+import * as userRepository from '../../src/modules/users/users.repository';
+import { hashPassword, comparePassword } from '../../src/shared/utils/password';
+
+const tables = [
+  '"VerificationToken"',
+  '"Session"',
+  '"Authenticator"',
+  '"Subscription"',
+  '"User"',
+];
+
+describe('auth repository integration', () => {
+  beforeEach(async () => {
+    await prisma.$executeRawUnsafe(
+      `TRUNCATE TABLE ${tables.join(', ')} RESTART IDENTITY CASCADE`
+    );
+  });
+
+  it('persists and returns a sanitized user via createUser', async () => {
+    const plainPassword = 'Integrat3Password!';
+    const hashedPassword = await hashPassword(plainPassword);
+    const email = 'integration-user@example.com';
+
+    const user = await userRepository.createUser({
+      name: 'Integration User',
+      email,
+      hashedPassword,
+    });
+
+    const dbUser = await prisma.user.findUnique({ where: { email } });
+
+    expect(user).toMatchObject({
+      id: expect.any(String),
+      email,
+      name: 'Integration User',
+    });
+    expect(user).not.toHaveProperty('hashedPassword');
+    expect(dbUser).not.toBeNull();
+    expect(dbUser?.email).toBe(email);
+    expect(dbUser?.hashedPassword).not.toBe(plainPassword);
+    expect(await comparePassword(plainPassword, dbUser!.hashedPassword)).toBe(
+      true
+    );
+  });
+});

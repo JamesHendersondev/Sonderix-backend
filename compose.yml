@@ -11,6 +11,18 @@ services:
     volumes:
       - sonderix-db-data:/var/lib/postgresql/data
 
+  postgres_test:
+    image: postgres:16-alpine
+    container_name: sonderix-postgres-test
+    ports:
+      - '5433:5432'
+    environment:
+      - POSTGRES_USER=myuser
+      - POSTGRES_PASSWORD=mypassword
+      - POSTGRES_DB=mydatabase_test
+    volumes:
+      - sonderix-db-test-data:/var/lib/postgresql/data
+
   redis:
     image: redis:7-alpine
     container_name: sonderix-redis-dev
@@ -21,4 +33,5 @@ services:
 
 volumes:
   sonderix-db-data:
+  sonderix-db-test-data:
   sonderix-redis-data:

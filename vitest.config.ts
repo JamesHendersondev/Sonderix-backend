@@ -4,6 +4,9 @@ export default defineConfig({
   test: {
     globals: true,
     environment: 'node',
+    threads: false,
+    globalSetup: ['./tests/setup.ts'],
+    setupFiles: ['./tests/teardown.ts'],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json', 'html'],
