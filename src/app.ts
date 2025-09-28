@@ -10,6 +10,7 @@ import accountRouter from '@/modules/account/account.routes';
 import tfaRouter from '@/modules/tfa/tfa.routes';
 import adminRouter from '@/modules/admin/admin.routes';
 import billingRouter from '@/modules/billing/billing.routes';
+import healthRouter from '@/modules/health/health.routes';
 import { env } from '@/config/env';
 
 const origin = env.CORS_ORIGIN || 'http://localhost:3000/';
@@ -26,6 +27,7 @@ app.use(cors({ origin, credentials: true }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
+app.use('/', healthRouter);
 app.use('/billing/', billingRouter);
 app.use('/', authRouter);
 app.use('/', userRouter);
