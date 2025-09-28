@@ -23,11 +23,10 @@ app.use(httpLogger);
 app.use(helmet());
 app.use(cors({ origin, credentials: true }));
 
-app.use('/billing/', billingRouter);
-
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
+app.use('/billing/', billingRouter);
 app.use('/', authRouter);
 app.use('/', userRouter);
 app.use('/', accountRouter);

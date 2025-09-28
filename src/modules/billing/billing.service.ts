@@ -114,9 +114,23 @@ const handleSubscriptionCreatedOrUpdated = async (
   const status = mapStripeStatusToSubscriptionStatus(subscription.status);
   const currentPeriodEnd = getCurrentPeriodEnd(primaryItem);
 
+  const user = await usersRepository.findByStripeCustomerId(stripeCustomerId);
+
+  if (!user) {
+    logger.error(
+      {
+        eventId: event.id,
+        subscriptionId: subscription.id,
+        customerId: stripeCustomerId,
+      },
+      'No user found for Stripe customer ID; skipping subscription upsert.'
+    );
+    return;
+  }
+
   await billingRepository.upsertSubscription({
     stripeSubscriptionId: subscription.id,
-    stripeCustomerId,
+    userId: user.id,
     plan,
     status,
     currentPeriodEnd,
@@ -127,6 +141,7 @@ const handleSubscriptionCreatedOrUpdated = async (
       eventId: event.id,
       subscriptionId: subscription.id,
       customerId: stripeCustomerId,
+      userId: user.id,
       plan,
       status,
     },
@@ -193,7 +208,7 @@ const processWebhookEvent = async (event: Stripe.Event): Promise<void> => {
 const createCheckoutSession = async (userId: string, plan: Plan) => {
   const user = await usersRepository.findById(userId);
 
-  let customerId;
+  let customerId: string;
   let planId;
 
   if (!user) {
@@ -205,7 +220,7 @@ const createCheckoutSession = async (userId: string, plan: Plan) => {
     });
   }
 
-  if (user.subscription && !user.subscription.stripeCustomerId) {
+  if (!user.stripeCustomerId) {
     const { id } = await stripe.customers.create({
       name: user.name ? user.name : 'None',
       email: user.email,
@@ -213,9 +228,9 @@ const createCheckoutSession = async (userId: string, plan: Plan) => {
 
     customerId = id;
 
-    await billingRepository.updateStripeCustomerId(user.id, id);
+    await usersRepository.updateStripeCustomerId(user.id, id);
   } else {
-    customerId = user.subscription?.stripeCustomerId;
+    customerId = user.stripeCustomerId;
   }
 
   if (plan === 'PRO') {

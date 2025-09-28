@@ -15,7 +15,6 @@ const prisma = new PrismaClient();
 type SubscriptionSeed = {
   plan: Plan;
   status: SubscriptionStatus;
-  stripeCustomerId: string;
   stripeSubscriptionId: string;
   currentPeriodEnd: Date;
 };
@@ -45,6 +44,7 @@ type UserSeed = {
   name?: string;
   role?: Role;
   emailVerifiedAt?: Date | null;
+  stripeCustomerId?: string;
   subscription?: SubscriptionSeed;
   authenticator?: AuthenticatorSeed;
   sessions?: SessionSeed[];
@@ -64,10 +64,10 @@ const baseUserSeeds: UserSeed[] = [
     name: 'Adelaide Admin',
     role: Role.ADMIN,
     emailVerifiedAt: daysAgo(15),
+    stripeCustomerId: 'cus_admin_primary',
     subscription: {
       plan: Plan.ENTERPRISE,
       status: SubscriptionStatus.ACTIVE,
-      stripeCustomerId: 'cus_admin_primary',
       stripeSubscriptionId: 'sub_admin_primary',
       currentPeriodEnd: daysFromNow(120),
     },
@@ -106,10 +106,10 @@ const baseUserSeeds: UserSeed[] = [
     password: 'AdminOps456!',
     name: 'Oswald Operations',
     role: Role.ADMIN,
+    stripeCustomerId: 'cus_ops_admin',
     subscription: {
       plan: Plan.PRO,
       status: SubscriptionStatus.ACTIVE,
-      stripeCustomerId: 'cus_ops_admin',
       stripeSubscriptionId: 'sub_ops_admin',
       currentPeriodEnd: daysFromNow(60),
     },
@@ -133,10 +133,10 @@ const baseUserSeeds: UserSeed[] = [
     password: 'MemberPro789!',
     name: 'Prisha Pro',
     emailVerifiedAt: daysAgo(5),
+    stripeCustomerId: 'cus_member_pro',
     subscription: {
       plan: Plan.PRO,
       status: SubscriptionStatus.ACTIVE,
-      stripeCustomerId: 'cus_member_pro',
       stripeSubscriptionId: 'sub_member_pro',
       currentPeriodEnd: daysFromNow(25),
     },
@@ -163,10 +163,10 @@ const baseUserSeeds: UserSeed[] = [
     password: 'CanceledMember321!',
     name: 'Carmen Canceled',
     emailVerifiedAt: daysAgo(30),
+    stripeCustomerId: 'cus_member_canceled',
     subscription: {
       plan: Plan.STARTER,
       status: SubscriptionStatus.CANCELED,
-      stripeCustomerId: 'cus_member_canceled',
       stripeSubscriptionId: 'sub_member_canceled',
       currentPeriodEnd: daysAgo(10),
     },
@@ -189,10 +189,10 @@ const baseUserSeeds: UserSeed[] = [
     email: 'member.pastdue@sonderix.dev',
     password: 'PastDueMember654!',
     name: 'Pavel Pastdue',
+    stripeCustomerId: 'cus_member_pastdue',
     subscription: {
       plan: Plan.ENTERPRISE,
       status: SubscriptionStatus.PAST_DUE,
-      stripeCustomerId: 'cus_member_pastdue',
       stripeSubscriptionId: 'sub_member_pastdue',
       currentPeriodEnd: daysAgo(3),
     },
@@ -282,10 +282,10 @@ const baseUserSeeds: UserSeed[] = [
     password: 'EnterpriseMember258!',
     name: 'Evelyn Enterprise',
     emailVerifiedAt: daysAgo(20),
+    stripeCustomerId: 'cus_member_enterprise',
     subscription: {
       plan: Plan.ENTERPRISE,
       status: SubscriptionStatus.ACTIVE,
-      stripeCustomerId: 'cus_member_enterprise',
       stripeSubscriptionId: 'sub_member_enterprise',
       currentPeriodEnd: daysFromNow(180),
     },
@@ -322,11 +322,14 @@ const bulkMemberSeeds: UserSeed[] = Array.from({ length: 100 }, (_, index) => {
   const includeSessions = memberNumber % 5 !== 0;
   const includeVerificationTokens = memberNumber % 4 === 0;
 
+  const stripeCustomerId: string | undefined = includeSubscription
+    ? `cus_load_${memberNumber}`
+    : undefined;
+
   const subscription: SubscriptionSeed | undefined = includeSubscription
     ? {
         plan: planCycle[index % planCycle.length],
         status: statusCycle[index % statusCycle.length],
-        stripeCustomerId: `cus_load_${memberNumber}`,
         stripeSubscriptionId: `sub_load_${memberNumber}`,
         currentPeriodEnd:
           statusCycle[index % statusCycle.length] ===
@@ -393,6 +396,7 @@ const bulkMemberSeeds: UserSeed[] = Array.from({ length: 100 }, (_, index) => {
     name,
     emailVerifiedAt:
       memberNumber % 3 === 0 ? daysAgo(10 + (memberNumber % 5)) : undefined,
+    stripeCustomerId,
     subscription,
     authenticator,
     sessions,
@@ -456,12 +460,12 @@ async function main(): Promise<void> {
         role: seed.role ?? Role.MEMBER,
         emailVerified: seed.emailVerifiedAt ?? null,
         hashedPassword,
+        stripeCustomerId: seed.stripeCustomerId ?? null,
         subscription: seed.subscription
           ? {
               create: {
                 plan: seed.subscription.plan,
                 status: seed.subscription.status,
-                stripeCustomerId: seed.subscription.stripeCustomerId,
                 stripeSubscriptionId: seed.subscription.stripeSubscriptionId,
                 currentPeriodEnd: seed.subscription.currentPeriodEnd,
               },

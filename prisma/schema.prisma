@@ -38,6 +38,7 @@ model User {
   role           Role      @default(MEMBER)
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
+  stripeCustomerId String? @unique
 
   sessions          Session[]
   authenticator     Authenticator?
@@ -85,9 +86,8 @@ model Subscription {
   user                 User               @relation(fields: [userId], references: [id])
   createdAt            DateTime           @default(now())
   updatedAt            DateTime           @updatedAt
-  stripeCustomerId     String             @unique
-  stripeSubscriptionId String?            @unique
+  stripeSubscriptionId String @unique
   plan                 Plan               @default(STARTER)
   status               SubscriptionStatus @default(ACTIVE)
-  currentPeriodEnd     DateTime?
+  currentPeriodEnd     DateTime
 }

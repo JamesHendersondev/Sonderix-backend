@@ -35,6 +35,61 @@ const findByEmail = async (email: string): Promise<User | null> => {
   }
 };
 
+const findByStripeCustomerId = async (
+  stripeCustomerId: string
+): Promise<User | null> => {
+  try {
+    const user: User | null = await prisma.user.findUnique({
+      where: { stripeCustomerId },
+    });
+
+    if (!user) return null;
+
+    return user;
+  } catch (err: unknown) {
+    if (err instanceof AppError) {
+      throw err;
+    }
+
+    const original = err instanceof Error ? err : new Error(String(err));
+    throw new AppError({
+      message: ErrorCodes.GENERAL.UNEXPECTED_ERROR.message,
+      statusCode: ErrorCodes.GENERAL.UNEXPECTED_ERROR.statusCode,
+      isOperational: false,
+      originalError: original,
+      isUnExpectedError: true,
+      operation: 'findByStripeCustomerId',
+      code: ErrorCodes.GENERAL.UNEXPECTED_ERROR.code,
+    });
+  }
+};
+
+const updateStripeCustomerId = async (
+  userId: string,
+  stripeCustomerId: string
+): Promise<void> => {
+  try {
+    await prisma.user.update({
+      where: { id: userId },
+      data: { stripeCustomerId },
+    });
+  } catch (err: unknown) {
+    if (err instanceof AppError) {
+      throw err;
+    }
+
+    const original = err instanceof Error ? err : new Error(String(err));
+    throw new AppError({
+      message: ErrorCodes.GENERAL.UNEXPECTED_ERROR.message,
+      statusCode: ErrorCodes.GENERAL.UNEXPECTED_ERROR.statusCode,
+      isOperational: false,
+      originalError: original,
+      isUnExpectedError: true,
+      operation: 'updateStripeCustomerId',
+      code: ErrorCodes.GENERAL.UNEXPECTED_ERROR.code,
+    });
+  }
+};
 type CreateUser = {
   name?: string;
   email: string;
@@ -69,7 +124,7 @@ const findById = async (
       originalError: original,
       isUnExpectedError: true,
       code: ErrorCodes.GENERAL.UNEXPECTED_ERROR.code,
-      operation: 'Find User By ID',
+      operation: 'findById',
     });
   }
 };
@@ -332,8 +387,10 @@ const isUserVerified = async (id: string): Promise<Date | null> => {
 
 export {
   findByEmail,
+  findByStripeCustomerId,
   findById,
   createUser,
+  updateStripeCustomerId,
   deleteAllSessionsForUser,
   updateUserPassword,
   createVerificationToken,
