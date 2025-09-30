@@ -1,4 +1,4 @@
-import fs from 'node:fs';
+﻿import fs from 'node:fs';
 import path from 'node:path';
 import dotenv from 'dotenv';
 import { z } from 'zod';
@@ -88,9 +88,15 @@ const envSchema = z.object({
     .min(32, { message: 'JWT_SECRET must be at least 32 characters long' }),
 
   // External Services
-  DATABASE_URL: z.string().startsWith('postgres://', {
-    message: 'DATABASE_URL must be a valid PostgreSQL connection string',
-  }),
+  DATABASE_URL: z
+    .string()
+    .refine(
+      (value) =>
+        value.startsWith('postgres://') || value.startsWith('postgresql://'),
+      {
+        message: 'DATABASE_URL must be a valid PostgreSQL connection string',
+      }
+    ),
 
   REDIS_URL: z
     .string()
