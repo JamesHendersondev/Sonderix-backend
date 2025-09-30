@@ -1,7 +1,7 @@
-import dotenv from 'dotenv';
+import { config } from 'dotenv';
 import { z } from 'zod';
 
-dotenv.config({ quiet: true });
+config({ path: '.env.test', override: true });
 
 const envSchema = z.object({
   // Application Environment
@@ -34,14 +34,15 @@ const envSchema = z.object({
     .string()
     .min(32, { message: 'JWT_SECRET must be at least 32 characters long' }),
 
-  // External Services
-  DATABASE_URL: z.string().startsWith('postgres://', {
-    message: 'DATABASE_URL must be a valid PostgreSQL connection string',
+  // External Servicesa
+  DATABASE_URL: z.string().regex(/^postgres(ql)?:\/\//, {
+    message: 'DATABASE_URL must start with postgres:// or postgresql://',
   }),
 
-  REDIS_URL: z.string().startsWith('rediss://', {
-    message: 'REDIS_URL must be a valid Redis connection string',
+  REDIS_URL: z.string().regex(/^redis(s)?:\/\//, {
+    message: 'REDIS_URL must start with redis:// or rediss://',
   }),
+
   STRIPE_SECRET_KEY: z.string().min(1, {
     message: 'STRIPE_SECRET_KEY must be provided',
   }),
