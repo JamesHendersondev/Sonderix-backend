@@ -7,7 +7,7 @@ import redis from '../src/lib/redis';
 
 export default async function setup(): Promise<() => Promise<void>> {
   const envPath = resolve(__dirname, '../.env.test');
-  config({ path: envPath, override: true });
+  config({ path: envPath, override: false });
 
   process.env.NODE_ENV = 'test';
 

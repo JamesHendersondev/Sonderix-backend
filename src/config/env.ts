@@ -1,9 +1,10 @@
-﻿import fs from 'node:fs';
+import fs from 'node:fs';
 import path from 'node:path';
 import dotenv from 'dotenv';
 import { z } from 'zod';
 
 const nodeEnv = process.env.NODE_ENV ?? 'development';
+const isCi = process.env.CI === 'true';
 process.env.NODE_ENV = nodeEnv;
 
 const projectRoot = process.cwd();
@@ -16,9 +17,11 @@ if (nodeEnv !== 'test') {
   envFiles.push({ file: '.env.local', override: true });
 }
 
+const envSpecificOverride = nodeEnv === 'test' && isCi ? false : true;
+
 envFiles.push(
-  { file: `.env.${nodeEnv}`, override: true },
-  { file: `.env.${nodeEnv}.local`, override: true }
+  { file: `.env.${nodeEnv}`, override: envSpecificOverride },
+  { file: `.env.${nodeEnv}.local`, override: envSpecificOverride }
 );
 
 for (const { file, override } of envFiles) {
