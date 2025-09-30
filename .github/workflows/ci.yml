@@ -16,6 +16,7 @@ jobs:
   test-and-lint:
     name: Tests & Lint
     runs-on: ubuntu-latest
+
     services:
       postgres:
         image: postgres:16-alpine
@@ -39,54 +40,85 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
-        env:
-          NODE_ENV: "test"
-          DATABASE_URL: "postgres://sonderix:sonderix@localhost:5432/sonderix_ci"
-          REDIS_URL: "redis://localhost:6379"
 
-          JWT_SECRET: "supersecretkey_supersecretkey_1234"
-          ENCRYPTION_KEY: "encryptionkey_encryptionkey_1234"
-
-          ADMIN_EMAIL: "admin@example.com"
-          ADMIN_PASSWORD: "supersecureadmin"
-
-          STRIPE_SECRET_KEY: "sk_test_dummy"
-          STRIPE_PRODUCT_ID: "prod_test_dummy"
-          STRIPE_PRO_PLAN_PRICE_ID: "price_pro_test_dummy"
-          STRIPE_ENTERPRISE_PLAN_PRICE_ID: "price_ent_test_dummy"
-
-          CORS_ORIGIN: "http://localhost:3000"
-          GRACEFUL_SHUTDOWN_TIMEOUT: "0"
-          FRONTEND_URL: "http://localhost:5173"
-          LOG_ERRORS: "false"
-
-          SMTP_HOST: "smtp.example.com"
-          SMTP_PORT: "587"
-          SMTP_SECURE: "false"
-          SMTP_USER: "user@example.com"
-          SMTP_PASS: "supersecretpassword"
-          SMTP_FROM: "no-reply@example.com"
+    env:
+      NODE_ENV: "test"
+      DATABASE_URL: "postgres://sonderix:sonderix@localhost:5432/sonderix_ci"
+      REDIS_URL: "redis://localhost:6379"
+      JWT_SECRET: "supersecretkey_supersecretkey_1234"
+      ENCRYPTION_KEY: "encryptionkey_encryptionkey_1234"
+      ADMIN_EMAIL: "admin@example.com"
+      ADMIN_PASSWORD: "supersecureadmin"
+      STRIPE_SECRET_KEY: "sk_test_dummy"
+      STRIPE_PRODUCT_ID: "prod_test_dummy"
+      STRIPE_PRO_PLAN_PRICE_ID: "price_pro_test_dummy"
+      STRIPE_ENTERPRISE_PLAN_PRICE_ID: "price_ent_test_dummy"
+      CORS_ORIGIN: "http://localhost:3000"
+      GRACEFUL_SHUTDOWN_TIMEOUT: "0"
+      FRONTEND_URL: "http://localhost:5173"
+      LOG_ERRORS: "false"
+      SMTP_HOST: "smtp.example.com"
+      SMTP_PORT: "587"
+      SMTP_SECURE: "false"
+      SMTP_USER: "user@example.com"
+      SMTP_PASS: "supersecretpassword"
+      SMTP_FROM: "no-reply@example.com"
 
     steps:
       - name: checkout
         uses: actions/checkout@v4
+
       - name: setup node
         uses: actions/setup-node@v4
         with:
           node-version: 20
           cache: npm
+
       - name: install deps
         run: npm ci
+
       - name: prisma generate
         run: npx prisma generate
-      - name: lint
-        run: npm run lint
-      - name: typecheck
-        run: npm run typecheck
+        env:
+          NODE_ENV: ${{ env.NODE_ENV }}
+          DATABASE_URL: ${{ env.DATABASE_URL }}
+
       - name: migrate (deploy)
         run: npx prisma migrate deploy
+        env:
+          NODE_ENV: ${{ env.NODE_ENV }}
+          DATABASE_URL: ${{ env.DATABASE_URL }}
+
+      - name: lint
+        run: npm run lint
+
+      - name: typecheck
+        run: npm run typecheck
+
       - name: test
         run: npm test
+        env:
+          NODE_ENV: ${{ env.NODE_ENV }}
+          DATABASE_URL: ${{ env.DATABASE_URL }}
+          REDIS_URL: ${{ env.REDIS_URL }}
+          JWT_SECRET: ${{ env.JWT_SECRET }}
+          ENCRYPTION_KEY: ${{ env.ENCRYPTION_KEY }}
+          ADMIN_EMAIL: ${{ env.ADMIN_EMAIL }}
+          ADMIN_PASSWORD: ${{ env.ADMIN_PASSWORD }}
+          STRIPE_SECRET_KEY: ${{ env.STRIPE_SECRET_KEY }}
+          STRIPE_PRODUCT_ID: ${{ env.STRIPE_PRODUCT_ID }}
+          STRIPE_PRO_PLAN_PRICE_ID: ${{ env.STRIPE_PRO_PLAN_PRICE_ID }}
+          STRIPE_ENTERPRISE_PLAN_PRICE_ID: ${{ env.STRIPE_ENTERPRISE_PLAN_PRICE_ID }}
+          CORS_ORIGIN: ${{ env.CORS_ORIGIN }}
+          GRACEFUL_SHUTDOWN_TIMEOUT: ${{ env.GRACEFUL_SHUTDOWN_TIMEOUT }}
+          FRONTEND_URL: ${{ env.FRONTEND_URL }}
+          LOG_ERRORS: ${{ env.LOG_ERRORS }}
+          SMTP_HOST: ${{ env.SMTP_HOST }}
+          SMTP_PORT: ${{ env.SMTP_PORT }}
+          SMTP_SECURE: ${{ env.SMTP_SECURE }}
+          SMTP_USER: ${{ env.SMTP_USER }}
+          SMTP_PASS: ${{ env.SMTP_PASS }}
+          SMTP_FROM: ${{ env.SMTP_FROM }}
 
   build-and-push:
     name: Build & Push Image
