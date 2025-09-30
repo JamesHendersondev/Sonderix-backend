@@ -1,9 +1,12 @@
 FROM node:20-bookworm-slim AS builder
 WORKDIR /usr/src/app
+
 COPY package.json package-lock.json ./
 RUN npm ci
+
 COPY . .
 RUN npm run build
+
 RUN npm prune --omit=dev
 
 FROM node:20-alpine AS production

@@ -136,28 +136,6 @@ const handleError = async (
   }
 };
 
-process.on('unhandledRejection', (reason: Error | never) => {
-  // // Uncomment this for Upload To Database
-  //const formattedError = formatError(reason);
-  //controlError(formattedError, 'High', 'unhandledRejection');
-  logger.fatal(
-    reason,
-    'FATAL: Unhandled Rejection. The application will now terminate.'
-  );
-  process.exit(1);
-});
-
-process.on('uncaughtException', (error: Error) => {
-  // // Uncomment this for Upload To Database
-  //const formattedError = formatError(error);
-  //controlError(formattedError, 'High', 'uncaughtException');
-  logger.fatal(
-    error,
-    'FATAL: Uncaught Exception. The application will now terminate.'
-  );
-  process.exit(1);
-});
-
 const errorMiddleware = async (
   err: Error,
   req: Request,
