@@ -5,6 +5,8 @@ export default defineConfig({
     globals: true,
     environment: 'node',
     threads: false,
+    fileParallelism: false,
+    maxConcurrency: 1,
     globalSetup: ['./tests/setup.ts'],
     setupFiles: ['./tests/teardown.ts'],
     coverage: {
