@@ -1,22 +1,16 @@
 name: CI Pipeline
-
 on:
   push:
-    branches:
-      - main
+    branches: [main]
   pull_request:
-    branches:
-      - main
-
+    branches: [main]
 permissions:
   contents: read
   packages: write
-
 jobs:
   test-and-lint:
     name: Tests & Lint
     runs-on: ubuntu-latest
-
     services:
       postgres:
         image: postgres:16-alpine
@@ -40,7 +34,6 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
-
     env:
       NODE_ENV: "test"
       DATABASE_URL: "postgres://sonderix:sonderix@localhost:5432/sonderix_ci"
@@ -63,38 +56,33 @@ jobs:
       SMTP_USER: "user@example.com"
       SMTP_PASS: "supersecretpassword"
       SMTP_FROM: "no-reply@example.com"
-
     steps:
       - name: checkout
         uses: actions/checkout@v4
-
       - name: setup node
         uses: actions/setup-node@v4
         with:
           node-version: 20
           cache: npm
-
       - name: install deps
         run: npm ci
-
       - name: prisma generate
         run: npx prisma generate
         env:
-          NODE_ENV: ${{ env.NODE_ENV }}
           DATABASE_URL: ${{ env.DATABASE_URL }}
-
-      - name: migrate (deploy)
-        run: npx prisma migrate deploy
+      - name: prepare db
+        run: |
+          if [ -d prisma/migrations ] && [ "$(ls -A prisma/migrations)" ]; then
+            npx prisma migrate deploy
+          else
+            npx prisma db push --force-reset
+          fi
         env:
-          NODE_ENV: ${{ env.NODE_ENV }}
           DATABASE_URL: ${{ env.DATABASE_URL }}
-
       - name: lint
         run: npm run lint
-
       - name: typecheck
         run: npm run typecheck
-
       - name: test
         run: npm test
         env:
@@ -119,7 +107,6 @@ jobs:
           SMTP_USER: ${{ env.SMTP_USER }}
           SMTP_PASS: ${{ env.SMTP_PASS }}
           SMTP_FROM: ${{ env.SMTP_FROM }}
-
   build-and-push:
     name: Build & Push Image
     runs-on: ubuntu-latest
