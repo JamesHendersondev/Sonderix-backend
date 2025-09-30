@@ -1,5 +1,6 @@
 import express, { Response, Request } from 'express';
 import { httpLogger, logger } from '@/lib/logger';
+import { metricsMiddleware, registry } from '@/lib/metrics';
 import helmet from 'helmet';
 import cors from 'cors';
 import notFound from '@/shared/middleware/not-found.middleware';
@@ -10,6 +11,7 @@ import accountRouter from '@/modules/account/account.routes';
 import tfaRouter from '@/modules/tfa/tfa.routes';
 import adminRouter from '@/modules/admin/admin.routes';
 import billingRouter from '@/modules/billing/billing.routes';
+import healthRouter from '@/modules/health/health.routes';
 import { env } from '@/config/env';
 
 const origin = env.CORS_ORIGIN || 'http://localhost:3000/';
@@ -19,6 +21,7 @@ if (!env.CORS_ORIGIN) {
 
 const app = express();
 
+app.use(metricsMiddleware);
 app.use(httpLogger);
 app.use(helmet());
 app.use(cors({ origin, credentials: true }));
@@ -26,12 +29,23 @@ app.use(cors({ origin, credentials: true }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
+app.use('/', healthRouter);
 app.use('/billing/', billingRouter);
 app.use('/', authRouter);
 app.use('/', userRouter);
 app.use('/', accountRouter);
 app.use('/tfa/', tfaRouter);
 app.use('/admin/', adminRouter);
+
+app.get('/metrics', async (_req: Request, res: Response) => {
+  try {
+    res.setHeader('Content-Type', registry.contentType);
+    res.send(await registry.metrics());
+  } catch (error) {
+    logger.error({ error }, 'Failed to collect metrics snapshot');
+    res.status(503).send('Metrics temporarily unavailable');
+  }
+});
 
 app.get('/', (req: Request, res: Response) => {
   res.send('Hello World');

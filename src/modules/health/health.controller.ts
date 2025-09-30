@@ -1,0 +1,31 @@
+import { Request, Response } from 'express';
+import { checkDatabaseStatus, checkRedisStatus } from './health.repository';
+import type { HealthCheckResult } from './health.repository';
+
+type DependencyCheck = HealthCheckResult & {
+  name: 'database' | 'redis';
+};
+
+const checkHealth = async (_req: Request, res: Response): Promise<void> => {
+  const timestamp = new Date().toISOString();
+
+  const [databaseResult, redisResult] = await Promise.all([
+    checkDatabaseStatus(),
+    checkRedisStatus(),
+  ]);
+
+  const checks: DependencyCheck[] = [
+    { name: 'database', ...databaseResult },
+    { name: 'redis', ...redisResult },
+  ];
+
+  const hasError = checks.some((check) => check.status === 'error');
+
+  res.status(hasError ? 503 : 200).json({
+    status: hasError ? 'error' : 'ok',
+    timestamp,
+    checks,
+  });
+};
+
+export { checkHealth };

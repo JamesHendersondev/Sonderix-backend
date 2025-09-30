@@ -14,7 +14,7 @@ const cleanupAndExit = async () => {
   process.exit(0);
 };
 
-const shutdown = (server: Server) => {
+export const shutdown = (server: Server) => {
   logger.warn(`Received signal. Shutting down gracefully...`);
 
   server.close(async () => {
