@@ -1,7 +1,7 @@
 import { config } from 'dotenv';
 import { z } from 'zod';
 
-config({ path: '.env.test', override: true });
+config({ quiet: true });
 
 const envSchema = z.object({
   // Application Environment

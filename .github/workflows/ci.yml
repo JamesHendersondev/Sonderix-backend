@@ -35,8 +35,8 @@ jobs:
           --health-retries 5
     env:
       NODE_ENV: "test"
-      DATABASE_URL: "postgres://sonderix:sonderix@localhost:5432/sonderix_ci"
-      REDIS_URL: "redis://localhost:6379"
+      DATABASE_URL: "postgres://sonderix:sonderix@postgres:5432/sonderix_ci"
+      REDIS_URL: "redis://redis:6379"
       JWT_SECRET: "supersecretkey_supersecretkey_1234"
       ENCRYPTION_KEY: "encryptionkey_encryptionkey_1234"
       ADMIN_EMAIL: "admin@example.com"
@@ -84,3 +84,4 @@ jobs:
         run: npm run typecheck
       - name: test
         run: npm test
+
