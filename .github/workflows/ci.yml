@@ -107,6 +107,7 @@ jobs:
           SMTP_USER: ${{ env.SMTP_USER }}
           SMTP_PASS: ${{ env.SMTP_PASS }}
           SMTP_FROM: ${{ env.SMTP_FROM }}
+
   build-and-push:
     name: Build & Push Image
     runs-on: ubuntu-latest
@@ -125,4 +126,4 @@ jobs:
         with:
           context: .
           push: true
-          tags: ghcr.io/${{ github.repository }}:${{ github.sha }}
+          tags: ghcr.io/${{ github.repository_owner }}/sonderix-backend:${{ github.sha }}
