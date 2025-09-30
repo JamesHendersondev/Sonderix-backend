@@ -4,15 +4,13 @@ COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
 RUN npm run build
+RUN npm prune --omit=dev
 
 FROM node:20-alpine AS production
 ENV NODE_ENV=production
 WORKDIR /usr/src/app
 COPY package.json package-lock.json ./
-RUN apk add --no-cache --virtual .build-deps python3 make g++ \
-    && npm ci --omit=dev \
-    && apk del .build-deps \
-    && npm cache clean --force
+COPY --from=builder --chown=node:node /usr/src/app/node_modules ./node_modules
 COPY --from=builder --chown=node:node /usr/src/app/dist ./dist
 COPY --from=builder --chown=node:node /usr/src/app/prisma/schema.prisma ./prisma/schema.prisma
 USER node
