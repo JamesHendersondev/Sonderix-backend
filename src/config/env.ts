@@ -1,7 +1,60 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import dotenv from 'dotenv';
 import { z } from 'zod';
 
-dotenv.config({ quiet: true });
+const nodeEnv = process.env.NODE_ENV ?? 'development';
+process.env.NODE_ENV = nodeEnv;
+
+const projectRoot = process.cwd();
+
+const envFiles: Array<{ file: string; override: boolean }> = [
+  { file: '.env', override: false },
+];
+
+if (nodeEnv !== 'test') {
+  envFiles.push({ file: '.env.local', override: true });
+}
+
+envFiles.push(
+  { file: `.env.${nodeEnv}`, override: true },
+  { file: `.env.${nodeEnv}.local`, override: true }
+);
+
+for (const { file, override } of envFiles) {
+  const filePath = path.resolve(projectRoot, file);
+  if (fs.existsSync(filePath)) {
+    dotenv.config({ path: filePath, override });
+  }
+}
+
+const testDefaults: Record<string, string> =
+  nodeEnv === 'test'
+    ? {
+        JWT_SECRET: 'test_jwt_secret_that_is_long_enough_123456',
+        ADMIN_EMAIL: 'admin@example.com',
+        ADMIN_PASSWORD: 'change-me-in-production',
+        ENCRYPTION_KEY: 'test_encryption_key_that_is_long_enough_123456',
+        DATABASE_URL:
+          'postgres://postgres:postgres@localhost:5432/sonderix_test',
+        REDIS_URL: 'redis://localhost:6379',
+        STRIPE_SECRET_KEY: 'sk_test_dummy',
+        STRIPE_PRODUCT_ID: 'prod_dummy',
+        STRIPE_PRO_PLAN_PRICE_ID: 'price_dummy_pro',
+        STRIPE_ENTERPRISE_PLAN_PRICE_ID: 'price_dummy_enterprise',
+        CORS_ORIGIN: 'http://localhost:3000',
+        GRACEFUL_SHUTDOWN_TIMEOUT: '15000',
+        FRONTEND_URL: 'http://localhost:3000',
+        SMTP_HOST: 'localhost',
+        SMTP_PORT: '1025',
+        SMTP_SECURE: 'false',
+        SMTP_USER: 'user',
+        SMTP_PASS: 'pass',
+        SMTP_FROM: 'Sonderix Test <test@example.com>',
+      }
+    : {};
+
+const rawEnv = { ...testDefaults, ...process.env };
 
 const envSchema = z.object({
   // Application Environment
@@ -39,9 +92,14 @@ const envSchema = z.object({
     message: 'DATABASE_URL must be a valid PostgreSQL connection string',
   }),
 
-  REDIS_URL: z.string().startsWith('rediss://', {
-    message: 'REDIS_URL must be a valid Redis connection string',
-  }),
+  REDIS_URL: z
+    .string()
+    .refine(
+      (value) => value.startsWith('redis://') || value.startsWith('rediss://'),
+      {
+        message: 'REDIS_URL must be a valid Redis connection string',
+      }
+    ),
   STRIPE_SECRET_KEY: z.string().min(1, {
     message: 'STRIPE_SECRET_KEY must be provided',
   }),
@@ -110,7 +168,7 @@ const envSchema = z.object({
   SMTP_FALLBACK_PASS: z.string().optional(),
 });
 
-const parsedEnv = envSchema.safeParse(process.env);
+const parsedEnv = envSchema.safeParse(rawEnv);
 
 if (!parsedEnv.success) {
   console.error('Invalid environment variables:');
