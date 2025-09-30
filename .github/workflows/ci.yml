@@ -39,10 +39,16 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
-    env:
-      NODE_ENV: test
-      DATABASE_URL: postgresql://sonderix:sonderix@postgres:5432/sonderix_ci
-      REDIS_URL: redis://redis:6379
+        env:
+          NODE_ENV: test
+          DATABASE_URL: postgresql://sonderix:sonderix@postgres:5432/sonderix_ci
+          REDIS_URL: redis://redis:6379
+          SMTP_HOST: smtp.example.com
+          SMTP_PORT: 587
+          SMTP_USER: user@example.com
+          SMTP_PASS: supersecretpassword
+          SMTP_FROM: no-reply@example.com
+
     steps:
       - name: checkout
         uses: actions/checkout@v4
