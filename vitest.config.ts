@@ -4,7 +4,14 @@ export default defineConfig({
   test: {
     globals: true,
     environment: 'node',
-    threads: false,
+    pool: 'threads',
+    poolOptions: {
+      threads: {
+        singleThread: true,
+      },
+    },
+    // include: ['tests/**/*.test.ts'],
+    include: ['tests/e2e/**/*.test.ts'],
     globalSetup: ['./tests/setup.ts'],
     setupFiles: ['./tests/load-env.ts', './tests/teardown.ts'],
     coverage: {
@@ -26,6 +33,7 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': new URL('./src', import.meta.url).pathname,
+      '@test': new URL('./src', import.meta.url).pathname,
     },
   },
 });

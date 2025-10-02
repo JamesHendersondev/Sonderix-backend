@@ -4,6 +4,7 @@ import type { Job } from 'bullmq';
 import prisma from '../../src/lib/prisma';
 import emailQueue from '../../src/lib/queue';
 import app from '../../src/app';
+import type { DependencyCheck } from '../../src/modules/health/health.controller';
 
 const tables = [
   '"VerificationToken"',
@@ -72,5 +73,26 @@ describe('auth e2e flow', () => {
       email: userPayload.email,
       name: userPayload.name,
     });
+  });
+});
+
+describe('test /Health Route', () => {
+  it('should return 200 OK when all services are healthy', async () => {
+    const res = await request(app).get('/health');
+
+    expect(res.status).toBe(200);
+    expect(res.body.status).toBe('ok');
+
+    expect(Array.isArray(res.body.checks)).toBe(true);
+
+    const checks: DependencyCheck[] = res.body.checks;
+    const dbCheck = checks.find((c: DependencyCheck) => c.name === 'database');
+    const redisCheck = checks.find((c: DependencyCheck) => c.name === 'redis');
+
+    expect(dbCheck).toBeDefined();
+    expect(dbCheck?.status).toBe('ok');
+
+    expect(redisCheck).toBeDefined();
+    expect(redisCheck?.status).toBe('ok');
   });
 });
