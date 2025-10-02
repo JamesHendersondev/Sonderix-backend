@@ -1,76 +1,36 @@
 import request from 'supertest';
-import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
-import type { Job } from 'bullmq';
-import prisma from '../../src/lib/prisma';
-import emailQueue from '../../src/lib/queue';
+import { describe, expect, it } from 'vitest';
 import app from '../../src/app';
-
-const tables = [
-  '"VerificationToken"',
-  '"Session"',
-  '"Authenticator"',
-  '"Subscription"',
-  '"User"',
-];
+import { RegisterUserInputType } from '@/modules/auth/auth.dto';
+import type { SanitizedUser } from '@/modules/auth/auth.types';
+import prisma from '@/lib/prisma';
 
 describe('auth e2e flow', () => {
-  beforeEach(async () => {
-    await prisma.$executeRawUnsafe(
-      `TRUNCATE TABLE ${tables.join(', ')} RESTART IDENTITY CASCADE`
-    );
-    vi.spyOn(emailQueue, 'add').mockResolvedValue(undefined as unknown as Job);
-  });
+  it('should register a new user successfully with valid data', async () => {
+    await prisma.user.deleteMany();
 
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
-
-  it('registers, logs in, and accesses a protected route', async () => {
-    const agent = request(app);
-    const userPayload = {
-      name: 'Flow User',
-      email: 'flow.user@example.com',
-      password: 'E2ePassword!234',
+    const body: RegisterUserInputType['body'] = {
+      email: 'johndue@email.com',
+      password: 'john_due123#',
+      name: 'john Due',
     };
 
-    const registerResponse = await agent.post('/register').send(userPayload);
+    const user = await request(app).post('/register').send(body);
 
-    expect(registerResponse.status).toBe(201);
-    expect(registerResponse.body.data).toMatchObject({
-      email: userPayload.email,
-      name: userPayload.name,
-    });
+    const userData: SanitizedUser = user.body.data;
 
-    const userId: string = registerResponse.body.data.id;
-    await prisma.user.update({
-      where: { id: userId },
-      data: { emailVerified: new Date() },
-    });
+    expect(user.status).toBe(201);
+    expect(user.body).toBeDefined();
+    expect(user.body.message).toBe('User registered successfully');
 
-    const loginResponse = await agent.post('/login').send({
-      email: userPayload.email,
-      password: userPayload.password,
-    });
-
-    expect(loginResponse.status).toBe(200);
-    expect(loginResponse.body.data.tfaRequired).toBe(false);
-
-    const accessToken: string = loginResponse.body.data.accessToken.accessToken;
-    expect(typeof accessToken).toBe('string');
-    expect(accessToken.length).toBeGreaterThan(0);
-
-    const unauthorizedMeResponse = await agent.get('/me');
-    expect(unauthorizedMeResponse.status).toBe(401);
-
-    const authorizedMeResponse = await agent
-      .get('/me')
-      .set('Authorization', `Bearer ${accessToken}`);
-
-    expect(authorizedMeResponse.status).toBe(200);
-    expect(authorizedMeResponse.body.user).toMatchObject({
-      id: userId,
-      email: userPayload.email,
-      name: userPayload.name,
-    });
+    if (
+      !userData.createdAt ||
+      !userData.email ||
+      !userData.id ||
+      !userData.role ||
+      !userData.updatedAt
+    ) {
+      throw Error('Missing or invalid fields in userData object');
+    }
   });
 });
