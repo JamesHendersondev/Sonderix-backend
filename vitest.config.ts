@@ -29,6 +29,14 @@ export default defineConfig({
       ],
       all: true,
     },
+
+    ui: true,
+    api: {
+      port: 3110,
+      host: 'localhost',
+      strictPort: true,
+    },
+    open: false,
   },
   resolve: {
     alias: {
