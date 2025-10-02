@@ -7,31 +7,63 @@ import {
   collectDefaultMetrics,
 } from 'prom-client';
 
-const registry = new Registry();
-collectDefaultMetrics({ register: registry });
+type MetricsBundle = {
+  registry: Registry;
+  httpRequestsTotal: Counter<'method' | 'route' | 'status_code'>;
+  httpRequestDurationSeconds: Histogram<'method' | 'route'>;
+  httpRequestsInFlight: Gauge<'method' | 'route'>;
+};
 
-const httpRequestsTotal = new Counter({
-  name: 'http_requests_total',
-  help: 'Total count of HTTP requests received',
-  labelNames: ['method', 'route', 'status_code'],
-});
+declare global {
+  var __sonderixMetrics: MetricsBundle | undefined;
+}
 
-const httpRequestDurationSeconds = new Histogram({
-  name: 'http_request_duration_seconds',
-  help: 'HTTP request duration in seconds',
-  labelNames: ['method', 'route'],
-  buckets: [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10],
-});
+const ensureMetrics = (): MetricsBundle => {
+  if (globalThis.__sonderixMetrics) {
+    return globalThis.__sonderixMetrics;
+  }
 
-const httpRequestsInFlight = new Gauge({
-  name: 'http_requests_in_flight',
-  help: 'Number of HTTP requests currently being processed',
-  labelNames: ['method', 'route'],
-});
+  const registry = new Registry();
+  collectDefaultMetrics({ register: registry });
 
-registry.registerMetric(httpRequestsTotal);
-registry.registerMetric(httpRequestDurationSeconds);
-registry.registerMetric(httpRequestsInFlight);
+  const httpRequestsTotal = new Counter({
+    name: 'http_requests_total',
+    help: 'Total count of HTTP requests received',
+    labelNames: ['method', 'route', 'status_code'],
+    registers: [registry],
+  });
+
+  const httpRequestDurationSeconds = new Histogram({
+    name: 'http_request_duration_seconds',
+    help: 'HTTP request duration in seconds',
+    labelNames: ['method', 'route'],
+    buckets: [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10],
+    registers: [registry],
+  });
+
+  const httpRequestsInFlight = new Gauge({
+    name: 'http_requests_in_flight',
+    help: 'Number of HTTP requests currently being processed',
+    labelNames: ['method', 'route'],
+    registers: [registry],
+  });
+
+  globalThis.__sonderixMetrics = {
+    registry,
+    httpRequestsTotal,
+    httpRequestDurationSeconds,
+    httpRequestsInFlight,
+  };
+
+  return globalThis.__sonderixMetrics;
+};
+
+const {
+  registry,
+  httpRequestsTotal,
+  httpRequestDurationSeconds,
+  httpRequestsInFlight,
+} = ensureMetrics();
 
 const sanitizeRoute = (value?: string): string => {
   if (!value) {
