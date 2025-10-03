@@ -33,4 +33,27 @@ describe('auth e2e flow', () => {
       throw Error('Missing or invalid fields in userData object');
     }
   });
+
+  it('should return 409 Conflict when email is already taken', async () => {
+    await prisma.user.deleteMany();
+
+    const body: RegisterUserInputType['body'] = {
+      email: 'johndue@email.com',
+      password: 'john_due123#',
+      name: 'john Due',
+    };
+    await request(app).post('/register').send(body);
+    const user = await request(app).post('/register').send(body);
+
+    console.log(user.body);
+
+    expect(user.status).toBe(409);
+
+    expect(typeof user.body).toBe('object');
+
+    expect(user.body.message).toBe(
+      'A user with this identifier already exists.'
+    );
+    expect(user.body.code).toBe('USER_ALREADY_EXISTS');
+  });
 });
