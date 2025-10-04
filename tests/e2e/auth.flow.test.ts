@@ -9,11 +9,22 @@ import prisma from '@/lib/prisma';
 import { subMinutes } from 'date-fns';
 import ErrorCodes from '@/shared/constants/error-codes';
 
+const passwordRegex =
+  /^(?=.{12,}$)(?:(?=.*\p{Ll})(?=.*\p{Lu})(?=.*\p{N})|(?=.*\p{Ll})(?=.*\p{Lu})(?=.*[\p{P}\p{S}])|(?=.*\p{Ll})(?=.*\p{N})(?=.*[\p{P}\p{S}])|(?=.*\p{Lu})(?=.*\p{N})(?=.*[\p{P}\p{S}])).+$/u;
+
+const genPassword = (): string => {
+  const pwd = faker.internet.password({
+    length: 16,
+    pattern: /[A-Za-z0-9!@#$%^&*()]/,
+  });
+  return passwordRegex.test(pwd) ? pwd : genPassword();
+};
+
 describe('Auth registration | POST /register', () => {
   it('should register a new user successfully with valid data', async () => {
     const body: RegisterUserInputType['body'] = {
       email: faker.internet.email(),
-      password: faker.internet.password(),
+      password: genPassword(),
       name: faker.person.firstName(),
     };
 
@@ -39,7 +50,7 @@ describe('Auth registration | POST /register', () => {
   it('should return 409 Conflict when email is already taken', async () => {
     const body: RegisterUserInputType['body'] = {
       email: faker.internet.email(),
-      password: faker.internet.password(),
+      password: genPassword(),
       name: faker.person.firstName(),
     };
 
@@ -57,7 +68,7 @@ describe('Auth registration | POST /register', () => {
   it('should return 400 Bad Request for invalid email', async () => {
     const body: RegisterUserInputType['body'] = {
       email: faker.person.firstName(),
-      password: faker.internet.password(),
+      password: genPassword(),
       name: faker.person.firstName(),
     };
 
@@ -78,7 +89,7 @@ describe('Auth Verification | GET /verify-email', () => {
   it("should verify a user's email with a valid token", async () => {
     const body: RegisterUserInputType['body'] = {
       email: faker.internet.email(),
-      password: faker.internet.password(),
+      password: genPassword(),
       name: faker.person.firstName(),
     };
     await request(app).post('/register').send(body);
@@ -136,7 +147,7 @@ describe('Auth Verification | GET /verify-email', () => {
   it('should return an error for a expired token', async () => {
     const body: RegisterUserInputType['body'] = {
       email: faker.internet.email(),
-      password: faker.internet.password(),
+      password: genPassword(),
       name: faker.person.firstName(),
     };
     await request(app).post('/register').send(body);
@@ -181,7 +192,7 @@ describe('Auth Login | POST /login', () => {
   it('should fail if user is not verified', async () => {
     const body: RegisterUserInputType['body'] = {
       email: faker.internet.email(),
-      password: faker.internet.password(),
+      password: genPassword(),
       name: faker.person.firstName(),
     };
 
@@ -199,7 +210,7 @@ describe('Auth Login | POST /login', () => {
   it('should log in a verified user and return a JWT', async () => {
     const body: RegisterUserInputType['body'] = {
       email: faker.internet.email(),
-      password: faker.internet.password(),
+      password: genPassword(),
       name: faker.person.firstName(),
     };
     await request(app).post('/register').send(body);
@@ -223,7 +234,7 @@ describe('Auth Login | POST /login', () => {
   it('should return a 2FA challenge for a user with 2FA enabled', async () => {
     const body: RegisterUserInputType['body'] = {
       email: faker.internet.email(),
-      password: faker.internet.password(),
+      password: genPassword(),
       name: faker.person.firstName(),
     };
     await request(app).post('/register').send(body);
@@ -269,7 +280,7 @@ describe('Resend Verification | POST /resend-verification', () => {
   it('should resend the verification email for an unverified user', async () => {
     const body: RegisterUserInputType['body'] = {
       email: faker.internet.email(),
-      password: faker.internet.password(),
+      password: genPassword(),
       name: faker.person.firstName(),
     };
 
@@ -301,7 +312,7 @@ describe('Resend Verification | POST /resend-verification', () => {
   it('should return 409 Conflict if the user is already verified', async () => {
     const body: RegisterUserInputType['body'] = {
       email: faker.internet.email(),
-      password: faker.internet.password(),
+      password: genPassword(),
       name: faker.person.firstName(),
     };
 
