@@ -9,7 +9,7 @@ import prisma from '@/lib/prisma';
 import { subMinutes } from 'date-fns';
 import ErrorCodes from '@/shared/constants/error-codes';
 
-describe('auth registration | POST /register', () => {
+describe('Auth registration | POST /register', () => {
   it('should register a new user successfully with valid data', async () => {
     const body: RegisterUserInputType['body'] = {
       email: faker.internet.email(),
@@ -70,6 +70,8 @@ describe('auth registration | POST /register', () => {
     expect(user.body.code).toBe(ErrorCodes.VALIDATION.VALIDATION_ERROR.code);
   });
 });
+
+// ----------------------------------------------------------
 
 describe('Auth Verification | GET /verify-email', () => {
   let workingToken: string;
@@ -170,5 +172,86 @@ describe('Auth Verification | GET /verify-email', () => {
     expect(verifyEmailAddress.body.code).toBe(
       ErrorCodes.AUTH.VERIFICATION_TOKEN_EXPIRED.code
     );
+  });
+});
+
+// ----------------------------------------------------------
+
+describe('Auth Login | POST /login', () => {
+  it('should fail if user is not verified', async () => {
+    const body: RegisterUserInputType['body'] = {
+      email: faker.internet.email(),
+      password: faker.internet.password(),
+      name: faker.person.firstName(),
+    };
+
+    await request(app).post('/register').send(body);
+
+    delete body.name;
+
+    const login = await request(app).post('/login').send(body);
+
+    expect(login.status).toBe(ErrorCodes.AUTH.EMAIL_NOT_VERIFIED.statusCode);
+    expect(login.body.message).toBe(ErrorCodes.AUTH.EMAIL_NOT_VERIFIED.message);
+    expect(login.body.code).toBe(ErrorCodes.AUTH.EMAIL_NOT_VERIFIED.code);
+  });
+  it('should log in a verified user and return a JWT', async () => {
+    const body: RegisterUserInputType['body'] = {
+      email: faker.internet.email(),
+      password: faker.internet.password(),
+      name: faker.person.firstName(),
+    };
+    await request(app).post('/register').send(body);
+
+    const token: string = (await emailQueue.getJobs(['waiting'])).find(
+      (job) => job.data.email === body.email
+    )?.data.token;
+
+    await request(app).get(`/verify-email?token=${token}`);
+
+    delete body.name;
+
+    const login = await request(app).post('/login').send(body);
+
+    expect(login.status).toBe(200);
+    expect(login.body.message).toBe('User Login Successfully');
+    expect(login.body.data.tfaRequired).toBe(false);
+    expect(typeof login.body.data.accessToken).toBe('string');
+  });
+
+  it('should return a 2FA challenge for a user with 2FA enabled', async () => {
+    const body: RegisterUserInputType['body'] = {
+      email: faker.internet.email(),
+      password: faker.internet.password(),
+      name: faker.person.firstName(),
+    };
+    await request(app).post('/register').send(body);
+
+    const token: string = (await emailQueue.getJobs(['waiting'])).find(
+      (job) => job.data.email === body.email
+    )?.data.token;
+
+    await request(app).get(`/verify-email?token=${token}`);
+
+    await prisma.authenticator.create({
+      data: {
+        hashedEmailCode: 'test123',
+        encryptedTotpSecret: 'test123',
+        user: {
+          connect: { email: body.email },
+        },
+      },
+    });
+
+    delete body.name;
+
+    const login = await request(app).post('/login').send(body);
+
+    expect(login.status).toBe(200);
+    expect(login.body.message).toBe(
+      'Password verified. Please complete the second factor'
+    );
+    expect(login.body.data.tfaRequired).toBe(true);
+    expect(typeof login.body.data.accessToken).toBe('string');
   });
 });

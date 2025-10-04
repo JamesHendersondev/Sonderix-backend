@@ -47,21 +47,15 @@ const login: TypedRequestHandler<LoginInputType> = async (req, res, next) => {
   try {
     const { email, password } = req.body;
     const accessToken = await authService.loginUser(email, password);
-    if (accessToken.isTfaRequired) {
+    if (accessToken.tfaRequired) {
       res.status(200).json({
         message: 'Password verified. Please complete the second factor',
-        data: {
-          tfaRequired: true,
-          accessToken,
-        },
+        data: accessToken,
       });
     } else {
       res.status(200).json({
         message: 'User Login Successfully',
-        data: {
-          tfaRequired: false,
-          accessToken,
-        },
+        data: accessToken,
       });
     }
   } catch (error) {
