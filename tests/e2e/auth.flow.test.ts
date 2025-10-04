@@ -101,7 +101,6 @@ describe('Auth registration | POST /register', () => {
 // ----------------------------------------------------------
 
 describe('Auth Verification | GET /verify-email', () => {
-  let workingToken: string;
   it("should verify a user's email with a valid token", async () => {
     const body: RegisterUserInputType['body'] = {
       email: faker.internet.email(),
@@ -130,8 +129,6 @@ describe('Auth Verification | GET /verify-email', () => {
       (job) => job.data.email === body.email
     )?.data.token;
 
-    workingToken = token;
-
     const verifyEmailAddress = await request(app).get(
       `/verify-email?token=${token}`
     );
@@ -141,8 +138,44 @@ describe('Auth Verification | GET /verify-email', () => {
   });
 
   it('should return an error for a used token', async () => {
+    const body: RegisterUserInputType['body'] = {
+      email: faker.internet.email(),
+      password: genPassword(),
+      name: faker.person.firstName(),
+    };
+    const user_1 = await request(app).post('/register').send(body);
+
+    const userData: SanitizedUser = user_1.body.data;
+
+    expect(user_1.status).toBe(201);
+    expect(user_1.body).toBeDefined();
+    expect(user_1.body.message).toBe('User registered successfully');
+
+    if (
+      !userData.createdAt ||
+      !userData.email ||
+      !userData.id ||
+      !userData.role ||
+      !userData.updatedAt
+    ) {
+      throw Error('Missing or invalid fields in userData object');
+    }
+
+    const token: string = (await emailQueue.getJobs(['waiting'])).find(
+      (job) => job.data.email === body.email
+    )?.data.token;
+
+    const verifyEmailAddress_1 = await request(app).get(
+      `/verify-email?token=${token}`
+    );
+
+    expect(verifyEmailAddress_1.status).toBe(200);
+    expect(verifyEmailAddress_1.body.message).toBe(
+      'User verified successfully'
+    );
+
     const verifyEmailAddress = await request(app).get(
-      `/verify-email?token=${workingToken}`
+      `/verify-email?token=${token}`
     );
 
     expect(verifyEmailAddress.status).toBe(
