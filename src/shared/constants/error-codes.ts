@@ -140,17 +140,13 @@ const ErrorCodes = {
     INVALID_VERIFICATION_TOKEN: {
       code: 'INVALID_VERIFICATION_TOKEN',
       statusCode: 401,
-      message: 'The verification token is invalid or malformed.',
+      message:
+        'The verification token is invalid, expired, or has already been used.',
     },
     VERIFICATION_TOKEN_EXPIRED: {
       code: 'VERIFICATION_TOKEN_EXPIRED',
       statusCode: 401,
       message: 'The verification token has expired.',
-    },
-    VERIFICATION_TOKEN_USED: {
-      code: 'VERIFICATION_TOKEN_USED',
-      statusCode: 409,
-      message: 'The verification token has already been used.',
     },
     PASSWORD_RESET_SENT: {
       code: 'PASSWORD_RESET_SENT',

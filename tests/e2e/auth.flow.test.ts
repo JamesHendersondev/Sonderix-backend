@@ -4,8 +4,12 @@ import app from '../../src/app';
 import { RegisterUserInputType } from '@/modules/auth/auth.dto';
 import type { SanitizedUser } from '@/modules/auth/auth.types';
 import { faker } from '@faker-js/faker';
+import emailQueue from '@/lib/queue';
+import prisma from '@/lib/prisma';
+import { subMinutes } from 'date-fns';
+import ErrorCodes from '@/shared/constants/error-codes';
 
-describe('auth e2e flow', () => {
+describe('auth registration | POST /register', () => {
   it('should register a new user successfully with valid data', async () => {
     const body: RegisterUserInputType['body'] = {
       email: faker.internet.email(),
@@ -42,14 +46,12 @@ describe('auth e2e flow', () => {
     await request(app).post('/register').send(body);
     const user = await request(app).post('/register').send(body);
 
-    expect(user.status).toBe(409);
+    expect(user.status).toBe(ErrorCodes.USER.USER_ALREADY_EXISTS.statusCode);
 
     expect(typeof user.body).toBe('object');
 
-    expect(user.body.message).toBe(
-      'A user with this identifier already exists.'
-    );
-    expect(user.body.code).toBe('USER_ALREADY_EXISTS');
+    expect(user.body.message).toBe(ErrorCodes.USER.USER_ALREADY_EXISTS.message);
+    expect(user.body.code).toBe(ErrorCodes.USER.USER_ALREADY_EXISTS.code);
   });
 
   it('should return 400 Bad Request for invalid email', async () => {
@@ -62,9 +64,111 @@ describe('auth e2e flow', () => {
     await request(app).post('/register').send(body);
     const user = await request(app).post('/register').send(body);
 
-    expect(user.status).toBe(400);
+    expect(user.status).toBe(ErrorCodes.VALIDATION.VALIDATION_ERROR.statusCode);
 
     expect(user.body.message).toBe('Validation error: Invalid email address');
-    expect(user.body.code).toBe('VALIDATION_ERROR');
+    expect(user.body.code).toBe(ErrorCodes.VALIDATION.VALIDATION_ERROR.code);
+  });
+});
+
+describe('Auth Verification | GET /verify-email', () => {
+  let workingToken: string;
+  it("should verify a user's email with a valid token", async () => {
+    const body: RegisterUserInputType['body'] = {
+      email: faker.internet.email(),
+      password: faker.internet.password(),
+      name: faker.person.firstName(),
+    };
+    await request(app).post('/register').send(body);
+
+    const token: string = (await emailQueue.getJobs(['waiting'])).find(
+      (job) => job.data.email === body.email
+    )?.data.token;
+
+    workingToken = token;
+
+    const verifyEmailAddress = await request(app).get(
+      `/verify-email?token=${token}`
+    );
+
+    expect(verifyEmailAddress.status).toBe(200);
+    expect(verifyEmailAddress.body.message).toBe('User verified successfully');
+  });
+
+  it('should return an error for a used token', async () => {
+    const verifyEmailAddress = await request(app).get(
+      `/verify-email?token=${workingToken}`
+    );
+
+    expect(verifyEmailAddress.status).toBe(
+      ErrorCodes.AUTH.INVALID_VERIFICATION_TOKEN.statusCode
+    );
+    expect(Array.isArray(verifyEmailAddress.body)).toBe(false);
+    expect(typeof verifyEmailAddress.body).toBe('object');
+    expect(verifyEmailAddress.body.message).toBe(
+      ErrorCodes.AUTH.INVALID_VERIFICATION_TOKEN.message
+    );
+    expect(verifyEmailAddress.body.code).toBe(
+      ErrorCodes.AUTH.INVALID_VERIFICATION_TOKEN.code
+    );
+  });
+
+  it('should return an error for an invalid token', async () => {
+    const verifyEmailAddress = await request(app).get(
+      '/verify-email?token=qZwCplRNK1E-8oMqP4V75GcWjpmJmcTsGidSFWE3wZk'
+    );
+
+    expect(verifyEmailAddress.status).toBe(
+      ErrorCodes.AUTH.INVALID_VERIFICATION_TOKEN.statusCode
+    );
+    expect(Array.isArray(verifyEmailAddress.body)).toBe(false);
+    expect(typeof verifyEmailAddress.body).toBe('object');
+    expect(verifyEmailAddress.body.message).toBe(
+      ErrorCodes.AUTH.INVALID_VERIFICATION_TOKEN.message
+    );
+    expect(verifyEmailAddress.body.code).toBe(
+      ErrorCodes.AUTH.INVALID_VERIFICATION_TOKEN.code
+    );
+  });
+
+  it('should return an error for a expired token', async () => {
+    const body: RegisterUserInputType['body'] = {
+      email: faker.internet.email(),
+      password: faker.internet.password(),
+      name: faker.person.firstName(),
+    };
+    await request(app).post('/register').send(body);
+
+    const token: string = (await emailQueue.getJobs(['waiting'])).find(
+      (job) => job.data.email === body.email
+    )?.data.token;
+
+    if (!token) throw new Error('Verification Token Not found');
+
+    await prisma.user.update({
+      where: { email: body.email },
+      data: {
+        verificationToken: {
+          updateMany: {
+            where: { purpose: 'EMAIL_VERIFICATION' },
+            data: { expires: subMinutes(new Date(), 5) },
+          },
+        },
+      },
+    });
+
+    const verifyEmailAddress = await request(app).get(
+      `/verify-email?token=${token}`
+    );
+
+    expect(verifyEmailAddress.status).toBe(
+      ErrorCodes.AUTH.VERIFICATION_TOKEN_EXPIRED.statusCode
+    );
+    expect(verifyEmailAddress.body.message).toBe(
+      ErrorCodes.AUTH.VERIFICATION_TOKEN_EXPIRED.message
+    );
+    expect(verifyEmailAddress.body.code).toBe(
+      ErrorCodes.AUTH.VERIFICATION_TOKEN_EXPIRED.code
+    );
   });
 });
