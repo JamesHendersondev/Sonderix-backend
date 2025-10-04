@@ -54,7 +54,24 @@ describe('Auth registration | POST /register', () => {
       name: faker.person.firstName(),
     };
 
-    await request(app).post('/register').send(body);
+    const user_1 = await request(app).post('/register').send(body);
+
+    const userData: SanitizedUser = user_1.body.data;
+
+    expect(user_1.status).toBe(201);
+    expect(user_1.body).toBeDefined();
+    expect(user_1.body.message).toBe('User registered successfully');
+
+    if (
+      !userData.createdAt ||
+      !userData.email ||
+      !userData.id ||
+      !userData.role ||
+      !userData.updatedAt
+    ) {
+      throw Error('Missing or invalid fields in userData object');
+    }
+
     const user = await request(app).post('/register').send(body);
 
     expect(user.status).toBe(ErrorCodes.USER.USER_ALREADY_EXISTS.statusCode);
@@ -72,7 +89,6 @@ describe('Auth registration | POST /register', () => {
       name: faker.person.firstName(),
     };
 
-    await request(app).post('/register').send(body);
     const user = await request(app).post('/register').send(body);
 
     expect(user.status).toBe(ErrorCodes.VALIDATION.VALIDATION_ERROR.statusCode);
@@ -92,7 +108,23 @@ describe('Auth Verification | GET /verify-email', () => {
       password: genPassword(),
       name: faker.person.firstName(),
     };
-    await request(app).post('/register').send(body);
+    const user_1 = await request(app).post('/register').send(body);
+
+    const userData: SanitizedUser = user_1.body.data;
+
+    expect(user_1.status).toBe(201);
+    expect(user_1.body).toBeDefined();
+    expect(user_1.body.message).toBe('User registered successfully');
+
+    if (
+      !userData.createdAt ||
+      !userData.email ||
+      !userData.id ||
+      !userData.role ||
+      !userData.updatedAt
+    ) {
+      throw Error('Missing or invalid fields in userData object');
+    }
 
     const token: string = (await emailQueue.getJobs(['waiting'])).find(
       (job) => job.data.email === body.email
@@ -150,7 +182,23 @@ describe('Auth Verification | GET /verify-email', () => {
       password: genPassword(),
       name: faker.person.firstName(),
     };
-    await request(app).post('/register').send(body);
+    const user_1 = await request(app).post('/register').send(body);
+
+    const userData: SanitizedUser = user_1.body.data;
+
+    expect(user_1.status).toBe(201);
+    expect(user_1.body).toBeDefined();
+    expect(user_1.body.message).toBe('User registered successfully');
+
+    if (
+      !userData.createdAt ||
+      !userData.email ||
+      !userData.id ||
+      !userData.role ||
+      !userData.updatedAt
+    ) {
+      throw Error('Missing or invalid fields in userData object');
+    }
 
     const token: string = (await emailQueue.getJobs(['waiting'])).find(
       (job) => job.data.email === body.email
@@ -196,7 +244,23 @@ describe('Auth Login | POST /login', () => {
       name: faker.person.firstName(),
     };
 
-    await request(app).post('/register').send(body);
+    const user_1 = await request(app).post('/register').send(body);
+
+    const userData: SanitizedUser = user_1.body.data;
+
+    expect(user_1.status).toBe(201);
+    expect(user_1.body).toBeDefined();
+    expect(user_1.body.message).toBe('User registered successfully');
+
+    if (
+      !userData.createdAt ||
+      !userData.email ||
+      !userData.id ||
+      !userData.role ||
+      !userData.updatedAt
+    ) {
+      throw Error('Missing or invalid fields in userData object');
+    }
 
     delete body.name;
 
@@ -213,7 +277,23 @@ describe('Auth Login | POST /login', () => {
       password: genPassword(),
       name: faker.person.firstName(),
     };
-    await request(app).post('/register').send(body);
+    const user_1 = await request(app).post('/register').send(body);
+
+    const userData: SanitizedUser = user_1.body.data;
+
+    expect(user_1.status).toBe(201);
+    expect(user_1.body).toBeDefined();
+    expect(user_1.body.message).toBe('User registered successfully');
+
+    if (
+      !userData.createdAt ||
+      !userData.email ||
+      !userData.id ||
+      !userData.role ||
+      !userData.updatedAt
+    ) {
+      throw Error('Missing or invalid fields in userData object');
+    }
 
     const token: string = (await emailQueue.getJobs(['waiting'])).find(
       (job) => job.data.email === body.email
@@ -237,7 +317,23 @@ describe('Auth Login | POST /login', () => {
       password: genPassword(),
       name: faker.person.firstName(),
     };
-    await request(app).post('/register').send(body);
+    const user_1 = await request(app).post('/register').send(body);
+
+    const userData: SanitizedUser = user_1.body.data;
+
+    expect(user_1.status).toBe(201);
+    expect(user_1.body).toBeDefined();
+    expect(user_1.body.message).toBe('User registered successfully');
+
+    if (
+      !userData.createdAt ||
+      !userData.email ||
+      !userData.id ||
+      !userData.role ||
+      !userData.updatedAt
+    ) {
+      throw Error('Missing or invalid fields in userData object');
+    }
 
     const token: string = (await emailQueue.getJobs(['waiting'])).find(
       (job) => job.data.email === body.email
@@ -284,7 +380,23 @@ describe('Resend Verification | POST /resend-verification', () => {
       name: faker.person.firstName(),
     };
 
-    await request(app).post('/register').send(body);
+    const user_1 = await request(app).post('/register').send(body);
+
+    const userData: SanitizedUser = user_1.body.data;
+
+    expect(user_1.status).toBe(201);
+    expect(user_1.body).toBeDefined();
+    expect(user_1.body.message).toBe('User registered successfully');
+
+    if (
+      !userData.createdAt ||
+      !userData.email ||
+      !userData.id ||
+      !userData.role ||
+      !userData.updatedAt
+    ) {
+      throw Error('Missing or invalid fields in userData object');
+    }
 
     const tokensBefore: string[] = (await emailQueue.getJobs(['waiting']))
       .filter((job) => job.data.email === body.email)
@@ -316,7 +428,23 @@ describe('Resend Verification | POST /resend-verification', () => {
       name: faker.person.firstName(),
     };
 
-    await request(app).post('/register').send(body);
+    const user_1 = await request(app).post('/register').send(body);
+
+    const userData: SanitizedUser = user_1.body.data;
+
+    expect(user_1.status).toBe(201);
+    expect(user_1.body).toBeDefined();
+    expect(user_1.body.message).toBe('User registered successfully');
+
+    if (
+      !userData.createdAt ||
+      !userData.email ||
+      !userData.id ||
+      !userData.role ||
+      !userData.updatedAt
+    ) {
+      throw Error('Missing or invalid fields in userData object');
+    }
 
     const token: string = (await emailQueue.getJobs(['waiting'])).find(
       (job) => job.data.email === body.email
