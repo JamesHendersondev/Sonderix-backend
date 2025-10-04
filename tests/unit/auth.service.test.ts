@@ -36,6 +36,7 @@ import * as userRepository from '../../src/modules/users/users.repository';
 import * as passwordUtils from '../../src/shared/utils/password';
 import * as tokenUtils from '../../src/shared/utils/verification-token';
 import emailQueue from '../../src/lib/queue';
+import { SanitizedUser } from '@/modules/auth/auth.types';
 
 const mockedUserRepository = vi.mocked(userRepository);
 const mockedPasswordUtils = vi.mocked(passwordUtils);
@@ -63,7 +64,7 @@ describe('auth.service registerUser', () => {
       id: 'user-id',
       name: input.name,
       email: input.email,
-    };
+    } as unknown as SanitizedUser;
 
     mockedUserRepository.findByEmail.mockResolvedValue(null);
     mockedPasswordUtils.hashPassword.mockResolvedValue('hashed-password');

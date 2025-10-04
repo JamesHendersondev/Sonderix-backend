@@ -3,7 +3,7 @@ services:
     image: postgres:16-alpine
     container_name: sonderix-postgres-dev
     ports:
-      - "5432:5432"
+      - '5432:5432'
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
@@ -15,7 +15,7 @@ services:
     image: postgres:16-alpine
     container_name: sonderix-postgres-test
     ports:
-      - "5433:5432"
+      - '5433:5432'
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
@@ -27,7 +27,7 @@ services:
     image: redis:7-alpine
     container_name: sonderix-redis-dev
     ports:
-      - "6379:6379"
+      - '6379:6379'
     volumes:
       - sonderix-redis-data:/data
 
@@ -35,7 +35,7 @@ services:
     image: redis:7-alpine
     container_name: sonderix-redis-test
     ports:
-      - "6380:6379"
+      - '6380:6379'
     volumes:
       - sonderix-redis-test-data:/data
 

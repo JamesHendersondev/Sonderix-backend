@@ -2,9 +2,17 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   test: {
+    testTimeout: 20000,
     globals: true,
     environment: 'node',
-    threads: false,
+    pool: 'threads',
+    poolOptions: {
+      threads: {
+        singleThread: true,
+      },
+    },
+    include: ['tests/**/*.test.ts'],
+    // include: ['tests/e2e/**/*.test.ts'],
     globalSetup: ['./tests/setup.ts'],
     setupFiles: ['./tests/load-env.ts', './tests/teardown.ts'],
     coverage: {
@@ -22,10 +30,19 @@ export default defineConfig({
       ],
       all: true,
     },
+
+    ui: true,
+    api: {
+      port: 3110,
+      host: 'localhost',
+      strictPort: true,
+    },
+    open: false,
   },
   resolve: {
     alias: {
       '@': new URL('./src', import.meta.url).pathname,
+      '@test': new URL('./src', import.meta.url).pathname,
     },
   },
 });

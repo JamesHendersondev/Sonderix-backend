@@ -50,7 +50,7 @@ const registerUser = async (data: RegisterUserData): Promise<SanitizedUser> => {
 const loginUser = async (
   email: string,
   password: string
-): Promise<{ accessToken: string; isTfaRequired: boolean }> => {
+): Promise<{ accessToken: string; tfaRequired: boolean }> => {
   const user = await userRepository.findByEmail(email);
 
   if (!user) {
@@ -93,7 +93,7 @@ const loginUser = async (
       role: user.role,
     });
 
-    return { accessToken: token, isTfaRequired: false };
+    return { accessToken: token, tfaRequired: false };
   } else {
     const token = jwtUtils.generateToken(
       {
@@ -104,7 +104,7 @@ const loginUser = async (
       '5m'
     );
 
-    return { accessToken: token, isTfaRequired: true };
+    return { accessToken: token, tfaRequired: true };
   }
 };
 

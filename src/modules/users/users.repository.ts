@@ -279,7 +279,7 @@ const findAndDeleteToken = async (
   purpose: VerificationTokenPurpose
 ): Promise<{ userID: string; email: string }> => {
   try {
-    const userID = await prisma.verificationToken.findFirst({
+    const verificationToken = await prisma.verificationToken.findFirst({
       where: {
         purpose,
         hashedToken,
@@ -289,7 +289,7 @@ const findAndDeleteToken = async (
       },
     });
 
-    if (!userID) {
+    if (!verificationToken) {
       throw new AppError({
         message: ErrorCodes.AUTH.INVALID_VERIFICATION_TOKEN.message,
         statusCode: ErrorCodes.AUTH.INVALID_VERIFICATION_TOKEN.statusCode,
@@ -299,26 +299,26 @@ const findAndDeleteToken = async (
       });
     }
 
-    if (isBefore(userID.expires, new Date())) {
+    if (isBefore(verificationToken.expires, new Date())) {
       await prisma.verificationToken.deleteMany({
         where: {
-          identifier: userID.identifier,
+          identifier: verificationToken.identifier,
           purpose,
           hashedToken,
         },
       });
       throw new AppError({
-        message: ErrorCodes.AUTH.TOKEN_EXPIRED.message,
-        statusCode: ErrorCodes.AUTH.TOKEN_EXPIRED.statusCode,
+        message: ErrorCodes.AUTH.VERIFICATION_TOKEN_EXPIRED.message,
+        statusCode: ErrorCodes.AUTH.VERIFICATION_TOKEN_EXPIRED.statusCode,
         isOperational: true,
         isUnExpectedError: false,
-        code: ErrorCodes.AUTH.TOKEN_EXPIRED.code,
+        code: ErrorCodes.AUTH.VERIFICATION_TOKEN_EXPIRED.code,
       });
     }
 
     if (purpose === 'EMAIL_VERIFICATION') {
       await prisma.user.update({
-        where: { id: userID.identifier },
+        where: { id: verificationToken.identifier },
         data: {
           emailVerified: new Date(),
         },
@@ -327,15 +327,15 @@ const findAndDeleteToken = async (
 
     await prisma.verificationToken.deleteMany({
       where: {
-        identifier: userID.identifier,
+        identifier: verificationToken.identifier,
         purpose,
         hashedToken,
       },
     });
 
     return {
-      userID: userID.user.id,
-      email: userID.user.email,
+      userID: verificationToken.user.id,
+      email: verificationToken.user.email,
     };
   } catch (err: unknown) {
     if (err instanceof AppError) {

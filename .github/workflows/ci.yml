@@ -34,27 +34,27 @@ jobs:
           --health-timeout 5s
           --health-retries 5
     env:
-      NODE_ENV: "test"
-      DATABASE_URL: "postgres://sonderix:sonderix@localhost:5432/sonderix_ci"
-      REDIS_URL: "redis://localhost:6379"
-      JWT_SECRET: "supersecretkey_supersecretkey_1234"
-      ENCRYPTION_KEY: "encryptionkey_encryptionkey_1234"
-      ADMIN_EMAIL: "admin@example.com"
-      ADMIN_PASSWORD: "supersecureadmin"
-      STRIPE_SECRET_KEY: "sk_test_dummy"
-      STRIPE_PRODUCT_ID: "prod_test_dummy"
-      STRIPE_PRO_PLAN_PRICE_ID: "price_pro_test_dummy"
-      STRIPE_ENTERPRISE_PLAN_PRICE_ID: "price_ent_test_dummy"
-      CORS_ORIGIN: "http://localhost:3000"
-      GRACEFUL_SHUTDOWN_TIMEOUT: "0"
-      FRONTEND_URL: "http://localhost:5173"
-      LOG_ERRORS: "false"
-      SMTP_HOST: "smtp.example.com"
-      SMTP_PORT: "587"
-      SMTP_SECURE: "false"
-      SMTP_USER: "user@example.com"
-      SMTP_PASS: "supersecretpassword"
-      SMTP_FROM: "no-reply@example.com"
+      NODE_ENV: 'test'
+      DATABASE_URL: 'postgres://sonderix:sonderix@localhost:5432/sonderix_ci'
+      REDIS_URL: 'redis://localhost:6379'
+      JWT_SECRET: 'supersecretkey_supersecretkey_1234'
+      ENCRYPTION_KEY: 'encryptionkey_encryptionkey_1234'
+      ADMIN_EMAIL: 'admin@example.com'
+      ADMIN_PASSWORD: 'supersecureadmin'
+      STRIPE_SECRET_KEY: 'sk_test_dummy'
+      STRIPE_PRODUCT_ID: 'prod_test_dummy'
+      STRIPE_PRO_PLAN_PRICE_ID: 'price_pro_test_dummy'
+      STRIPE_ENTERPRISE_PLAN_PRICE_ID: 'price_ent_test_dummy'
+      CORS_ORIGIN: 'http://localhost:3000'
+      GRACEFUL_SHUTDOWN_TIMEOUT: '0'
+      FRONTEND_URL: 'http://localhost:5173'
+      LOG_ERRORS: 'false'
+      SMTP_HOST: 'smtp.example.com'
+      SMTP_PORT: '587'
+      SMTP_SECURE: 'false'
+      SMTP_USER: 'user@example.com'
+      SMTP_PASS: 'supersecretpassword'
+      SMTP_FROM: 'no-reply@example.com'
     steps:
       - name: checkout
         uses: actions/checkout@v4
@@ -84,5 +84,3 @@ jobs:
         run: npm run typecheck
       - name: test
         run: npm test
-
-

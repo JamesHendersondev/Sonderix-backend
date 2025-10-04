@@ -2,7 +2,7 @@ import { Request, Response } from 'express';
 import { checkDatabaseStatus, checkRedisStatus } from './health.repository';
 import type { HealthCheckResult } from './health.repository';
 
-type DependencyCheck = HealthCheckResult & {
+export type DependencyCheck = HealthCheckResult & {
   name: 'database' | 'redis';
 };
 
