@@ -4,15 +4,16 @@ import app from '../../src/app';
 import { RegisterUserInputType } from '@/modules/auth/auth.dto';
 import type { SanitizedUser } from '@/modules/auth/auth.types';
 import prisma from '@/lib/prisma';
+import { faker } from '@faker-js/faker';
 
 describe('auth e2e flow', () => {
   it('should register a new user successfully with valid data', async () => {
     await prisma.user.deleteMany();
 
     const body: RegisterUserInputType['body'] = {
-      email: 'johndue@email.com',
-      password: 'john_due123#',
-      name: 'john Due',
+      email: faker.internet.email(),
+      password: faker.internet.password(),
+      name: faker.person.firstName(),
     };
 
     const user = await request(app).post('/register').send(body);
@@ -38,10 +39,11 @@ describe('auth e2e flow', () => {
     await prisma.user.deleteMany();
 
     const body: RegisterUserInputType['body'] = {
-      email: 'johndue@email.com',
-      password: 'john_due123#',
-      name: 'john Due',
+      email: faker.internet.email(),
+      password: faker.internet.password(),
+      name: faker.person.firstName(),
     };
+
     await request(app).post('/register').send(body);
     const user = await request(app).post('/register').send(body);
 
