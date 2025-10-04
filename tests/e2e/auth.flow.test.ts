@@ -255,3 +255,90 @@ describe('Auth Login | POST /login', () => {
     expect(typeof login.body.data.accessToken).toBe('string');
   });
 });
+
+describe('Resend Verification | POST /resend-verification', () => {
+  it('should resend the verification email for an unverified user', async () => {
+    const body: RegisterUserInputType['body'] = {
+      email: faker.internet.email(),
+      password: faker.internet.password(),
+      name: faker.person.firstName(),
+    };
+
+    await request(app).post('/register').send(body);
+
+    const tokensBefore: string[] = (await emailQueue.getJobs(['waiting']))
+      .filter((job) => job.data.email === body.email)
+      .map((job) => job.data.token);
+
+    expect(tokensBefore.length).toBe(1);
+    const { password, name, ...rest } = body;
+
+    const resendEmail = await request(app)
+      .post('/resend-verification')
+      .send(rest);
+
+    expect(resendEmail.status).toBe(200);
+    expect(resendEmail.body.message).toBe(
+      'A new verification email has been sent.'
+    );
+
+    const tokensAfter: string[] = (await emailQueue.getJobs(['waiting']))
+      .filter((job) => job.data.email === body.email)
+      .map((job) => job.data.token);
+
+    expect(tokensAfter.length).toBe(2);
+  });
+
+  it('should return 409 Conflict if the user is already verified', async () => {
+    const body: RegisterUserInputType['body'] = {
+      email: faker.internet.email(),
+      password: faker.internet.password(),
+      name: faker.person.firstName(),
+    };
+
+    await request(app).post('/register').send(body);
+
+    const token: string = (await emailQueue.getJobs(['waiting'])).find(
+      (job) => job.data.email === body.email
+    )?.data.token;
+
+    const verifyEmailAddress = await request(app).get(
+      `/verify-email?token=${token}`
+    );
+
+    expect(verifyEmailAddress.status).toBe(200);
+    expect(verifyEmailAddress.body.message).toBe('User verified successfully');
+
+    const { password, name, ...rest } = body;
+
+    const resendEmail = await request(app)
+      .post('/resend-verification')
+      .send(rest);
+
+    expect(resendEmail.status).toBe(
+      ErrorCodes.AUTH.EMAIL_ALREADY_VERIFIED.statusCode
+    );
+    expect(resendEmail.body.message).toBe(
+      ErrorCodes.AUTH.EMAIL_ALREADY_VERIFIED.message
+    );
+    expect(resendEmail.body.code).toBe(
+      ErrorCodes.AUTH.EMAIL_ALREADY_VERIFIED.code
+    );
+  });
+
+  it('should return 404 Saying User Not Found', async () => {
+    const body = {
+      email: faker.internet.email(),
+    };
+
+    const resendEmail = await request(app)
+      .post('/resend-verification')
+      .send(body);
+
+    expect(resendEmail.status).toBe(ErrorCodes.USER.USER_NOT_FOUND.statusCode);
+    expect(resendEmail.body.message).toBe(
+      ErrorCodes.USER.USER_NOT_FOUND.message
+    );
+    expect(resendEmail.body.code).toBe(ErrorCodes.USER.USER_NOT_FOUND.code);
+  });
+});
