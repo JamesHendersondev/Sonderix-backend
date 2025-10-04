@@ -195,6 +195,7 @@ describe('Auth Login | POST /login', () => {
     expect(login.body.message).toBe(ErrorCodes.AUTH.EMAIL_NOT_VERIFIED.message);
     expect(login.body.code).toBe(ErrorCodes.AUTH.EMAIL_NOT_VERIFIED.code);
   });
+
   it('should log in a verified user and return a JWT', async () => {
     const body: RegisterUserInputType['body'] = {
       email: faker.internet.email(),
@@ -233,12 +234,20 @@ describe('Auth Login | POST /login', () => {
 
     await request(app).get(`/verify-email?token=${token}`);
 
-    await prisma.authenticator.create({
+    await prisma.user.update({
+      where: { email: body.email },
       data: {
-        hashedEmailCode: 'test123',
-        encryptedTotpSecret: 'test123',
-        user: {
-          connect: { email: body.email },
+        authenticator: {
+          upsert: {
+            create: {
+              hashedEmailCode: 'test123',
+              encryptedTotpSecret: 'test123',
+            },
+            update: {
+              hashedEmailCode: 'test123',
+              encryptedTotpSecret: 'test123',
+            },
+          },
         },
       },
     });
