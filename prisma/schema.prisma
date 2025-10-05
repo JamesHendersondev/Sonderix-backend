@@ -47,17 +47,29 @@ model User {
 }
 
 model Session {
-  id              String   @id @default(cuid())
-  userId          String
-  token_hash      String
-  rotation_counte Int      @default(0)
-  user            User     @relation(fields: [userId], references: [id])
-  ipAddress       String?
-  userAgent       String?
-  expires         DateTime
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
-  last_used_at    DateTime
+  id                     String    @id @default(cuid())
+  userId                 String
+  token_hash             String    @unique
+  prev_token_hash        String?
+  prev_token_consumed    Boolean   @default(false)
+  prev_token_grace_until DateTime?
+  rotation_counter       Int       @default(0)
+  token_family_id        String?
+  issued_at              DateTime  @default(now())
+  expires                DateTime
+  last_used_at           DateTime  @default(now())
+  revoked_at             DateTime?
+  ipAddress              String?
+  userAgent              String?
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([expires])
+  @@index([prev_token_hash])
+  @@index([token_family_id])
 }
 
 model Authenticator {
