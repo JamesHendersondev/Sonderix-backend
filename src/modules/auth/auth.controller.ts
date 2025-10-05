@@ -8,6 +8,7 @@ import {
   resendEmailInputType,
   verify2faType,
 } from '@/modules/auth/auth.dto';
+import { env } from '@/config/env';
 
 const register: TypedRequestHandler<RegisterUserInputType> = async (
   req,
@@ -46,8 +47,26 @@ const verifyEmail: TypedRequestHandler<VerifyEmailInputType> = async (
 const login: TypedRequestHandler<LoginInputType> = async (req, res, next) => {
   try {
     const { email, password } = req.body;
-    const accessToken = await authService.loginUser(email, password);
-    if (accessToken.tfaRequired) {
+    const { accessToken, refreshToken, refreshExpires, tfaRequired } =
+      await authService.loginUser(email, password);
+
+    res.cookie(env.COOKIE_ACCESS_NAME, accessToken, {
+      httpOnly: true,
+      secure: env.COOKIE_SECURE,
+      sameSite: env.COOKIE_SAMESITE,
+      path: env.COOKIE_ACCESS_PATH,
+      maxAge: env.ACCESS_TOKEN_TTL * 1000,
+    });
+
+    res.cookie(env.COOKIE_REFRESH_NAME, refreshToken, {
+      httpOnly: true,
+      secure: env.COOKIE_SECURE,
+      sameSite: env.COOKIE_SAMESITE,
+      path: env.COOKIE_REFRESH_PATH,
+      maxAge: Math.max(0, new Date(refreshExpires).getTime() - Date.now()),
+    });
+
+    if (tfaRequired) {
       res.status(200).json({
         message: 'Password verified. Please complete the second factor',
         data: accessToken,

@@ -54,6 +54,7 @@ const loginUser = async (
 ): Promise<{
   accessToken: string;
   refreshToken: string;
+  refreshExpires: Date;
   tfaRequired: boolean;
 }> => {
   const user = await userRepository.findByEmail(email);
@@ -99,9 +100,19 @@ const loginUser = async (
   const accessToken = jwtUtils.signAccessToken(session.id, user.role);
 
   if (!isTotp) {
-    return { accessToken, refreshToken, tfaRequired: false };
+    return {
+      accessToken,
+      refreshToken,
+      refreshExpires: session.expires,
+      tfaRequired: false,
+    };
   } else {
-    return { accessToken, refreshToken, tfaRequired: true };
+    return {
+      accessToken,
+      refreshToken,
+      refreshExpires: session.expires,
+      tfaRequired: true,
+    };
   }
 };
 
