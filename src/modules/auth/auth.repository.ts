@@ -1,9 +1,10 @@
 import prisma from '@/lib/prisma';
 import AppError from '@/shared/utils/api-error';
-import { Prisma, User } from '@prisma/client';
+import { Prisma, Session, User } from '@prisma/client';
 import { SanitizedUser, VerificationEmailInput } from './auth.types';
-import { isBefore } from 'date-fns';
+import { isBefore, min } from 'date-fns';
 import ErrorCodes from '@/shared/constants/error-codes';
+import { env } from '@/config/env';
 
 const findByEmail = async (email: string): Promise<User | null> => {
   try {
@@ -196,9 +197,44 @@ const verifyVerificationToken = async (hashedToken: string): Promise<void> => {
   }
 };
 
+const createSession = async (
+  userId: string,
+  hashedToken: string
+): Promise<Session> => {
+  try {
+    const now = Date.now();
+    const res: Session = await prisma.session.create({
+      data: {
+        userId,
+        token_hash: hashedToken,
+        expires: min([
+          new Date(now + Number(env.REFRESH_TOKEN_ABSOLUTE_TTL) * 1000),
+          new Date(now + Number(env.REFRESH_TOKEN_IDLE_TTL) * 1000),
+        ]),
+      },
+    });
+    return res;
+  } catch (err: unknown) {
+    if (err instanceof AppError) {
+      throw err;
+    }
+    const original = err instanceof Error ? err : new Error(String(err));
+    throw new AppError({
+      message: ErrorCodes.GENERAL.UNEXPECTED_ERROR.message,
+      statusCode: ErrorCodes.GENERAL.UNEXPECTED_ERROR.statusCode,
+      isOperational: false,
+      originalError: original,
+      isUnExpectedError: true,
+      operation: 'Verify Verification Token in Auth Repository',
+      code: ErrorCodes.GENERAL.UNEXPECTED_ERROR.code,
+    });
+  }
+};
+
 export {
   findByEmail,
   createUser,
   saveVerificationToken,
   verifyVerificationToken,
+  createSession,
 };

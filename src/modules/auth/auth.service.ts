@@ -9,6 +9,7 @@ import * as jwtUtils from '@/shared/utils/jwt';
 import * as tfaModel from '@/modules/tfa/tfa.repository';
 import * as cryptoModel from '@/shared/utils/crypto';
 import { verifyTotpToken } from '../tfa/tfa.util';
+import { createSession } from './auth.repository';
 
 const registerUser = async (data: RegisterUserData): Promise<SanitizedUser> => {
   if (await userRepository.findByEmail(data.email)) {
@@ -50,7 +51,11 @@ const registerUser = async (data: RegisterUserData): Promise<SanitizedUser> => {
 const loginUser = async (
   email: string,
   password: string
-): Promise<{ accessToken: string; tfaRequired: boolean }> => {
+): Promise<{
+  accessToken: string;
+  refreshToken: string;
+  tfaRequired: boolean;
+}> => {
   const user = await userRepository.findByEmail(email);
 
   if (!user) {
@@ -87,24 +92,16 @@ const loginUser = async (
 
   const isTotp = await tfaModel.findAuthenticatorByUserId(user.id);
 
+  const refreshToken = cryptoModel.generateRefreshToken();
+  const hashedRefreshToken = cryptoModel.hmacHash(refreshToken);
+  const session = await createSession(user.id, hashedRefreshToken);
+
+  const accessToken = jwtUtils.signAccessToken(session.id, user.role);
+
   if (!isTotp) {
-    const token = jwtUtils.generateToken({
-      userId: user.id,
-      role: user.role,
-    });
-
-    return { accessToken: token, tfaRequired: false };
+    return { accessToken, refreshToken, tfaRequired: false };
   } else {
-    const token = jwtUtils.generateToken(
-      {
-        type: '2fa-challenge',
-        userId: user.id,
-        role: user.role,
-      },
-      '5m'
-    );
-
-    return { accessToken: token, tfaRequired: true };
+    return { accessToken, refreshToken, tfaRequired: true };
   }
 };
 

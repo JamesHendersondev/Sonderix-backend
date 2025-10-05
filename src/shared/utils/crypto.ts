@@ -118,4 +118,19 @@ const hmacCompare = (plainText: string, expectedHexHash: string): boolean => {
   }
 };
 
-export { encrypt, decrypt, generateRecoveryCodes, hmacHash, hmacCompare };
+const generateRefreshToken = (): string =>
+  crypto
+    .randomBytes(32)
+    .toString('base64')
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
+
+export {
+  encrypt,
+  decrypt,
+  generateRecoveryCodes,
+  hmacHash,
+  hmacCompare,
+  generateRefreshToken,
+};
