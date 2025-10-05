@@ -1,9 +1,10 @@
-import { faker } from '@faker-js/faker/.';
+import { faker } from '@faker-js/faker';
 import request from 'supertest';
 import { RegisterUserInputType } from '@/modules/auth/auth.dto';
 import app from '../../src/app';
 import prisma from '@/lib/prisma';
 import { SanitizedUser } from '@/modules/auth/auth.types';
+import { expect } from 'vitest';
 
 const passwordRegex =
   /^(?=.{12,}$)(?:(?=.*\p{Ll})(?=.*\p{Lu})(?=.*\p{N})|(?=.*\p{Ll})(?=.*\p{Lu})(?=.*[\p{P}\p{S}])|(?=.*\p{Ll})(?=.*\p{N})(?=.*[\p{P}\p{S}])|(?=.*\p{Lu})(?=.*\p{N})(?=.*[\p{P}\p{S}])).+$/u;
@@ -40,11 +41,28 @@ const getAuthAgent = async (): Promise<{
 
   const userData: SanitizedUser = userRegister.body.data;
 
-  if (!userData || userLogin.body.data) {
-    throw new Error('User Data Or User Access Token Does not Received');
+  expect(userRegister.status).toBe(201);
+  expect(userRegister.body).toBeDefined();
+  expect(userRegister.body.message).toBe('User registered successfully');
+  expect(userLogin.status).toBe(200);
+  expect(userLogin.body.message).toBe('User Login Successfully');
+  expect(userLogin.body.data.tfaRequired).toBe(false);
+  expect(typeof userLogin.body.data.accessToken).toBe('string');
+
+  if (
+    !userData.createdAt ||
+    !userData.email ||
+    !userData.id ||
+    !userData.role ||
+    !userData.updatedAt
+  ) {
+    throw Error('Missing or invalid fields in userData object');
   }
 
-  return { userId: userData.id, accessToken: userLogin.body.data };
+  return {
+    userId: userData.id,
+    accessToken: userLogin.body.data.accessToken,
+  };
 };
 
 export default getAuthAgent;

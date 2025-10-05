@@ -9,7 +9,7 @@ const authMiddleware = async (
   res: Response,
   next: NextFunction
 ) => {
-  const authHeader = req.headers['authorization'];
+  const authHeader = req.get('Authorization');
 
   if (!authHeader) {
     throw new AppError({
@@ -19,7 +19,6 @@ const authMiddleware = async (
       code: ErrorCodes.AUTH.MISSING_AUTH_HEADER.code,
     });
   }
-
   const token = authHeader.split(' ')[1];
   const userPayload = jwtUtils.verifyToken(token);
 
