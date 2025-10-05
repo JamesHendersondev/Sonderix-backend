@@ -30,15 +30,15 @@ enum VerificationTokenPurpose {
 }
 
 model User {
-  id             String    @id @default(cuid())
-  name           String?
-  email          String    @unique
-  hashedPassword String
-  emailVerified  DateTime?
-  role           Role      @default(MEMBER)
-  createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @updatedAt
-  stripeCustomerId String? @unique
+  id               String    @id @default(cuid())
+  name             String?
+  email            String    @unique
+  hashedPassword   String
+  emailVerified    DateTime?
+  role             Role      @default(MEMBER)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  stripeCustomerId String?   @unique
 
   sessions          Session[]
   authenticator     Authenticator?
@@ -47,14 +47,17 @@ model User {
 }
 
 model Session {
-  id        String   @id @default(cuid())
-  userId    String
-  user      User     @relation(fields: [userId], references: [id])
-  ipAddress String?
-  userAgent String?
-  expires   DateTime
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id              String   @id @default(cuid())
+  userId          String
+  token_hash      String
+  rotation_counte Int      @default(0)
+  user            User     @relation(fields: [userId], references: [id])
+  ipAddress       String?
+  userAgent       String?
+  expires         DateTime
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  last_used_at    DateTime
 }
 
 model Authenticator {
@@ -86,7 +89,7 @@ model Subscription {
   user                 User               @relation(fields: [userId], references: [id])
   createdAt            DateTime           @default(now())
   updatedAt            DateTime           @updatedAt
-  stripeSubscriptionId String @unique
+  stripeSubscriptionId String             @unique
   plan                 Plan               @default(STARTER)
   status               SubscriptionStatus @default(ACTIVE)
   currentPeriodEnd     DateTime
