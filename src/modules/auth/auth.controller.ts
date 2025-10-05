@@ -127,9 +127,31 @@ const refreshSession = async (
   next: NextFunction
 ) => {
   try {
-    const refreshToken = req.cookies[env.COOKIE_REFRESH_NAME];
+    const oldRefreshToken = req.cookies[env.COOKIE_REFRESH_NAME];
 
-    await authService.sessionRefresh(refreshToken);
+    const { accessToken, refreshToken, refreshExpires } =
+      await authService.sessionRefresh(oldRefreshToken);
+
+    res.cookie(env.COOKIE_ACCESS_NAME, accessToken, {
+      httpOnly: true,
+      secure: env.COOKIE_SECURE,
+      sameSite: env.COOKIE_SAMESITE,
+      path: env.COOKIE_ACCESS_PATH,
+      maxAge: env.ACCESS_TOKEN_TTL * 1000,
+    });
+
+    res.cookie(env.COOKIE_REFRESH_NAME, refreshToken, {
+      httpOnly: true,
+      secure: env.COOKIE_SECURE,
+      sameSite: env.COOKIE_SAMESITE,
+      path: env.COOKIE_REFRESH_PATH,
+      maxAge: Math.max(0, new Date(refreshExpires).getTime() - Date.now()),
+    });
+
+    res.status(200).json({
+      message: 'Password verified. Please complete the second factor',
+      data: accessToken,
+    });
 
     res.status(200).json({
       message: 'A new verification email has been sent.',
