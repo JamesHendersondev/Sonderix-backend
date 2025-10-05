@@ -18,6 +18,7 @@ const envSchema = z.object({
 
   // Security & Authentication
   AUTH_ISSUER: z.string().min(1, { message: 'AUTH_ISSUER is required' }),
+  AUTH_AUDIENCE: z.string().min(1, { message: 'AUTH_AUDIENCE is required' }),
   JWT_ALG: z.enum(['RS256', 'RS384', 'RS512']).default('RS256'),
   JWT_KID: z.string().min(1, { message: 'JWT_KID is required' }),
   JWT_PRIVATE_KEY_PEM_BASE64: z
