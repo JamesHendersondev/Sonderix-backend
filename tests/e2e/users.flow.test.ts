@@ -4,6 +4,9 @@ import app from '../../src/app';
 import type { SanitizedUser } from '@/modules/auth/auth.types';
 import getAuthAgent from 'tests/helpers/auth.helper';
 import ErrorCodes from '@/shared/constants/error-codes';
+import jwt from 'jsonwebtoken';
+import { DecodedUserPayload } from '@/@types/express';
+import { env } from '@/config/env';
 
 describe('User Data Retrieval | GET /me', () => {
   it('should successfully fetch the authenticated user profile', async () => {
@@ -36,6 +39,7 @@ describe('User Data Retrieval | GET /me', () => {
     expect(res.body.message).toBe(ErrorCodes.AUTH.MISSING_AUTH_HEADER.message);
     expect(res.body.code).toBe(ErrorCodes.AUTH.MISSING_AUTH_HEADER.code);
   });
+
   it('should Send Error | Auth Token Invalid', async () => {
     const res = await request(app)
       .get('/me')
@@ -48,5 +52,32 @@ describe('User Data Retrieval | GET /me', () => {
     expect(res.status).toBe(ErrorCodes.AUTH.INVALID_TOKEN.statusCode);
     expect(res.body.message).toBe(ErrorCodes.AUTH.INVALID_TOKEN.message);
     expect(res.body.code).toBe(ErrorCodes.AUTH.INVALID_TOKEN.code);
+  });
+
+  it('should Send Error | Auth Token Expired', async () => {
+    const userData = await getAuthAgent();
+
+    const data: DecodedUserPayload = {
+      userId: userData.userId,
+      role: 'MEMBER',
+    };
+
+    const secret = env.JWT_SECRET!;
+
+    const payload = {
+      ...data,
+      exp: Math.floor(Date.now() / 1000) - 60,
+    };
+
+    const expiredToken = jwt.sign(payload, secret);
+
+    const res = await request(app)
+      .get('/me')
+      .set('Accept', 'application/json')
+      .set('authorization', `Bearer ${expiredToken}`);
+
+    expect(res.status).toBe(ErrorCodes.AUTH.TOKEN_EXPIRED.statusCode);
+    expect(res.body.message).toBe(ErrorCodes.AUTH.TOKEN_EXPIRED.message);
+    expect(res.body.code).toBe(ErrorCodes.AUTH.TOKEN_EXPIRED.code);
   });
 });
