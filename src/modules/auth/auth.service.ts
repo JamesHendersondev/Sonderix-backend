@@ -9,12 +9,8 @@ import * as jwtUtils from '@/shared/utils/jwt';
 import * as tfaModel from '@/modules/tfa/tfa.repository';
 import * as cryptoModel from '@/shared/utils/crypto';
 import { verifyTotpToken } from '../tfa/tfa.util';
-import {
-  createSession,
-  deleteSession,
-  findSessionByToken,
-} from './auth.repository';
-import { isBefore } from 'date-fns';
+import * as authRepository from './auth.repository';
+import { addSeconds, isAfter, isBefore } from 'date-fns';
 
 const registerUser = async (data: RegisterUserData): Promise<SanitizedUser> => {
   if (await userRepository.findByEmail(data.email)) {
@@ -230,7 +226,13 @@ const verifyTfaLogin = async (
   }
 };
 
-const sessionRefresh = async (refreshToken?: string): Promise<void> => {
+const sessionRefresh = async (
+  refreshToken?: string
+): Promise<{
+  accessToken: string;
+  refreshToken: string;
+  refreshExpires: Date;
+}> => {
   if (!refreshToken) {
     throw new AppError({
       message: ErrorCodes.AUTH.REFRESH_TOKEN_NOT_FOUND.message,
@@ -242,7 +244,9 @@ const sessionRefresh = async (refreshToken?: string): Promise<void> => {
 
   const oldHashedRefreshToken = cryptoModel.hmacHash(refreshToken);
 
-  const oldSession = await findSessionByToken(oldHashedRefreshToken);
+  const oldSession = await authRepository.findSessionByToken(
+    oldHashedRefreshToken
+  );
 
   if (!oldSession) {
     throw new AppError({
@@ -256,7 +260,7 @@ const sessionRefresh = async (refreshToken?: string): Promise<void> => {
   const shouldInvalidate = isBefore(oldSession.expires, new Date());
 
   if (shouldInvalidate) {
-    await deleteSession(oldSession.id);
+    await authRepository.deleteSession(oldSession.id);
     throw new AppError({
       message: ErrorCodes.AUTH.REFRESH_TOKEN_EXPIRED.message,
       statusCode: ErrorCodes.AUTH.REFRESH_TOKEN_EXPIRED.statusCode,
@@ -267,12 +271,91 @@ const sessionRefresh = async (refreshToken?: string): Promise<void> => {
 
   const newRefreshToken = cryptoModel.generateRefreshToken();
   const hashedRefreshToken = cryptoModel.hmacHash(refreshToken);
-  const session = await createSession(oldSession.userId, hashedRefreshToken);
+
+  const session = await authRepository.createSession(
+    oldSession.userId,
+    hashedRefreshToken
+  );
 
   const accessToken = jwtUtils.signAccessToken(
     session.id,
     oldSession.user.role
   );
+
+  if (hashedRefreshToken === session.token_hash) {
+    const newSessionData = {
+      sessionId: session.id,
+      token_hash: hashedRefreshToken,
+      prev_token_hash: session.token_hash,
+      prev_token_consumed: false,
+      prev_token_grace_until: addSeconds(new Date(), 10),
+      rotation_counter: session.rotation_counter + 1,
+    };
+
+    const newSession = await authRepository.updateSession(newSessionData);
+
+    if (!newSession) {
+      throw new AppError({
+        message: ErrorCodes.AUTH.SESSION_NOT_FOUND.message,
+        statusCode: ErrorCodes.AUTH.SESSION_NOT_FOUND.statusCode,
+        isOperational: true,
+        code: ErrorCodes.AUTH.SESSION_NOT_FOUND.code,
+      });
+    }
+
+    return {
+      accessToken,
+      refreshToken: newRefreshToken,
+      refreshExpires: newSession.expires,
+    };
+  } else if (
+    hashedRefreshToken === session.prev_token_hash &&
+    session.prev_token_grace_until
+  ) {
+    if (isAfter(new Date(), session.prev_token_grace_until)) {
+      const newSessionData = {
+        sessionId: session.id,
+        token_hash: hashedRefreshToken,
+        prev_token_hash: session.token_hash,
+        prev_token_consumed: true,
+        prev_token_grace_until: addSeconds(new Date(), 10),
+        rotation_counter: session.rotation_counter + 1,
+      };
+
+      const newSession = await authRepository.updateSession(newSessionData);
+
+      if (!newSession) {
+        throw new AppError({
+          message: ErrorCodes.AUTH.SESSION_NOT_FOUND.message,
+          statusCode: ErrorCodes.AUTH.SESSION_NOT_FOUND.statusCode,
+          isOperational: true,
+          code: ErrorCodes.AUTH.SESSION_NOT_FOUND.code,
+        });
+      }
+
+      return {
+        accessToken,
+        refreshToken: newRefreshToken,
+        refreshExpires: newSession.expires,
+      };
+    } else {
+      await authRepository.deleteSession(oldSession.id);
+      throw new AppError({
+        message: ErrorCodes.AUTH.REFRESH_TOKEN_NOT_FOUND.message,
+        statusCode: ErrorCodes.AUTH.REFRESH_TOKEN_NOT_FOUND.statusCode,
+        isOperational: true,
+        code: ErrorCodes.AUTH.REFRESH_TOKEN_NOT_FOUND.code,
+      });
+    }
+  } else {
+    await authRepository.deleteSession(oldSession.id);
+    throw new AppError({
+      message: ErrorCodes.AUTH.REFRESH_TOKEN_NOT_FOUND.message,
+      statusCode: ErrorCodes.AUTH.REFRESH_TOKEN_NOT_FOUND.statusCode,
+      isOperational: true,
+      code: ErrorCodes.AUTH.REFRESH_TOKEN_NOT_FOUND.code,
+    });
+  }
 };
 
 export {

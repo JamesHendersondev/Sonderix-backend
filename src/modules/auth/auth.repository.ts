@@ -289,6 +289,7 @@ const deleteSession = async (sessionId: string): Promise<void> => {
 
 type UpdateSession = {
   sessionId: string;
+  token_hash: string;
   prev_token_hash: string;
   prev_token_consumed?: boolean;
   prev_token_grace_until?: Date;
@@ -305,6 +306,7 @@ const updateSession = async (
           id: data.sessionId,
         },
         data: {
+          token_hash: data.token_hash,
           prev_token_hash: data.prev_token_hash,
           prev_token_consumed: data.prev_token_consumed
             ? data.prev_token_consumed
