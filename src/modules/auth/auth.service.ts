@@ -9,7 +9,12 @@ import * as jwtUtils from '@/shared/utils/jwt';
 import * as tfaModel from '@/modules/tfa/tfa.repository';
 import * as cryptoModel from '@/shared/utils/crypto';
 import { verifyTotpToken } from '../tfa/tfa.util';
-import { createSession } from './auth.repository';
+import {
+  createSession,
+  deleteSession,
+  findSessionByToken,
+} from './auth.repository';
+import { isBefore } from 'date-fns';
 
 const registerUser = async (data: RegisterUserData): Promise<SanitizedUser> => {
   if (await userRepository.findByEmail(data.email)) {
@@ -234,6 +239,40 @@ const sessionRefresh = async (refreshToken?: string): Promise<void> => {
       code: ErrorCodes.AUTH.REFRESH_TOKEN_NOT_FOUND.code,
     });
   }
+
+  const oldHashedRefreshToken = cryptoModel.hmacHash(refreshToken);
+
+  const oldSession = await findSessionByToken(oldHashedRefreshToken);
+
+  if (!oldSession) {
+    throw new AppError({
+      message: ErrorCodes.AUTH.SESSION_NOT_FOUND.message,
+      statusCode: ErrorCodes.AUTH.SESSION_NOT_FOUND.statusCode,
+      isOperational: true,
+      code: ErrorCodes.AUTH.SESSION_NOT_FOUND.code,
+    });
+  }
+
+  const shouldInvalidate = isBefore(oldSession.expires, new Date());
+
+  if (shouldInvalidate) {
+    await deleteSession(oldSession.id);
+    throw new AppError({
+      message: ErrorCodes.AUTH.REFRESH_TOKEN_EXPIRED.message,
+      statusCode: ErrorCodes.AUTH.REFRESH_TOKEN_EXPIRED.statusCode,
+      isOperational: true,
+      code: ErrorCodes.AUTH.REFRESH_TOKEN_EXPIRED.code,
+    });
+  }
+
+  const newRefreshToken = cryptoModel.generateRefreshToken();
+  const hashedRefreshToken = cryptoModel.hmacHash(refreshToken);
+  const session = await createSession(oldSession.userId, hashedRefreshToken);
+
+  const accessToken = jwtUtils.signAccessToken(
+    session.id,
+    oldSession.user.role
+  );
 };
 
 export {

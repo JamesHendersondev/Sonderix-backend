@@ -231,10 +231,119 @@ const createSession = async (
   }
 };
 
+const findSessionByToken = async (
+  refreshToken: string
+): Promise<Prisma.SessionGetPayload<{ include: { user: true } }> | null> => {
+  try {
+    const res: Prisma.SessionGetPayload<{ include: { user: true } }> | null =
+      await prisma.session.findFirst({
+        where: {
+          OR: [{ token_hash: refreshToken }, { prev_token_hash: refreshToken }],
+        },
+        include: {
+          user: true,
+        },
+      });
+
+    return res;
+  } catch (err: unknown) {
+    if (err instanceof AppError) {
+      throw err;
+    }
+    const original = err instanceof Error ? err : new Error(String(err));
+    throw new AppError({
+      message: ErrorCodes.GENERAL.UNEXPECTED_ERROR.message,
+      statusCode: ErrorCodes.GENERAL.UNEXPECTED_ERROR.statusCode,
+      isOperational: false,
+      originalError: original,
+      isUnExpectedError: true,
+      operation: 'Verify Verification Token in Auth Repository',
+      code: ErrorCodes.GENERAL.UNEXPECTED_ERROR.code,
+    });
+  }
+};
+
+const deleteSession = async (sessionId: string): Promise<void> => {
+  try {
+    await prisma.session.delete({
+      where: {
+        id: sessionId,
+      },
+    });
+  } catch (err: unknown) {
+    if (err instanceof AppError) {
+      throw err;
+    }
+    const original = err instanceof Error ? err : new Error(String(err));
+    throw new AppError({
+      message: ErrorCodes.GENERAL.UNEXPECTED_ERROR.message,
+      statusCode: ErrorCodes.GENERAL.UNEXPECTED_ERROR.statusCode,
+      isOperational: false,
+      originalError: original,
+      isUnExpectedError: true,
+      operation: 'Verify Verification Token in Auth Repository',
+      code: ErrorCodes.GENERAL.UNEXPECTED_ERROR.code,
+    });
+  }
+};
+
+type UpdateSession = {
+  sessionId: string;
+  prev_token_hash: string;
+  prev_token_consumed?: boolean;
+  prev_token_grace_until?: Date;
+  rotation_counter: number;
+};
+
+const updateSession = async (
+  data: UpdateSession
+): Promise<Prisma.SessionGetPayload<{ include: { user: true } }> | null> => {
+  try {
+    const res: Prisma.SessionGetPayload<{ include: { user: true } }> | null =
+      await prisma.session.update({
+        where: {
+          id: data.sessionId,
+        },
+        data: {
+          prev_token_hash: data.prev_token_hash,
+          prev_token_consumed: data.prev_token_consumed
+            ? data.prev_token_consumed
+            : false,
+          prev_token_grace_until: data.prev_token_grace_until
+            ? data.prev_token_grace_until
+            : null,
+          rotation_counter: data.rotation_counter,
+        },
+        include: {
+          user: true,
+        },
+      });
+
+    return res;
+  } catch (err: unknown) {
+    if (err instanceof AppError) {
+      throw err;
+    }
+    const original = err instanceof Error ? err : new Error(String(err));
+    throw new AppError({
+      message: ErrorCodes.GENERAL.UNEXPECTED_ERROR.message,
+      statusCode: ErrorCodes.GENERAL.UNEXPECTED_ERROR.statusCode,
+      isOperational: false,
+      originalError: original,
+      isUnExpectedError: true,
+      operation: 'Verify Verification Token in Auth Repository',
+      code: ErrorCodes.GENERAL.UNEXPECTED_ERROR.code,
+    });
+  }
+};
+
 export {
   findByEmail,
   createUser,
   saveVerificationToken,
   verifyVerificationToken,
   createSession,
+  findSessionByToken,
+  deleteSession,
+  updateSession,
 };

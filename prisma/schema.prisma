@@ -54,7 +54,6 @@ model Session {
   prev_token_consumed    Boolean   @default(false)
   prev_token_grace_until DateTime?
   rotation_counter       Int       @default(0)
-  token_family_id        String?
   issued_at              DateTime  @default(now())
   expires                DateTime
   last_used_at           DateTime  @default(now())
@@ -69,7 +68,6 @@ model Session {
   @@index([userId])
   @@index([expires])
   @@index([prev_token_hash])
-  @@index([token_family_id])
 }
 
 model Authenticator {
