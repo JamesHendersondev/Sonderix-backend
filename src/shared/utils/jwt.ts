@@ -56,12 +56,45 @@ const signAccessToken = (
 };
 
 const verifyAccessToken = (token: string) => {
-  const publicKey = getPrivateAndPublicKey().publicKey;
-  return jwt.verify(token, publicKey, {
-    algorithms: [env.JWT_ALG],
-    issuer: env.AUTH_ISSUER,
-    audience: env.AUTH_AUDIENCE,
-  }) as AccessTokenPayload;
+  try {
+    const publicKey = getPrivateAndPublicKey().publicKey;
+    return jwt.verify(token, publicKey, {
+      algorithms: [env.JWT_ALG],
+      issuer: env.AUTH_ISSUER,
+      audience: env.AUTH_AUDIENCE,
+    }) as AccessTokenPayload;
+  } catch (err: unknown) {
+    if (err instanceof AppError) {
+      throw err;
+    } else if (err instanceof jwt.TokenExpiredError) {
+      throw new AppError({
+        message: ErrorCodes.AUTH.TOKEN_EXPIRED.message,
+        statusCode: ErrorCodes.AUTH.TOKEN_EXPIRED.statusCode,
+        isOperational: true,
+        isUnExpectedError: false,
+        code: ErrorCodes.AUTH.TOKEN_EXPIRED.code,
+      });
+    } else if (err instanceof jwt.JsonWebTokenError) {
+      throw new AppError({
+        message: ErrorCodes.AUTH.INVALID_TOKEN.message,
+        statusCode: ErrorCodes.AUTH.INVALID_TOKEN.statusCode,
+        isOperational: true,
+        isUnExpectedError: false,
+        code: ErrorCodes.AUTH.INVALID_TOKEN.code,
+      });
+    }
+
+    const original = err instanceof Error ? err : new Error(String(err));
+    throw new AppError({
+      message: ErrorCodes.GENERAL.UNEXPECTED_ERROR.message,
+      statusCode: ErrorCodes.GENERAL.UNEXPECTED_ERROR.statusCode,
+      isOperational: false,
+      originalError: original,
+      isUnExpectedError: true,
+      operation: 'verifying JWT token ',
+      code: ErrorCodes.GENERAL.UNEXPECTED_ERROR.code,
+    });
+  }
 };
 
 export { signAccessToken, verifyAccessToken };
