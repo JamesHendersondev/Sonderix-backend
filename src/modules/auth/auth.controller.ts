@@ -9,6 +9,7 @@ import {
   verify2faType,
 } from '@/modules/auth/auth.dto';
 import { env } from '@/config/env';
+import { NextFunction, Request, Response } from 'express';
 
 const register: TypedRequestHandler<RegisterUserInputType> = async (
   req,
@@ -120,4 +121,29 @@ const reSendEmailVerify: TypedRequestHandler<resendEmailInputType> = async (
   }
 };
 
-export { register, verifyEmail, login, reSendEmailVerify, verify2fa };
+const refreshSession = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  try {
+    const refreshToken = req.cookies[env.COOKIE_REFRESH_NAME];
+
+    await authService.sessionRefresh(refreshToken);
+
+    res.status(200).json({
+      message: 'A new verification email has been sent.',
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export {
+  register,
+  verifyEmail,
+  login,
+  reSendEmailVerify,
+  verify2fa,
+  refreshSession,
+};

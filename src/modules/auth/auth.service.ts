@@ -225,10 +225,22 @@ const verifyTfaLogin = async (
   }
 };
 
+const sessionRefresh = async (refreshToken?: string): Promise<void> => {
+  if (!refreshToken) {
+    throw new AppError({
+      message: ErrorCodes.AUTH.REFRESH_TOKEN_NOT_FOUND.message,
+      statusCode: ErrorCodes.AUTH.REFRESH_TOKEN_NOT_FOUND.statusCode,
+      isOperational: true,
+      code: ErrorCodes.AUTH.REFRESH_TOKEN_NOT_FOUND.code,
+    });
+  }
+};
+
 export {
   registerUser,
   verifyEmail,
   resendVerificationEmail,
   loginUser,
   verifyTfaLogin,
+  sessionRefresh,
 };

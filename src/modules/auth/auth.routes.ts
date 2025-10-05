@@ -31,4 +31,6 @@ router.post(
   controller.reSendEmailVerify
 );
 
+router.post('/auth/refresh', controller.refreshSession);
+
 export default router;

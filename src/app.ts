@@ -13,6 +13,7 @@ import adminRouter from '@/modules/admin/admin.routes';
 import billingRouter from '@/modules/billing/billing.routes';
 import healthRouter from '@/modules/health/health.routes';
 import { env } from '@/config/env';
+import cookieParser from 'cookie-parser';
 
 const origin = env.CORS_ORIGIN || 'http://localhost:3000/';
 if (!env.CORS_ORIGIN) {
@@ -23,6 +24,7 @@ const app = express();
 
 app.use(metricsMiddleware);
 app.use(httpLogger);
+app.use(cookieParser());
 app.use(helmet());
 app.use(cors({ origin, credentials: true }));
 
