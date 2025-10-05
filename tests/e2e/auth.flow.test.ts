@@ -126,7 +126,8 @@ describe('Auth Verification | GET /verify-email', () => {
     }
 
     const token: string = (await emailQueue.getJobs(['waiting'])).find(
-      (job) => job.data.email === body.email
+      (job) =>
+        job.data.email === body.email && job.name === 'send-verification-email'
     )?.data.token;
 
     const verifyEmailAddress = await request(app).get(

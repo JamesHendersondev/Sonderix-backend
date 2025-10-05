@@ -20,6 +20,7 @@ const genPassword = (): string => {
 const getAuthAgent = async (): Promise<{
   userId: string;
   accessToken: string;
+  body: Omit<RegisterUserInputType['body'], 'name'>;
 }> => {
   const body: RegisterUserInputType['body'] = {
     email: faker.internet.email(),
@@ -62,7 +63,9 @@ const getAuthAgent = async (): Promise<{
   return {
     userId: userData.id,
     accessToken: userLogin.body.data.accessToken,
+    body: body,
   };
 };
 
 export default getAuthAgent;
+export { genPassword };
