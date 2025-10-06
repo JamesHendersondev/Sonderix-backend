@@ -3,6 +3,7 @@ import { Role } from '@prisma/client';
 export type DecodedUserPayload = {
   type?: string;
   userId: string;
+  sessionID: string;
   role: Role;
 };
 

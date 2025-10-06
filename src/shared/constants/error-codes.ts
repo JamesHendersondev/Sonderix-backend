@@ -141,6 +141,13 @@ const ErrorCodes = {
       statusCode: 401,
       message: 'Session has been revoked.',
     },
+    ACCESS_TOKEN_MISSING_BUT_REFRESH_PRESENT: {
+      code: 'ACCESS_TOKEN_MISSING_BUT_REFRESH_PRESENT',
+      statusCode: 401,
+      message:
+        'Access token is missing. A refresh token is present, please refresh your session.',
+    },
+
     UNKNOWN_KEY_ID: {
       code: 'UNKNOWN_KEY_ID',
       statusCode: 401,

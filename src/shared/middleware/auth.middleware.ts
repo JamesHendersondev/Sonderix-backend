@@ -3,6 +3,8 @@ import ErrorCodes from '../constants/error-codes';
 import AppError from '../utils/api-error';
 import * as jwtUtils from '@/shared/utils/jwt';
 import { Role } from '@prisma/client';
+import { env } from '@/config/env';
+import { findSessionBySessionId } from '@/modules/auth/auth.repository';
 
 const authMiddleware = async (
   req: Request,
@@ -10,21 +12,44 @@ const authMiddleware = async (
   next: NextFunction
 ) => {
   const authHeader = req.get('Authorization');
+  const refreshToken = req.cookies[env.COOKIE_REFRESH_NAME];
 
-  if (!authHeader) {
+  if (!authHeader && !refreshToken) {
     throw new AppError({
-      message: ErrorCodes.AUTH.MISSING_AUTH_HEADER.message,
-      statusCode: ErrorCodes.AUTH.MISSING_AUTH_HEADER.statusCode,
+      message: ErrorCodes.GENERAL.UNAUTHORIZED.message,
+      statusCode: ErrorCodes.GENERAL.UNAUTHORIZED.statusCode,
       isOperational: true,
-      code: ErrorCodes.AUTH.MISSING_AUTH_HEADER.code,
+      code: ErrorCodes.GENERAL.UNAUTHORIZED.code,
     });
   }
+  if (!authHeader) {
+    throw new AppError({
+      message: ErrorCodes.AUTH.ACCESS_TOKEN_MISSING_BUT_REFRESH_PRESENT.message,
+      statusCode:
+        ErrorCodes.AUTH.ACCESS_TOKEN_MISSING_BUT_REFRESH_PRESENT.statusCode,
+      isOperational: true,
+      code: ErrorCodes.AUTH.ACCESS_TOKEN_MISSING_BUT_REFRESH_PRESENT.code,
+    });
+  }
+
   const token = authHeader.split(' ')[1];
-  const userPayload = jwtUtils.verifyToken(token);
+  const userPayload = jwtUtils.verifyAccessToken(token);
+
+  const session = await findSessionBySessionId(userPayload.sid);
+
+  if (!session) {
+    throw new AppError({
+      message: ErrorCodes.AUTH.SESSION_NOT_FOUND.message,
+      statusCode: ErrorCodes.AUTH.SESSION_NOT_FOUND.statusCode,
+      isOperational: true,
+      code: ErrorCodes.AUTH.SESSION_NOT_FOUND.code,
+    });
+  }
 
   req.user = {
     role: userPayload.role as Role,
-    userId: userPayload.userId,
+    userId: session?.userId,
+    sessionID: session.id,
   };
 
   next();

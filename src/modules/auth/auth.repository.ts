@@ -263,6 +263,38 @@ const findSessionByToken = async (
   }
 };
 
+const findSessionBySessionId = async (
+  id: string
+): Promise<Prisma.SessionGetPayload<{ include: { user: true } }> | null> => {
+  try {
+    const res: Prisma.SessionGetPayload<{ include: { user: true } }> | null =
+      await prisma.session.findFirst({
+        where: {
+          id,
+        },
+        include: {
+          user: true,
+        },
+      });
+
+    return res;
+  } catch (err: unknown) {
+    if (err instanceof AppError) {
+      throw err;
+    }
+    const original = err instanceof Error ? err : new Error(String(err));
+    throw new AppError({
+      message: ErrorCodes.GENERAL.UNEXPECTED_ERROR.message,
+      statusCode: ErrorCodes.GENERAL.UNEXPECTED_ERROR.statusCode,
+      isOperational: false,
+      originalError: original,
+      isUnExpectedError: true,
+      operation: 'Verify Verification Token in Auth Repository',
+      code: ErrorCodes.GENERAL.UNEXPECTED_ERROR.code,
+    });
+  }
+};
+
 const findSessionByUserId = async (
   userId: string
 ): Promise<Prisma.SessionGetPayload<{ include: { user: true } }> | null> => {
@@ -406,4 +438,5 @@ export {
   updateSession,
   findSessionByUserId,
   deleteAllUserSession,
+  findSessionBySessionId,
 };
