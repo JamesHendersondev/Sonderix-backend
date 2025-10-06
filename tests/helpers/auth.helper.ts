@@ -32,11 +32,15 @@ const getAuthAgent = async (): Promise<{
   const userRegister = await request(app).post('/register').send(body);
 
   await prisma.user.update({
-    where: { email: body.email },
+    where: {
+      email: userRegister.body.data.email,
+      id: userRegister.body.data.id,
+    },
     data: {
       emailVerified: new Date(),
     },
   });
+
   delete body.name;
 
   const userLogin = await request(app).post('/login').send(body);

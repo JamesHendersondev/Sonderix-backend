@@ -4,9 +4,6 @@ import app from '../../src/app';
 import type { SanitizedUser } from '@/modules/auth/auth.types';
 import getAuthAgent, { genPassword } from 'tests/helpers/auth.helper';
 import ErrorCodes from '@/shared/constants/error-codes';
-import jwt from 'jsonwebtoken';
-import { DecodedUserPayload } from '@/@types/express';
-import { env } from '@/config/env';
 import emailQueue from '@/lib/queue';
 
 describe('Test Suite for Password Reset | /forgot-password, /reset-password', () => {
