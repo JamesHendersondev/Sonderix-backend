@@ -1,4 +1,4 @@
-import jwt from 'jsonwebtoken';
+import jwt, { SignOptions } from 'jsonwebtoken';
 import AppError from '@/shared/utils/api-error';
 import { env } from '@/config/env';
 import ErrorCodes from '../constants/error-codes';
@@ -21,7 +21,7 @@ const getPrivateAndPublicKey = () => {
 
 type TokenType = 'normal' | 'temporary';
 
-interface AccessTokenPayload {
+export interface AccessTokenPayload {
   iss: string; // issuer
   aud: string; // audience
   sid: string; // session id
@@ -29,7 +29,6 @@ interface AccessTokenPayload {
   jti: string; // unique token id
   iat: number; // issued at (epoch seconds)
   nbf: number; // not before (epoch seconds)
-  exp: number; // expiration (epoch seconds)
   token_type: TokenType; // type of token
 }
 
@@ -46,11 +45,11 @@ const signAccessToken = (
     jti: randomUUID(),
     iat: Math.floor(Date.now() / 1000),
     nbf: Math.floor(Date.now() / 1000),
-    exp: Math.floor(Date.now() / 1000) + env.ACCESS_TOKEN_TTL,
     token_type: type,
   };
 
-  const expiresIn = type === 'temporary' ? 180 : env.ACCESS_TOKEN_TTL;
+  const expiresIn: SignOptions['expiresIn'] =
+    type === 'temporary' ? 180 : env.ACCESS_TOKEN_TTL;
 
   const privetKey = getPrivateAndPublicKey().privateKey;
 

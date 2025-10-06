@@ -12,11 +12,7 @@ export default defineConfig({
       },
     },
     include: ['tests/**/*.test.ts'],
-    // We are currently experiencing issues with the testing and authentication system updates.
-    // Once both branches (testing and authentication) are merged, we will fix these.
-    // Temporarily excluding the following test:
-    exclude: ['tests/e2e/*'],
-    // include: ['tests/e2e/account.flow.test.ts'],
+    //include: ['tests/e2e/users.flow.test.ts'],
     globalSetup: ['./tests/setup.ts'],
     setupFiles: ['./tests/load-env.ts', './tests/teardown.ts'],
     coverage: {

@@ -59,15 +59,20 @@ const login: TypedRequestHandler<LoginInputType> = async (req, res, next) => {
       maxAge: Math.max(0, new Date(refreshExpires).getTime() - Date.now()),
     });
 
+    const responseData = {
+      tfaRequired,
+      accessToken,
+    };
+
     if (tfaRequired) {
       res.status(200).json({
         message: 'Password verified. Please complete the second factor',
-        accessToken: accessToken,
+        data: responseData,
       });
     } else {
       res.status(200).json({
         message: 'User Login Successfully',
-        accessToken: accessToken,
+        data: responseData,
       });
     }
   } catch (error) {
