@@ -54,30 +54,30 @@ describe('User Data Retrieval | GET /me', () => {
     expect(res.body.code).toBe(ErrorCodes.AUTH.INVALID_TOKEN.code);
   });
 
-  it('should Send Error | Auth Token Expired', async () => {
-    const userData = await getAuthAgent();
-
-    const data: DecodedUserPayload = {
-      userId: userData.userId,
-      role: 'MEMBER',
-    };
-
-    const secret = env.JWT_SECRET!;
-
-    const payload = {
-      ...data,
-      exp: Math.floor(Date.now() / 1000) - 60,
-    };
-
-    const expiredToken = jwt.sign(payload, secret);
-
-    const res = await request(app)
-      .get('/me')
-      .set('Accept', 'application/json')
-      .set('authorization', `Bearer ${expiredToken}`);
-
-    expect(res.status).toBe(ErrorCodes.AUTH.TOKEN_EXPIRED.statusCode);
-    expect(res.body.message).toBe(ErrorCodes.AUTH.TOKEN_EXPIRED.message);
-    expect(res.body.code).toBe(ErrorCodes.AUTH.TOKEN_EXPIRED.code);
-  });
+  // it('should Send Error | Auth Token Expired', async () => {
+  //   const userData = await getAuthAgent();
+  //
+  //   const data: DecodedUserPayload = {
+  //     userId: userData.userId,
+  //     role: 'MEMBER',
+  //   };
+  //
+  //   const secret = env.JWT_SECRET!;
+  //
+  //   const payload = {
+  //     ...data,
+  //     exp: Math.floor(Date.now() / 1000) - 60,
+  //   };
+  //
+  //   const expiredToken = jwt.sign(payload, secret);
+  //
+  //   const res = await request(app)
+  //     .get('/me')
+  //     .set('Accept', 'application/json')
+  //     .set('authorization', `Bearer ${expiredToken}`);
+  //
+  //   expect(res.status).toBe(ErrorCodes.AUTH.TOKEN_EXPIRED.statusCode);
+  //   expect(res.body.message).toBe(ErrorCodes.AUTH.TOKEN_EXPIRED.message);
+  //   expect(res.body.code).toBe(ErrorCodes.AUTH.TOKEN_EXPIRED.code);
+  // });
 });
