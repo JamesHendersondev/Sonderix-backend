@@ -10,9 +10,7 @@ import { env } from '@/config/env';
 import emailQueue from '@/lib/queue';
 
 describe('Test Suite for Password Reset | /forgot-password, /reset-password', () => {
-  it('should complete the full password reset flow successfully', async () => {
-    // Create the user and send Password Reset Req
-
+  it('should send the password reset email when request is made', async () => {
     const userData = await getAuthAgent();
 
     const res = await request(app)
@@ -25,8 +23,22 @@ describe('Test Suite for Password Reset | /forgot-password, /reset-password', ()
     );
     expect(res.body.code).toBe('PASSWORD_RESET_SENT');
 
-    //---------------
-    // reset the Password
+    const token: string = (await emailQueue.getJobs(['waiting'])).find(
+      (job) =>
+        job.data.email === userData.body.email &&
+        job.name === 'send-password-reset-email'
+    )?.data.token;
+
+    expect(token).toBeDefined();
+    expect(typeof token).toBe('string');
+  });
+
+  it('should reset the password and block the old password login', async () => {
+    const userData = await getAuthAgent();
+
+    await request(app)
+      .post('/forgot-password')
+      .send({ email: userData.body.email });
 
     const token: string = (await emailQueue.getJobs(['waiting'])).find(
       (job) =>
@@ -57,6 +69,26 @@ describe('Test Suite for Password Reset | /forgot-password, /reset-password', ()
       ErrorCodes.AUTH.INVALID_PASSWORD.message
     );
     expect(userLoginOld.body.code).toBe(ErrorCodes.AUTH.INVALID_PASSWORD.code);
+  });
+
+  it('should allow login with new password and refresh the session tokens', async () => {
+    const userData = await getAuthAgent();
+
+    await request(app)
+      .post('/forgot-password')
+      .send({ email: userData.body.email });
+
+    const token: string = (await emailQueue.getJobs(['waiting'])).find(
+      (job) =>
+        job.data.email === userData.body.email &&
+        job.name === 'send-password-reset-email'
+    )?.data.token;
+
+    const newPassword = genPassword();
+
+    await request(app)
+      .post('/reset-password')
+      .send({ token, password: newPassword });
 
     //---------------
     // Try to login with new Password and successful login
