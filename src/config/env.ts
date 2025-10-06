@@ -49,12 +49,10 @@ const envSchema = z.object({
   }),
 
   // Cookie Configuration
-  COOKIE_ACCESS_NAME: z.string().default('access_token'),
   COOKIE_REFRESH_NAME: z.string().default('refresh_token'),
   COOKIE_DOMAIN: z.string().min(1, { message: 'COOKIE_DOMAIN is required' }),
   COOKIE_SECURE: z.coerce.boolean().default(true),
   COOKIE_SAMESITE: z.enum(['strict', 'lax', 'none']).default('lax'),
-  COOKIE_ACCESS_PATH: z.string().default('/'),
   COOKIE_REFRESH_PATH: z.string().default('/auth/refresh'),
 
   ADMIN_EMAIL: z

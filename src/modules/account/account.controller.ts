@@ -31,14 +31,6 @@ const resetPassword: TypedRequestHandler<PasswordResetInputType> = async (
     const { token, password } = req.body;
     await accountService.resetPassword(token, password);
 
-    res.cookie(env.COOKIE_ACCESS_NAME, '', {
-      httpOnly: true,
-      secure: env.COOKIE_SECURE,
-      sameSite: env.COOKIE_SAMESITE,
-      path: env.COOKIE_ACCESS_PATH,
-      maxAge: -1,
-    });
-
     res.cookie(env.COOKIE_REFRESH_NAME, '', {
       httpOnly: true,
       secure: env.COOKIE_SECURE,

@@ -51,14 +51,6 @@ const login: TypedRequestHandler<LoginInputType> = async (req, res, next) => {
     const { accessToken, refreshToken, refreshExpires, tfaRequired } =
       await authService.loginUser(email, password);
 
-    res.cookie(env.COOKIE_ACCESS_NAME, accessToken, {
-      httpOnly: true,
-      secure: env.COOKIE_SECURE,
-      sameSite: env.COOKIE_SAMESITE,
-      path: env.COOKIE_ACCESS_PATH,
-      maxAge: env.ACCESS_TOKEN_TTL * 1000,
-    });
-
     res.cookie(env.COOKIE_REFRESH_NAME, refreshToken, {
       httpOnly: true,
       secure: env.COOKIE_SECURE,
@@ -70,12 +62,12 @@ const login: TypedRequestHandler<LoginInputType> = async (req, res, next) => {
     if (tfaRequired) {
       res.status(200).json({
         message: 'Password verified. Please complete the second factor',
-        data: accessToken,
+        accessToken: accessToken,
       });
     } else {
       res.status(200).json({
         message: 'User Login Successfully',
-        data: accessToken,
+        accessToken: accessToken,
       });
     }
   } catch (error) {
@@ -86,14 +78,6 @@ const login: TypedRequestHandler<LoginInputType> = async (req, res, next) => {
 const logout = async (req: Request, res: Response, next: NextFunction) => {
   try {
     await authService.loginOut(req.user.userId);
-
-    res.cookie(env.COOKIE_ACCESS_NAME, '', {
-      httpOnly: true,
-      secure: env.COOKIE_SECURE,
-      sameSite: env.COOKIE_SAMESITE,
-      path: env.COOKIE_ACCESS_PATH,
-      maxAge: -1,
-    });
 
     res.cookie(env.COOKIE_REFRESH_NAME, '', {
       httpOnly: true,
@@ -160,14 +144,6 @@ const refreshSession = async (
     const { accessToken, refreshToken, refreshExpires } =
       await authService.sessionRefresh(oldRefreshToken);
 
-    res.cookie(env.COOKIE_ACCESS_NAME, accessToken, {
-      httpOnly: true,
-      secure: env.COOKIE_SECURE,
-      sameSite: env.COOKIE_SAMESITE,
-      path: env.COOKIE_ACCESS_PATH,
-      maxAge: env.ACCESS_TOKEN_TTL * 1000,
-    });
-
     res.cookie(env.COOKIE_REFRESH_NAME, refreshToken, {
       httpOnly: true,
       secure: env.COOKIE_SECURE,
@@ -177,8 +153,8 @@ const refreshSession = async (
     });
 
     res.status(200).json({
-      message: 'Password verified. Please complete the second factor',
-      data: accessToken,
+      message: 'Session refreshed successfully. New access token issued.',
+      accessToken: accessToken,
     });
 
     res.status(200).json({
