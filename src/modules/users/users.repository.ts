@@ -168,30 +168,6 @@ const createUser = async (userData: CreateUser): Promise<SanitizedUser> => {
   }
 };
 
-const deleteAllSessionsForUser = async (userID: string): Promise<void> => {
-  try {
-    await prisma.session.deleteMany({
-      where: {
-        userId: userID,
-      },
-    });
-  } catch (err: unknown) {
-    if (err instanceof AppError) {
-      throw err;
-    }
-    const original = err instanceof Error ? err : new Error(String(err));
-    throw new AppError({
-      message: ErrorCodes.GENERAL.UNEXPECTED_ERROR.message,
-      statusCode: ErrorCodes.GENERAL.UNEXPECTED_ERROR.statusCode,
-      isOperational: false,
-      originalError: original,
-      isUnExpectedError: true,
-      operation: 'Resetting All sessions',
-      code: ErrorCodes.GENERAL.UNEXPECTED_ERROR.code,
-    });
-  }
-};
-
 const updateUserPassword = async (
   userID: string,
   hashedPassword: string
@@ -391,7 +367,6 @@ export {
   findById,
   createUser,
   updateStripeCustomerId,
-  deleteAllSessionsForUser,
   updateUserPassword,
   createVerificationToken,
   findAndDeleteToken,

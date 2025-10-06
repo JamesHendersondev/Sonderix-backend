@@ -4,6 +4,7 @@ import {
   forgotPasswordInputType,
   PasswordResetInputType,
 } from '@/modules/account/account.dto';
+import { env } from '@/config/env';
 
 const requestPasswordReset: TypedRequestHandler<
   forgotPasswordInputType
@@ -29,6 +30,23 @@ const resetPassword: TypedRequestHandler<PasswordResetInputType> = async (
   try {
     const { token, password } = req.body;
     await accountService.resetPassword(token, password);
+
+    res.cookie(env.COOKIE_ACCESS_NAME, '', {
+      httpOnly: true,
+      secure: env.COOKIE_SECURE,
+      sameSite: env.COOKIE_SAMESITE,
+      path: env.COOKIE_ACCESS_PATH,
+      maxAge: -1,
+    });
+
+    res.cookie(env.COOKIE_REFRESH_NAME, '', {
+      httpOnly: true,
+      secure: env.COOKIE_SECURE,
+      sameSite: env.COOKIE_SAMESITE,
+      path: env.COOKIE_REFRESH_PATH,
+      maxAge: -1,
+    });
+
     res.status(200).json({
       message:
         'Your password has been reset successfully. Please log in again.',

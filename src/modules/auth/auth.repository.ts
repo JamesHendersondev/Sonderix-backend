@@ -319,6 +319,30 @@ const deleteSession = async (sessionId: string): Promise<void> => {
   }
 };
 
+const deleteAllUserSession = async (userId: string): Promise<void> => {
+  try {
+    await prisma.session.deleteMany({
+      where: {
+        userId,
+      },
+    });
+  } catch (err: unknown) {
+    if (err instanceof AppError) {
+      throw err;
+    }
+    const original = err instanceof Error ? err : new Error(String(err));
+    throw new AppError({
+      message: ErrorCodes.GENERAL.UNEXPECTED_ERROR.message,
+      statusCode: ErrorCodes.GENERAL.UNEXPECTED_ERROR.statusCode,
+      isOperational: false,
+      originalError: original,
+      isUnExpectedError: true,
+      operation: 'Verify Verification Token in Auth Repository',
+      code: ErrorCodes.GENERAL.UNEXPECTED_ERROR.code,
+    });
+  }
+};
+
 type UpdateSession = {
   sessionId: string;
   token_hash: string;
@@ -381,4 +405,5 @@ export {
   deleteSession,
   updateSession,
   findSessionByUserId,
+  deleteAllUserSession,
 };
