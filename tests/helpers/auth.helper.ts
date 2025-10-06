@@ -20,6 +20,7 @@ const genPassword = (): string => {
 const getAuthAgent = async (): Promise<{
   userId: string;
   accessToken: string;
+  refreshTokenCookie: string;
   body: Omit<RegisterUserInputType['body'], 'name'>;
 }> => {
   const body: RegisterUserInputType['body'] = {
@@ -60,9 +61,15 @@ const getAuthAgent = async (): Promise<{
     throw Error('Missing or invalid fields in userData object');
   }
 
+  const cookies = userLogin.headers['set-cookie'];
+
+  expect(cookies).toBeDefined();
+  expect(cookies[0]).toContain(process.env.COOKIE_REFRESH_NAME);
+
   return {
     userId: userData.id,
     accessToken: userLogin.body.data.accessToken,
+    refreshTokenCookie: cookies[0].split(';')[0],
     body: body,
   };
 };

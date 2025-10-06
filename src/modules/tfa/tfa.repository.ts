@@ -58,13 +58,11 @@ const createTotpAuthenticator = async (
       },
       update: {
         encryptedTotpSecret: data.encryptedTotpSecret,
-        hashedRecoveryCodes: data.hashedRecoveryCodes,
         active: false,
       },
       create: {
         userId: data.userID,
         encryptedTotpSecret: data.encryptedTotpSecret,
-        hashedRecoveryCodes: data.hashedRecoveryCodes,
         active: false,
       },
     });
@@ -117,13 +115,15 @@ const findAuthenticatorByUserId = async (
 };
 
 const activateAuthenticator = async (
-  userID: string
+  userID: string,
+  hashedRecoveryCodes: string[]
 ): Promise<authRecord | null> => {
   try {
     const authRecord: authRecord | null = await prisma.authenticator.update({
       where: { userId: userID },
       data: {
         active: true,
+        hashedRecoveryCodes: hashedRecoveryCodes,
       },
     });
 

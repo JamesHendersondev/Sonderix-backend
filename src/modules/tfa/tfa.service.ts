@@ -16,7 +16,7 @@ import * as tfaRepository from './tfa.repository';
 
 const initiateTfaSetup = async (
   userID: string
-): Promise<{ qrCodeURL: string; recoveryCodes: string[] }> => {
+): Promise<{ qrCodeURL: string }> => {
   const user = await findById(userID);
 
   if (!user) {
@@ -38,30 +38,24 @@ const initiateTfaSetup = async (
   }
 
   const secret = generateTotpSecret();
-  const recoveryCodes = generateRecoveryCodes();
 
   const qrCodeURL = generateOtpAuthUrl(user.email, secret);
   const encryptedSecret = encrypt(secret);
 
-  const hashedRecoveryCodes = await Promise.all(
-    recoveryCodes.map(async (code: string) => {
-      return await hashPassword(code);
-    })
-  );
-
   await createTotpAuthenticator({
     encryptedTotpSecret: encryptedSecret,
-    hashedRecoveryCodes: hashedRecoveryCodes,
     userID: user.id,
   });
 
   return {
     qrCodeURL,
-    recoveryCodes,
   };
 };
 
-const enableTfa = async (userID: string, token: string): Promise<void> => {
+const enableTfa = async (
+  userID: string,
+  token: string
+): Promise<{ recoveryCodes: string[] }> => {
   const findAUth = await tfaRepository.findAuthenticatorByUserId(userID);
 
   if (!findAUth || !findAUth.encryptedTotpSecret) {
@@ -91,7 +85,17 @@ const enableTfa = async (userID: string, token: string): Promise<void> => {
       code: ErrorCodes.AUTH.INVALID_OTP.code,
     });
   }
-  await tfaRepository.activateAuthenticator(userID);
+  const recoveryCodes = generateRecoveryCodes();
+  const hashedRecoveryCodes = await Promise.all(
+    recoveryCodes.map(async (code: string) => {
+      return await hashPassword(code);
+    })
+  );
+  await tfaRepository.activateAuthenticator(userID, hashedRecoveryCodes);
+
+  return {
+    recoveryCodes: hashedRecoveryCodes,
+  };
 };
 
 export { enableTfa, initiateTfaSetup };

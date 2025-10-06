@@ -16,7 +16,6 @@ const initiateTfaSetup: TypedRequestHandler<enableTfaSchemaType> = async (
       message:
         'Two-factor authentication setup initiated. Please scan the QR code and verify.',
       qrCodeURL: response.qrCodeURL,
-      recoveryCodes: response.recoveryCodes,
     });
   } catch (error) {
     next(error);
@@ -32,10 +31,11 @@ const enableTfa: TypedRequestHandler<enableTfaSchemaType> = async (
     const userid = req.user.userId;
     const { token } = req.body;
 
-    await service.enableTfa(userid, token);
+    const recoveryCodes = await service.enableTfa(userid, token);
 
     res.status(200).json({
       message: 'Two-factor authentication has been enabled successfully',
+      recoveryCodes: recoveryCodes.recoveryCodes,
     });
   } catch (error) {
     next(error);
