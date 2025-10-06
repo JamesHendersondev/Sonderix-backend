@@ -117,6 +117,19 @@ const loginUser = async (
   }
 };
 
+const loginOut = async (id: string): Promise<void> => {
+  const session = await authRepository.findSessionByUserId(id);
+  if (!session) {
+    throw new AppError({
+      message: ErrorCodes.AUTH.SESSION_NOT_FOUND.message,
+      statusCode: ErrorCodes.AUTH.SESSION_NOT_FOUND.statusCode,
+      isOperational: true,
+      code: ErrorCodes.AUTH.SESSION_NOT_FOUND.code,
+    });
+  }
+  await authRepository.deleteSession(session.id);
+};
+
 const verifyEmail = async (token: string): Promise<void> => {
   const hashedToken = tokenUtils.hashToken(token);
   await userRepository.findAndDeleteToken(hashedToken, 'EMAIL_VERIFICATION');
@@ -363,6 +376,7 @@ export {
   verifyEmail,
   resendVerificationEmail,
   loginUser,
+  loginOut,
   verifyTfaLogin,
   sessionRefresh,
 };

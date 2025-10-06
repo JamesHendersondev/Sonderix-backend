@@ -83,6 +83,34 @@ const login: TypedRequestHandler<LoginInputType> = async (req, res, next) => {
   }
 };
 
+const logout = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    await authService.loginOut(req.user.userId);
+
+    res.cookie(env.COOKIE_ACCESS_NAME, '', {
+      httpOnly: true,
+      secure: env.COOKIE_SECURE,
+      sameSite: env.COOKIE_SAMESITE,
+      path: env.COOKIE_ACCESS_PATH,
+      maxAge: -1,
+    });
+
+    res.cookie(env.COOKIE_REFRESH_NAME, '', {
+      httpOnly: true,
+      secure: env.COOKIE_SECURE,
+      sameSite: env.COOKIE_SAMESITE,
+      path: env.COOKIE_REFRESH_PATH,
+      maxAge: -1,
+    });
+
+    res.status(200).json({
+      message: 'user logout Successfully.',
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 const verify2fa: TypedRequestHandler<verify2faType> = async (
   req,
   res,
@@ -165,6 +193,7 @@ export {
   register,
   verifyEmail,
   login,
+  logout,
   reSendEmailVerify,
   verify2fa,
   refreshSession,

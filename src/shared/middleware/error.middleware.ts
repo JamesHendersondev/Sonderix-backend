@@ -170,10 +170,6 @@ const errorMiddleware = async (
       path: env.COOKIE_REFRESH_PATH,
       maxAge: -1,
     });
-
-    res.status(200).json({
-      message: 'Cookies cleared (expired).',
-    });
   }
 
   if (code) res.status(status).json({ message, code });
