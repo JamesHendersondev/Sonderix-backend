@@ -16,7 +16,7 @@ import * as tfaRepository from './tfa.repository';
 
 const initiateTfaSetup = async (
   userID: string
-): Promise<{ qrCodeURL: string }> => {
+): Promise<{ qrCodeURL: string; manualEntryCode: string }> => {
   const user = await findById(userID);
 
   if (!user) {
@@ -49,6 +49,7 @@ const initiateTfaSetup = async (
 
   return {
     qrCodeURL,
+    manualEntryCode: secret,
   };
 };
 

@@ -16,6 +16,7 @@ const initiateTfaSetup: TypedRequestHandler<enableTfaSchemaType> = async (
       message:
         'Two-factor authentication setup initiated. Please scan the QR code and verify.',
       qrCodeURL: response.qrCodeURL,
+      manualEntryCode: response.manualEntryCode,
     });
   } catch (error) {
     next(error);

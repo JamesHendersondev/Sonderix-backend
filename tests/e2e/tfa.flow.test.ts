@@ -18,5 +18,6 @@ describe('Test Suite for 2FA Setup', () => {
       'Two-factor authentication setup initiated. Please scan the QR code and verify.'
     );
     expect(res.body.qrCodeURL).toBeDefined();
+    expect(res.body.manualEntryCode).toBeDefined();
   });
 });
