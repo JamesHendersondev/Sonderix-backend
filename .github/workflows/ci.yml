@@ -37,7 +37,6 @@ jobs:
       NODE_ENV: 'test'
       DATABASE_URL: 'postgres://sonderix:sonderix@localhost:5432/sonderix_ci'
       REDIS_URL: 'redis://localhost:6379'
-      JWT_SECRET: 'supersecretkey_supersecretkey_1234'
       ENCRYPTION_KEY: 'encryptionkey_encryptionkey_1234'
       ADMIN_EMAIL: 'admin@example.com'
       ADMIN_PASSWORD: 'supersecureadmin'
@@ -58,17 +57,36 @@ jobs:
     steps:
       - name: checkout
         uses: actions/checkout@v4
+
       - name: setup node
         uses: actions/setup-node@v4
         with:
           node-version: 20
           cache: npm
+
+      - name: Generate JWT RSA keys & set env vars
+        shell: bash
+        run: |
+          set -euo pipefail
+          openssl genrsa -out private.pem 2048
+          openssl rsa -in private.pem -pubout -out public.pem
+
+          PUB_B64="$( (base64 -w0 public.pem 2>/dev/null) || (base64 public.pem | tr -d '\n') )"
+          PRIV_B64="$( (base64 -w0 private.pem 2>/dev/null) || (base64 private.pem | tr -d '\n') )"
+
+          {
+            echo "JWT_PUBLIC_KEY_PEM_BASE64=$PUB_B64"
+            echo "JWT_PRIVATE_KEY_PEM_BASE64=$PRIV_B64"
+          } >> "$GITHUB_ENV"
+
       - name: install deps
         run: npm ci
+
       - name: prisma generate
         run: npx prisma generate
         env:
           DATABASE_URL: ${{ env.DATABASE_URL }}
+
       - name: prepare db
         run: |
           if [ -d prisma/migrations ] && [ "$(ls -A prisma/migrations)" ]; then
@@ -78,9 +96,12 @@ jobs:
           fi
         env:
           DATABASE_URL: ${{ env.DATABASE_URL }}
+
       - name: lint
         run: npm run lint
+
       - name: typecheck
         run: npm run typecheck
+
       - name: test
         run: npm test
