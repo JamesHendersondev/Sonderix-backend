@@ -19,6 +19,8 @@ const getPrivateAndPublicKey = () => {
   return { privateKey, publicKey };
 };
 
+type TokenType = 'normal' | 'temporary';
+
 interface AccessTokenPayload {
   iss: string; // issuer
   aud: string; // audience
@@ -28,12 +30,13 @@ interface AccessTokenPayload {
   iat: number; // issued at (epoch seconds)
   nbf: number; // not before (epoch seconds)
   exp: number; // expiration (epoch seconds)
+  token_type: TokenType; // type of token
 }
 
 const signAccessToken = (
   sessionId: string,
   role: Role,
-  time?: jwt.SignOptions['expiresIn']
+  type: TokenType = 'normal'
 ) => {
   const payload: AccessTokenPayload = {
     iss: env.AUTH_ISSUER,
@@ -44,14 +47,17 @@ const signAccessToken = (
     iat: Math.floor(Date.now() / 1000),
     nbf: Math.floor(Date.now() / 1000),
     exp: Math.floor(Date.now() / 1000) + env.ACCESS_TOKEN_TTL,
+    token_type: type,
   };
+
+  const expiresIn = type === 'temporary' ? 180 : env.ACCESS_TOKEN_TTL;
 
   const privetKey = getPrivateAndPublicKey().privateKey;
 
   return jwt.sign(payload, privetKey, {
     algorithm: env.JWT_ALG,
     keyid: env.JWT_KID,
-    expiresIn: time ? time : env.ACCESS_TOKEN_TTL,
+    expiresIn,
   });
 };
 

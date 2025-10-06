@@ -179,6 +179,7 @@ const verifyTfaLogin = async (
 ): Promise<{ accessToken: string }> => {
   try {
     const decoded = jwtUtils.verifyToken(challengeToken);
+
     if (decoded.type != '2fa-challenge') {
       throw new AppError({
         message: ErrorCodes.AUTH.INVALID_TOKEN.message,
