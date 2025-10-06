@@ -69,5 +69,44 @@ describe('Test Suite for Password Reset | /forgot-password, /reset-password', ()
     expect(userLoginNew.body.message).toBe('User Login Successfully');
     expect(userLoginNew.body.data.tfaRequired).toBe(false);
     expect(typeof userLoginNew.body.data.accessToken).toBe('string');
+
+    // should Reject the Old AccessToken
+    const testOldAccessToken = await request(app)
+      .get('/me')
+      .set('Accept', 'application/json')
+      .set('authorization', `Bearer ${userData.accessToken}`);
+
+    expect(testOldAccessToken.status).toBe(
+      ErrorCodes.AUTH.SESSION_NOT_FOUND.statusCode
+    );
+    expect(testOldAccessToken.body.message).toBe(
+      ErrorCodes.AUTH.SESSION_NOT_FOUND.message
+    );
+    expect(testOldAccessToken.body.code).toBe(
+      ErrorCodes.AUTH.SESSION_NOT_FOUND.code
+    );
+
+    // should accept the New AccessToken
+    const testNewAccessToken = await request(app)
+      .get('/me')
+      .set('Accept', 'application/json')
+      .set('authorization', `Bearer ${userLoginNew.body.data.accessToken}`);
+
+    const userFetchedData: SanitizedUser = testNewAccessToken.body.user;
+    expect(testNewAccessToken.status).toBe(200);
+    expect(testNewAccessToken.body.message).toBe(
+      'User data retrieved successfully'
+    );
+    expect(testNewAccessToken.body.user).toBeDefined();
+
+    if (
+      !userFetchedData.createdAt ||
+      !userFetchedData.email ||
+      !userFetchedData.id ||
+      !userFetchedData.role ||
+      !userFetchedData.updatedAt
+    ) {
+      throw Error('Missing or invalid fields in userData object');
+    }
   });
 });
