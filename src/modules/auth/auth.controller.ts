@@ -102,15 +102,20 @@ const verify2fa: TypedRequestHandler<verify2faType> = async (
 ) => {
   try {
     const { challengeToken, tfaCode } = req.body;
-    const accessToken = await authService.verifyTfaLogin(
-      challengeToken,
-      tfaCode
-    );
+
+    const { accessToken, refreshToken, refreshExpires } =
+      await authService.verifyTfaLogin(challengeToken, tfaCode);
+
+    res.cookie(env.COOKIE_REFRESH_NAME, refreshToken, {
+      httpOnly: true,
+      secure: env.COOKIE_SECURE,
+      sameSite: env.COOKIE_SAMESITE,
+      path: env.COOKIE_REFRESH_PATH,
+      maxAge: Math.max(0, new Date(refreshExpires).getTime() - Date.now()),
+    });
     res.status(200).json({
       message: 'Two-factor authentication successful. Login complete.',
-      data: {
-        accessToken,
-      },
+      accessToken: accessToken,
     });
   } catch (error) {
     next(error);

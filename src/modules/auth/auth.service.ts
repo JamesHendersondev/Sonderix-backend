@@ -96,7 +96,10 @@ const loginUser = async (
 
   const refreshToken = cryptoModel.generateRefreshToken();
   const hashedRefreshToken = cryptoModel.hmacHash(refreshToken);
-  const session = await createSession(user.id, hashedRefreshToken);
+  const session = await authRepository.createSession(
+    user.id,
+    hashedRefreshToken
+  );
 
   const accessToken = jwtUtils.signAccessToken(session.id, user.role);
 
@@ -176,11 +179,15 @@ const resendVerificationEmail = async (email: string): Promise<void> => {
 const verifyTfaLogin = async (
   challengeToken: string,
   tfaCode: string
-): Promise<{ accessToken: string }> => {
+): Promise<{
+  accessToken: string;
+  refreshToken: string;
+  refreshExpires: Date;
+}> => {
   try {
-    const decoded = jwtUtils.verifyToken(challengeToken);
+    const payload = jwtUtils.verifyAccessToken(challengeToken);
 
-    if (decoded.type != '2fa-challenge') {
+    if (payload.token_type != 'temporary') {
       throw new AppError({
         message: ErrorCodes.AUTH.INVALID_TOKEN.message,
         statusCode: ErrorCodes.AUTH.INVALID_TOKEN.statusCode,
@@ -189,8 +196,19 @@ const verifyTfaLogin = async (
       });
     }
 
+    const oldSession = await authRepository.findSessionBySessionId(payload.sid);
+
+    if (!oldSession) {
+      throw new AppError({
+        message: ErrorCodes.AUTH.SESSION_NOT_FOUND.message,
+        statusCode: ErrorCodes.AUTH.SESSION_NOT_FOUND.statusCode,
+        isOperational: true,
+        code: ErrorCodes.AUTH.SESSION_NOT_FOUND.code,
+      });
+    }
+
     const userAuthRecord = await tfaModel.findAuthenticatorByUserId(
-      decoded.userId
+      oldSession.userId
     );
 
     if (!userAuthRecord || !userAuthRecord.encryptedTotpSecret) {
@@ -217,12 +235,25 @@ const verifyTfaLogin = async (
       });
     }
 
-    const token = jwtUtils.generateToken({
-      userId: userAuthRecord.userId,
-      role: decoded.role,
-    });
+    await authRepository.deleteSession(oldSession.id);
 
-    return { accessToken: token };
+    const refreshToken = cryptoModel.generateRefreshToken();
+    const hashedRefreshToken = cryptoModel.hmacHash(refreshToken);
+    const session = await authRepository.createSession(
+      oldSession.userId,
+      hashedRefreshToken
+    );
+
+    const accessToken = jwtUtils.signAccessToken(
+      session.id,
+      oldSession.user.role
+    );
+
+    return {
+      accessToken,
+      refreshToken,
+      refreshExpires: session.expires,
+    };
   } catch (err: unknown) {
     if (err instanceof AppError) {
       throw err;
