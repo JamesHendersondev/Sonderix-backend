@@ -2,7 +2,7 @@ import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import app from '../../src/app';
 import type { SanitizedUser } from '@/modules/auth/auth.types';
-import getAuthAgent from 'tests/helpers/auth.helper';
+import createTestAccount, { findUserSession } from 'tests/helpers/auth.helper';
 import ErrorCodes from '@/shared/constants/error-codes';
 import jwt from 'jsonwebtoken';
 import { env } from '@/config/env';
@@ -12,7 +12,7 @@ import { subMinutes } from 'date-fns';
 
 describe('User Data Retrieval | GET /me', () => {
   it('should successfully fetch the authenticated user profile', async () => {
-    const userData = await getAuthAgent();
+    const userData = await createTestAccount();
 
     const res = await request(app)
       .get('/me')
@@ -57,20 +57,14 @@ describe('User Data Retrieval | GET /me', () => {
   });
 
   it('should Send Error | Auth Token Expired', async () => {
-    const userData = await getAuthAgent();
-
-    const sessionId = await prisma.session.findFirst({
-      where: { userId: userData.userId },
-    });
-
-    if (!sessionId) throw new Error('failed to find user session');
-
+    const userData = await createTestAccount();
+    const userSession = await findUserSession(userData.email);
     const exp = Math.floor(subMinutes(new Date(), 60).getTime() / 1000);
 
     const payload = {
       iss: env.AUTH_ISSUER,
       aud: env.AUTH_AUDIENCE,
-      sid: sessionId.id,
+      sid: userSession.id,
       role: 'MEMBER',
       jti: randomUUID(),
       iat: exp - 10,

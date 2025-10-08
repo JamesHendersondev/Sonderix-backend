@@ -1,4 +1,4 @@
-import getAuthAgent from 'tests/helpers/auth.helper';
+import createTestAccount from 'tests/helpers/auth.helper';
 import { describe, expect, it } from 'vitest';
 import request from 'supertest';
 import app from '@/app';
@@ -6,7 +6,7 @@ import { authenticator } from 'otplib';
 
 describe('Test Suite for 2FA Setup', () => {
   it('should successfully set up TOTP for a user', async () => {
-    const userData = await getAuthAgent();
+    const userData = await createTestAccount();
     const res = await request(app)
       .post('/tfa/setup')
       .set('Accept', 'application/json')
@@ -21,7 +21,7 @@ describe('Test Suite for 2FA Setup', () => {
     expect(res.body.manualEntryCode).toBeDefined();
   });
   it('should successfully enable TOTP for a user', async () => {
-    const userData = await getAuthAgent();
+    const userData = await createTestAccount();
     const res = await request(app)
       .post('/tfa/setup')
       .set('Accept', 'application/json')

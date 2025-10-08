@@ -2,17 +2,17 @@ import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import app from '../../src/app';
 import type { SanitizedUser } from '@/modules/auth/auth.types';
-import getAuthAgent, { genPassword } from 'tests/helpers/auth.helper';
+import createTestAccount, { genPassword } from 'tests/helpers/auth.helper';
 import ErrorCodes from '@/shared/constants/error-codes';
 import emailQueue from '@/lib/queue';
 
 describe('Test Suite for Password Reset | /forgot-password, /reset-password', () => {
   it('should send the password reset email when request is made', async () => {
-    const userData = await getAuthAgent();
+    const userData = await createTestAccount();
 
     const res = await request(app)
       .post('/forgot-password')
-      .send({ email: userData.body.email });
+      .send({ email: userData.email });
 
     expect(res.status).toBe(200);
     expect(res.body.message).toBe(
@@ -22,7 +22,7 @@ describe('Test Suite for Password Reset | /forgot-password, /reset-password', ()
 
     const token: string = (await emailQueue.getJobs(['waiting'])).find(
       (job) =>
-        job.data.email === userData.body.email &&
+        job.data.email === userData.email &&
         job.name === 'send-password-reset-email'
     )?.data.token;
 
@@ -31,15 +31,13 @@ describe('Test Suite for Password Reset | /forgot-password, /reset-password', ()
   });
 
   it('should reset the password and block the old password login', async () => {
-    const userData = await getAuthAgent();
+    const userData = await createTestAccount();
 
-    await request(app)
-      .post('/forgot-password')
-      .send({ email: userData.body.email });
+    await request(app).post('/forgot-password').send({ email: userData.email });
 
     const token: string = (await emailQueue.getJobs(['waiting'])).find(
       (job) =>
-        job.data.email === userData.body.email &&
+        job.data.email === userData.email &&
         job.name === 'send-password-reset-email'
     )?.data.token;
 
@@ -57,7 +55,10 @@ describe('Test Suite for Password Reset | /forgot-password, /reset-password', ()
     //---------------
     // Try to login with Old Password and get an Error
 
-    const userLoginOld = await request(app).post('/login').send(userData.body);
+    const userLoginOld = await request(app).post('/login').send({
+      email: userData.email,
+      password: userData.password,
+    });
 
     expect(userLoginOld.status).toBe(
       ErrorCodes.AUTH.INVALID_PASSWORD.statusCode
@@ -69,15 +70,13 @@ describe('Test Suite for Password Reset | /forgot-password, /reset-password', ()
   });
 
   it('should allow login with new password and refresh the session tokens', async () => {
-    const userData = await getAuthAgent();
+    const userData = await createTestAccount();
 
-    await request(app)
-      .post('/forgot-password')
-      .send({ email: userData.body.email });
+    await request(app).post('/forgot-password').send({ email: userData.email });
 
     const token: string = (await emailQueue.getJobs(['waiting'])).find(
       (job) =>
-        job.data.email === userData.body.email &&
+        job.data.email === userData.email &&
         job.name === 'send-password-reset-email'
     )?.data.token;
 
@@ -91,7 +90,7 @@ describe('Test Suite for Password Reset | /forgot-password, /reset-password', ()
     // Try to login with new Password and successful login
 
     const userLoginNew = await request(app).post('/login').send({
-      email: userData.body.email,
+      email: userData.email,
       password: newPassword,
     });
     expect(userLoginNew.status).toBe(200);

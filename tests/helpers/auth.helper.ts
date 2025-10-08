@@ -3,7 +3,7 @@ import request, { Response } from 'supertest';
 import { RegisterUserInputType } from '@/modules/auth/auth.dto';
 import app from '../../src/app';
 import prisma from '@/lib/prisma';
-import { Role, User } from '@prisma/client';
+import { Role, Session, User } from '@prisma/client';
 
 // Password Utils
 
@@ -50,6 +50,19 @@ const updateUser = async (role: Role, email: string): Promise<User> => {
     console.log(error);
     throw error;
   }
+};
+
+const findUserSession = async (email: string): Promise<Session> => {
+  const session = await prisma.session.findFirst({
+    where: { user: { email } },
+    orderBy: { createdAt: 'desc' },
+  });
+
+  if (!session) {
+    throw new Error('Error: Session Not Found');
+  }
+
+  return session;
 };
 
 // New Information Util
@@ -120,4 +133,4 @@ const createTestAccount = async (
 };
 
 export default createTestAccount;
-export { genPassword };
+export { genPassword, findUserSession };
