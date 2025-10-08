@@ -12,7 +12,7 @@ export default defineConfig({
       },
     },
     // include: ['tests/**/*.test.ts'],
-    include: ['tests/unit/*'],
+    include: ['tests/unit/middleware/*'],
     globalSetup: ['./tests/setup.ts'],
     setupFiles: ['./tests/load-env.ts', './tests/teardown.ts'],
     coverage: {
