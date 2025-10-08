@@ -100,24 +100,6 @@ const hmacHash = (data: string): string => {
   return hmac.digest('hex');
 };
 
-const hmacCompare = (plainText: string, expectedHexHash: string): boolean => {
-  const actualDigestBuffer = crypto
-    .createHmac(ALGO, REFRESH_TOKEN_PEPPER)
-    .update(plainText)
-    .digest();
-
-  try {
-    const expectedDigestBuffer = Buffer.from(expectedHexHash, 'hex');
-
-    if (expectedDigestBuffer.length !== actualDigestBuffer.length) {
-      return false;
-    }
-    return crypto.timingSafeEqual(actualDigestBuffer, expectedDigestBuffer);
-  } catch {
-    return false;
-  }
-};
-
 const generateRefreshToken = (): string =>
   crypto
     .randomBytes(32)
@@ -131,6 +113,5 @@ export {
   decrypt,
   generateRecoveryCodes,
   hmacHash,
-  hmacCompare,
   generateRefreshToken,
 };
