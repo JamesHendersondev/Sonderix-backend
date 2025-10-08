@@ -1,4 +1,4 @@
-import getAuthAgent from 'tests/helpers/auth.helper';
+import createTestAccount from 'tests/helpers/auth.helper';
 import { describe, expect, it } from 'vitest';
 import request from 'supertest';
 import app from '@/app';
@@ -6,8 +6,8 @@ import ErrorCodes from '@/shared/constants/error-codes';
 
 describe('Test Suite for Admin User Listing', () => {
   it('should allow an ADMIN user to list all users', async () => {
-    await getAuthAgent();
-    const admin = await getAuthAgent('ADMIN');
+    await createTestAccount();
+    const admin = await createTestAccount('ADMIN');
 
     const res = await request(app)
       .get('/admin/users')
@@ -19,8 +19,8 @@ describe('Test Suite for Admin User Listing', () => {
     expect(res.body.data).toBeDefined();
   });
   it('should return 403 Forbidden for a MEMBER user', async () => {
-    await getAuthAgent();
-    const user_2 = await getAuthAgent('MEMBER');
+    await createTestAccount();
+    const user_2 = await createTestAccount('MEMBER');
 
     const res = await request(app)
       .get('/admin/users')
