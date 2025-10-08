@@ -12,7 +12,7 @@ export default defineConfig({
       },
     },
     include: ['tests/**/*.test.ts'],
-    // include: ['tests/e2e/admin.flow.test.ts'],
+    // include: ['tests/e2e/billing.flow.test.ts'],
     globalSetup: ['./tests/setup.ts'],
     setupFiles: ['./tests/load-env.ts', './tests/teardown.ts'],
     coverage: {
