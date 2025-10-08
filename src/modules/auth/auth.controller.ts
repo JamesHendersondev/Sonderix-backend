@@ -11,6 +11,16 @@ import {
 import { env } from '@/config/env';
 import { NextFunction, Request, Response } from 'express';
 
+const clearRefreshTokenCookie = (res: Response) => {
+  res.cookie(env.COOKIE_REFRESH_NAME, '', {
+    httpOnly: true,
+    secure: env.COOKIE_SECURE,
+    sameSite: env.COOKIE_SAMESITE,
+    path: env.COOKIE_REFRESH_PATH,
+    maxAge: -1,
+  });
+};
+
 const register: TypedRequestHandler<RegisterUserInputType> = async (
   req,
   res,
@@ -84,13 +94,7 @@ const logout = async (req: Request, res: Response, next: NextFunction) => {
   try {
     await authService.loginOut(req.user.userId);
 
-    res.cookie(env.COOKIE_REFRESH_NAME, '', {
-      httpOnly: true,
-      secure: env.COOKIE_SECURE,
-      sameSite: env.COOKIE_SAMESITE,
-      path: env.COOKIE_REFRESH_PATH,
-      maxAge: -1,
-    });
+    clearRefreshTokenCookie(res);
 
     res.status(200).json({
       message: 'user logout Successfully.',
@@ -171,6 +175,7 @@ const refreshSession = async (
       message: 'A new verification email has been sent.',
     });
   } catch (error) {
+    clearRefreshTokenCookie(res);
     next(error);
   }
 };

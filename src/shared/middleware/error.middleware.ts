@@ -147,23 +147,6 @@ const errorMiddleware = async (
     return;
   }
 
-  const jwtErrors = [
-    ErrorCodes.AUTH.INVALID_TOKEN.code,
-    ErrorCodes.AUTH.REFRESH_TOKEN_EXPIRED.code,
-    ErrorCodes.AUTH.REFRESH_TOKEN_NOT_FOUND.code,
-    ErrorCodes.AUTH.SESSION_NOT_FOUND.code,
-  ];
-
-  if (jwtErrors.includes(code)) {
-    res.cookie(env.COOKIE_REFRESH_NAME, '', {
-      httpOnly: true,
-      secure: env.COOKIE_SECURE,
-      sameSite: env.COOKIE_SAMESITE,
-      path: env.COOKIE_REFRESH_PATH,
-      maxAge: -1,
-    });
-  }
-
   if (code) res.status(status).json({ message, code });
 };
 
