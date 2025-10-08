@@ -11,8 +11,7 @@ export default defineConfig({
         singleThread: true,
       },
     },
-    // include: ['tests/**/*.test.ts'],
-    include: ['tests/unit/middleware/*'],
+    include: ['tests/unit/**/*.test.ts'],
     globalSetup: ['./tests/setup.ts'],
     setupFiles: ['./tests/load-env.ts', './tests/teardown.ts'],
     coverage: {
