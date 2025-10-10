@@ -11,6 +11,7 @@ import * as cryptoModel from '@/shared/utils/crypto';
 import { verifyTotpToken } from '../tfa/tfa.util';
 import * as authRepository from './auth.repository';
 import { addSeconds, isAfter, isBefore } from 'date-fns';
+import * as authCache from '@/modules/auth/auth.cache';
 
 const registerUser = async (data: RegisterUserData): Promise<SanitizedUser> => {
   if (await userRepository.findByEmail(data.email)) {
@@ -131,6 +132,7 @@ const loginOut = async (id: string): Promise<void> => {
     });
   }
   await authRepository.deleteSession(session.id);
+  await authCache.clearSession(session.id);
 };
 
 const verifyEmail = async (token: string): Promise<void> => {
