@@ -28,9 +28,15 @@ const register: TypedRequestHandler<RegisterUserInputType> = async (
 ) => {
   try {
     const user: SanitizedUser = await authService.registerUser(req.body);
+    const responseData = {
+      email: user.email,
+      name: user.name,
+      role: user.role,
+      isemailVerified: false,
+    };
     res
       .status(201)
-      .json({ message: 'User registered successfully', data: user });
+      .json({ message: 'User registered successfully', data: responseData });
   } catch (error) {
     next(error);
   }

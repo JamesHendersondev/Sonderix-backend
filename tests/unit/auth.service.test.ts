@@ -61,27 +61,17 @@ describe('auth.service registerUser', () => {
       password: 'Str0ngPassword!',
     };
 
-    const createdUser: User = {
+    const sanitizedUser: SanitizedUser = {
       id: 'user-id',
       name: input.name ?? null,
       email: input.email,
-      hashedPassword: 'hashed-password',
-      emailVerified: null,
       role: 'MEMBER',
-      createdAt: new Date('2024-01-01T00:00:00Z'),
-      updatedAt: new Date('2024-01-01T00:00:00Z'),
-      stripeCustomerId: null,
-    };
-
-    const sanitizedUser: SanitizedUser = {
-      name: createdUser.name,
-      email: createdUser.email,
-      role: createdUser.role,
+      emailVerified: null,
     };
 
     mockedUserRepository.findByEmail.mockResolvedValue(null);
     mockedPasswordUtils.hashPassword.mockResolvedValue('hashed-password');
-    mockedUserRepository.createUser.mockResolvedValue(createdUser);
+    mockedUserRepository.createUser.mockResolvedValue(sanitizedUser);
     mockedTokenUtils.generateToken.mockReturnValue('token');
     mockedTokenUtils.hashToken.mockReturnValue('hashed-token');
     mockedUserRepository.createVerificationToken.mockResolvedValue();
@@ -100,7 +90,7 @@ describe('auth.service registerUser', () => {
       hashedPassword: 'hashed-password',
     });
     expect(mockedUserRepository.createVerificationToken).toHaveBeenCalledWith({
-      userID: createdUser.id,
+      userID: sanitizedUser.id,
       email: input.email,
       token: 'hashed-token',
       purpose: 'EMAIL_VERIFICATION',
@@ -109,7 +99,7 @@ describe('auth.service registerUser', () => {
       'send-verification-email',
       expect.objectContaining({
         email: input.email,
-        name: createdUser.name,
+        name: sanitizedUser.name,
         token: 'token',
       })
     );

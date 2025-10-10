@@ -129,7 +129,7 @@ const findById = async (
   }
 };
 
-const createUser = async (userData: CreateUser): Promise<User> => {
+const createUser = async (userData: CreateUser): Promise<SanitizedUser> => {
   try {
     const user: User = await prisma.user.create({
       data: {
@@ -139,7 +139,13 @@ const createUser = async (userData: CreateUser): Promise<User> => {
       },
     });
 
-    return user;
+    return {
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      role: user.role,
+      emailVerified: user.emailVerified,
+    };
   } catch (err: unknown) {
     if (err instanceof AppError) {
       throw err;

@@ -20,12 +20,7 @@ export type VerificationEmailInput =
       purpose: VerificationTokenPurpose;
     };
 
-export type SanitizedUser = Omit<
+export type SanitizedUser = Pick<
   User,
-  | 'hashedPassword'
-  | 'id'
-  | 'emailVerified'
-  | 'createdAt'
-  | 'updatedAt'
-  | 'stripeCustomerId'
+  'id' | 'email' | 'name' | 'role' | 'emailVerified'
 >;
