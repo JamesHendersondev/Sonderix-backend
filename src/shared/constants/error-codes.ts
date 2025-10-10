@@ -106,6 +106,53 @@ const ErrorCodes = {
       statusCode: 401,
       message: 'The authentication token has expired.',
     },
+    MISSING_ACCESS_TOKEN: {
+      code: 'MISSING_ACCESS_TOKEN',
+      statusCode: 401,
+      message: 'Access token cookie is missing.',
+    },
+    MISSING_REFRESH_TOKEN: {
+      code: 'MISSING_REFRESH_TOKEN',
+      statusCode: 401,
+      message: 'Refresh token cookie is missing.',
+    },
+    REFRESH_TOKEN_NOT_FOUND: {
+      code: 'REFRESH_TOKEN_NOT_FOUND',
+      statusCode: 401,
+      message: 'Refresh token not found or does not match any session.',
+    },
+    REFRESH_TOKEN_EXPIRED: {
+      code: 'REFRESH_TOKEN_EXPIRED',
+      statusCode: 401,
+      message: 'Refresh token has expired.',
+    },
+    REFRESH_TOKEN_REUSED: {
+      code: 'REFRESH_TOKEN_REUSED',
+      statusCode: 401,
+      message: 'Refresh token reuse detected. Session revoked.',
+    },
+    SESSION_NOT_FOUND: {
+      code: 'SESSION_NOT_FOUND',
+      statusCode: 401,
+      message: 'Session not found.',
+    },
+    SESSION_REVOKED: {
+      code: 'SESSION_REVOKED',
+      statusCode: 401,
+      message: 'Session has been revoked.',
+    },
+    ACCESS_TOKEN_MISSING_BUT_REFRESH_PRESENT: {
+      code: 'ACCESS_TOKEN_MISSING_BUT_REFRESH_PRESENT',
+      statusCode: 401,
+      message:
+        'Access token is missing. A refresh token is present, please refresh your session.',
+    },
+
+    UNKNOWN_KEY_ID: {
+      code: 'UNKNOWN_KEY_ID',
+      statusCode: 401,
+      message: 'Unknown token key id.',
+    },
     MISSING_AUTH_HEADER: {
       code: 'MISSING_AUTH_HEADER',
       statusCode: 401,
@@ -193,6 +240,21 @@ const ErrorCodes = {
    * Errors related to data validation and format checking
    */
   VALIDATION: {
+    MISSING_CSRF_HEADER: {
+      code: 'MISSING_CSRF_HEADER',
+      statusCode: 400,
+      message: 'CSRF header is required.',
+    },
+    INVALID_CSRF_TOKEN: {
+      code: 'INVALID_CSRF_TOKEN',
+      statusCode: 400,
+      message: 'CSRF token is invalid.',
+    },
+    ORIGIN_MISMATCH: {
+      code: 'ORIGIN_MISMATCH',
+      statusCode: 400,
+      message: 'Origin or Referer validation failed.',
+    },
     VALIDATION_ERROR: {
       code: 'VALIDATION_ERROR',
       statusCode: 400,

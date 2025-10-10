@@ -4,6 +4,7 @@ import * as passwordUtils from '@/shared/utils/password';
 import AppError from '@/shared/utils/api-error';
 import * as tokenUtils from '@/shared/utils/verification-token';
 import ErrorCodes from '@/shared/constants/error-codes';
+import { deleteAllUserSession } from '../auth/auth.repository';
 
 const PasswordResetVerification = async (email: string): Promise<void> => {
   const user = await userRepository.findByEmail(email);
@@ -45,7 +46,7 @@ const resetPassword = async (
   );
   const hashedPassword = await passwordUtils.hashPassword(newPassword);
   await userRepository.updateUserPassword(user.userID, hashedPassword);
-  await userRepository.deleteAllSessionsForUser(user.userID);
+  await deleteAllUserSession(user.userID);
 };
 
 export { PasswordResetVerification, resetPassword };

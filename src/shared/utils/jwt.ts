@@ -1,24 +1,72 @@
-import jwt from 'jsonwebtoken';
+import jwt, { SignOptions } from 'jsonwebtoken';
 import AppError from '@/shared/utils/api-error';
 import { env } from '@/config/env';
 import ErrorCodes from '../constants/error-codes';
-import { DecodedUserPayload } from '@/@types/express';
+import { Role } from '@prisma/client';
+import { randomUUID } from 'crypto';
 
-const secret = env.JWT_SECRET!;
-const expiresIn = env.JWT_ACCESS_TOKEN_EXPIRES_IN!;
+const getPrivateAndPublicKey = () => {
+  const privateKey = Buffer.from(
+    env.JWT_PRIVATE_KEY_PEM_BASE64,
+    'base64'
+  ).toString('utf8');
+  const publicKey = Buffer.from(
+    env.JWT_PUBLIC_KEY_PEM_BASE64,
+    'base64'
+  ).toString('utf8');
 
-const generateToken = (
-  data: DecodedUserPayload,
-  time?: jwt.SignOptions['expiresIn']
-): string => {
-  return jwt.sign(data, secret, {
-    expiresIn: time ? time : (expiresIn as jwt.SignOptions['expiresIn']),
+  return { privateKey, publicKey };
+};
+
+type TokenType = 'normal' | 'temporary';
+
+export interface AccessTokenPayload {
+  iss: string; // issuer
+  aud: string; // audience
+  sid: string; // session id
+  role: Role; // role of the user
+  jti: string; // unique token id
+  iat: number; // issued at (epoch seconds)
+  nbf: number; // not before (epoch seconds)
+  token_type: TokenType; // type of token
+}
+
+const signAccessToken = (
+  sessionId: string,
+  role: Role,
+  type: TokenType = 'normal'
+) => {
+  const payload: AccessTokenPayload = {
+    iss: env.AUTH_ISSUER,
+    aud: env.AUTH_AUDIENCE,
+    sid: sessionId,
+    role,
+    jti: randomUUID(),
+    iat: Math.floor(Date.now() / 1000),
+    nbf: Math.floor(Date.now() / 1000),
+    token_type: type,
+  };
+
+  const expiresIn: SignOptions['expiresIn'] =
+    type === 'temporary' ? 180 : env.ACCESS_TOKEN_TTL;
+
+  const privetKey = getPrivateAndPublicKey().privateKey;
+
+  return jwt.sign(payload, privetKey, {
+    algorithm: env.JWT_ALG,
+    keyid: env.JWT_KID,
+    expiresIn,
   });
 };
 
-const verifyToken = (token: string): DecodedUserPayload => {
+const verifyAccessToken = (token: string) => {
   try {
-    return jwt.verify(token, secret) as DecodedUserPayload;
+    const publicKey = getPrivateAndPublicKey().publicKey;
+    return jwt.verify(token, publicKey, {
+      algorithms: [env.JWT_ALG],
+      issuer: env.AUTH_ISSUER,
+      audience: env.AUTH_AUDIENCE,
+    }) as AccessTokenPayload;
   } catch (err: unknown) {
     if (err instanceof AppError) {
       throw err;
@@ -53,26 +101,4 @@ const verifyToken = (token: string): DecodedUserPayload => {
   }
 };
 
-const decodeToken = (token: string): DecodedUserPayload => {
-  try {
-    return jwt.verify(token, secret, {
-      ignoreExpiration: true,
-    }) as DecodedUserPayload;
-  } catch (err: unknown) {
-    if (err instanceof AppError) {
-      throw err;
-    }
-    const original = err instanceof Error ? err : new Error(String(err));
-    throw new AppError({
-      message: ErrorCodes.GENERAL.UNEXPECTED_ERROR.message,
-      statusCode: ErrorCodes.GENERAL.UNEXPECTED_ERROR.statusCode,
-      isOperational: false,
-      originalError: original,
-      isUnExpectedError: true,
-      code: ErrorCodes.GENERAL.UNEXPECTED_ERROR.code,
-      operation: 'Decoding JWT Token',
-    });
-  }
-};
-
-export { generateToken, verifyToken, decodeToken };
+export { signAccessToken, verifyAccessToken };

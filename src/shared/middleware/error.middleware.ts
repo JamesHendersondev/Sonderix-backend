@@ -146,7 +146,8 @@ const errorMiddleware = async (
   if (res.headersSent) {
     return;
   }
-  res.status(status).json({ message, code });
+
+  if (code) res.status(status).json({ message, code });
 };
 
 export default errorMiddleware;

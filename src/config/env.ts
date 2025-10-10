@@ -17,10 +17,43 @@ const envSchema = z.object({
     .default('info'),
 
   // Security & Authentication
-  JWT_SECRET: z
+  AUTH_ISSUER: z.string().min(1, { message: 'AUTH_ISSUER is required' }),
+  AUTH_AUDIENCE: z.string().min(1, { message: 'AUTH_AUDIENCE is required' }),
+  JWT_ALG: z.enum(['RS256', 'RS384', 'RS512']).default('RS256'),
+  JWT_KID: z.string().min(1, { message: 'JWT_KID is required' }),
+  JWT_PRIVATE_KEY_PEM_BASE64: z
     .string()
-    .min(32, { message: 'JWT_SECRET must be at least 32 characters long' }),
-  JWT_ACCESS_TOKEN_EXPIRES_IN: z.string().default('15m'),
+    .min(1, { message: 'JWT_PRIVATE_KEY_PEM_BASE64 is required' }),
+  JWT_PUBLIC_KEY_PEM_BASE64: z
+    .string()
+    .min(1, { message: 'JWT_PUBLIC_KEY_PEM_BASE64 is required' }),
+  ACCESS_TOKEN_TTL: z.coerce
+    .number()
+    .int()
+    .positive({ message: 'ACCESS_TOKEN_TTL must be a positive number' })
+    .default(600),
+  REFRESH_TOKEN_ABSOLUTE_TTL: z.coerce
+    .number()
+    .int()
+    .positive({
+      message: 'REFRESH_TOKEN_ABSOLUTE_TTL must be a positive number',
+    })
+    .default(2592000),
+  REFRESH_TOKEN_IDLE_TTL: z.coerce
+    .number()
+    .int()
+    .positive({ message: 'REFRESH_TOKEN_IDLE_TTL must be a positive number' })
+    .default(1209600),
+  REFRESH_TOKEN_PEPPER: z.string().min(32, {
+    message: 'REFRESH_TOKEN_PEPPER must be at least 32 characters long',
+  }),
+
+  // Cookie Configuration
+  COOKIE_REFRESH_NAME: z.string().default('refresh_token'),
+  COOKIE_DOMAIN: z.string().min(1, { message: 'COOKIE_DOMAIN is required' }),
+  COOKIE_SECURE: z.coerce.boolean().default(true),
+  COOKIE_SAMESITE: z.enum(['strict', 'lax', 'none']).default('lax'),
+  COOKIE_REFRESH_PATH: z.string().default('/auth/refresh'),
 
   ADMIN_EMAIL: z
     .string()
@@ -32,9 +65,9 @@ const envSchema = z.object({
   // Crypto Package Encryption Secret
   ENCRYPTION_KEY: z
     .string()
-    .min(32, { message: 'JWT_SECRET must be at least 32 characters long' }),
+    .min(32, { message: 'ENCRYPTION_KEY must be at least 32 characters long' }),
 
-  // External Servicesa
+  // External Services
   DATABASE_URL: z.string().regex(/^postgres(ql)?:\/\//, {
     message: 'DATABASE_URL must start with postgres:// or postgresql://',
   }),

@@ -11,7 +11,6 @@ export type EmailOrID =
 export type CreateTotpAuth = {
   userID: string;
   encryptedTotpSecret: string;
-  hashedRecoveryCodes: string[];
 };
 
 export type authRecord = {

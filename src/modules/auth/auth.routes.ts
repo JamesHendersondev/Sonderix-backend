@@ -2,6 +2,7 @@ import validate from '@/shared/middleware/validate.middleware';
 import * as validateSchema from '@/modules/auth/auth.dto';
 import * as controller from '@/modules/auth/auth.controller';
 import express from 'express';
+import authMiddleware from '@/shared/middleware/auth.middleware';
 
 const router = express.Router();
 
@@ -30,5 +31,9 @@ router.post(
   validate(validateSchema.resendEmailSchema),
   controller.reSendEmailVerify
 );
+
+router.post('/refresh', controller.refreshSession);
+
+router.post('/logout', authMiddleware, controller.logout);
 
 export default router;

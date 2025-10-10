@@ -4,6 +4,8 @@ import ErrorCodes from '../constants/error-codes';
 import AppError from './api-error';
 
 const IV_LENGTH = 16;
+const REFRESH_TOKEN_PEPPER = env.REFRESH_TOKEN_PEPPER;
+const ALGO = 'sha256' as const;
 
 const getKey = (): Buffer => {
   const rawKey = env.ENCRYPTION_KEY;
@@ -92,4 +94,24 @@ const generateRecoveryCodes = (count = 8, length = 16): string[] => {
   return codes;
 };
 
-export { encrypt, decrypt, generateRecoveryCodes };
+const hmacHash = (data: string): string => {
+  const hmac = crypto.createHmac(ALGO, REFRESH_TOKEN_PEPPER);
+  hmac.update(data);
+  return hmac.digest('hex');
+};
+
+const generateRefreshToken = (): string =>
+  crypto
+    .randomBytes(32)
+    .toString('base64')
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
+
+export {
+  encrypt,
+  decrypt,
+  generateRecoveryCodes,
+  hmacHash,
+  generateRefreshToken,
+};
