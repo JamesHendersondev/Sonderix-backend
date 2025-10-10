@@ -4,7 +4,7 @@ import AppError from '../utils/api-error';
 import * as jwtUtils from '@/shared/utils/jwt';
 import { Role } from '@prisma/client';
 import { env } from '@/config/env';
-import { findSessionBySessionId } from '@/modules/auth/auth.repository';
+import * as authCache from '@/modules/auth/auth.cache';
 
 const authMiddleware = async (
   req: Request,
@@ -35,7 +35,7 @@ const authMiddleware = async (
   const token = authHeader.split(' ')[1];
   const userPayload = jwtUtils.verifyAccessToken(token);
 
-  const session = await findSessionBySessionId(userPayload.sid);
+  const session = await authCache.findSessionById(userPayload.sid);
 
   if (!session) {
     throw new AppError({

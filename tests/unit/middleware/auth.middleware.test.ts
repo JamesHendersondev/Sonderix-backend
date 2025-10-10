@@ -3,12 +3,12 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import authMiddleware from '@/shared/middleware/auth.middleware';
 import AppError from '@/shared/utils/api-error';
 import * as jwtUtils from '@/shared/utils/jwt';
-import { findSessionBySessionId } from '@/modules/auth/auth.repository';
+import { findSessionById } from '@/modules/auth/auth.cache';
 import type { AccessTokenPayload } from '@/shared/utils/jwt';
 import ErrorCodes from '@/shared/constants/error-codes';
 
-vi.mock('@/modules/auth/auth.repository', () => ({
-  findSessionBySessionId: vi.fn(),
+vi.mock('@/modules/auth/auth.cache', () => ({
+  findSessionById: vi.fn(),
 }));
 
 type RequestWithUser = Request & {
@@ -20,7 +20,7 @@ type RequestWithUser = Request & {
 };
 
 describe('authMiddleware', () => {
-  const findSessionBySessionIdMock = vi.mocked(findSessionBySessionId);
+  const findSessionByIdMock = vi.mocked(findSessionById);
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -44,7 +44,7 @@ describe('authMiddleware', () => {
     const verifySpy = vi
       .spyOn(jwtUtils, 'verifyAccessToken')
       .mockReturnValue(samplePayload);
-    findSessionBySessionIdMock.mockResolvedValue({
+    findSessionByIdMock.mockResolvedValue({
       id: 'session-123',
       userId: 'user-1',
     } as never);
@@ -59,7 +59,7 @@ describe('authMiddleware', () => {
     await authMiddleware(req, res, next);
 
     expect(verifySpy).toHaveBeenCalledWith('valid-token');
-    expect(findSessionBySessionIdMock).toHaveBeenCalledWith('session-123');
+    expect(findSessionByIdMock).toHaveBeenCalledWith('session-123');
     expect(next).toHaveBeenCalledTimes(1);
     expect(next).toHaveBeenCalledWith();
     expect(req.user).toEqual({
