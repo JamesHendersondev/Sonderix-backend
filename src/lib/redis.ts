@@ -10,7 +10,7 @@ redis.on('connect', () => {
   logger.info('Redis connected');
 });
 redis.on('error', (err) => {
-  logger.error('Redis error', err);
+  logger.error(err, 'Redis error');
 });
 
 export default redis;
