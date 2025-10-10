@@ -10,6 +10,8 @@ import {
 } from '@/modules/auth/auth.dto';
 import { env } from '@/config/env';
 import { NextFunction, Request, Response } from 'express';
+import AppError from '@/shared/utils/api-error';
+import ErrorCodes from '@/shared/constants/error-codes';
 
 const clearRefreshTokenCookie = (res: Response) => {
   res.cookie(env.COOKIE_REFRESH_NAME, '', {
@@ -186,6 +188,27 @@ const refreshSession = async (
   }
 };
 
+const getCsrfToken = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  try {
+    const csrfToken = req.csrfToken?.();
+    if (!csrfToken) {
+      throw new AppError({
+        message: ErrorCodes.GENERAL.UNEXPECTED_ERROR.message,
+        statusCode: ErrorCodes.GENERAL.UNEXPECTED_ERROR.statusCode,
+        isOperational: false,
+        code: ErrorCodes.GENERAL.UNEXPECTED_ERROR.code,
+      });
+    }
+    res.status(200).json({ csrfToken });
+  } catch (error) {
+    next(error);
+  }
+};
+
 export {
   register,
   verifyEmail,
@@ -194,4 +217,5 @@ export {
   reSendEmailVerify,
   verify2fa,
   refreshSession,
+  getCsrfToken,
 };

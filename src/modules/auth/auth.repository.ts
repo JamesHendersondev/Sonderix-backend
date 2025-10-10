@@ -5,6 +5,7 @@ import { SanitizedUser, VerificationEmailInput } from './auth.types';
 import { isBefore, min } from 'date-fns';
 import ErrorCodes from '@/shared/constants/error-codes';
 import { env } from '@/config/env';
+import { clearSession } from './auth.cache';
 
 const findByEmail = async (email: string): Promise<User | null> => {
   try {
@@ -358,11 +359,28 @@ const deleteSession = async (sessionId: string): Promise<void> => {
 
 const deleteAllUserSession = async (userId: string): Promise<void> => {
   try {
+    const sessions = await prisma.session.findMany({
+      where: {
+        userId,
+      },
+      select: {
+        id: true,
+      },
+    });
+
     await prisma.session.deleteMany({
       where: {
         userId,
       },
     });
+
+    if (sessions.length > 0) {
+      await Promise.all(
+        sessions.map(async ({ id }) => {
+          await clearSession(id);
+        })
+      );
+    }
   } catch (err: unknown) {
     if (err instanceof AppError) {
       throw err;

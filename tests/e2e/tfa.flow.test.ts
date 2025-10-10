@@ -7,11 +7,13 @@ import { authenticator } from 'otplib';
 describe('Test Suite for 2FA Setup', () => {
   it('should successfully set up TOTP for a user', async () => {
     const userData = await createTestAccount();
+    const cookieHeader = `${userData.refreshTokenCookie}; ${userData.csrfCookie}`;
     const res = await request(app)
       .post('/tfa/setup')
       .set('Accept', 'application/json')
       .set('authorization', `Bearer ${userData.accessToken}`)
-      .set('Cookie', userData.refreshTokenCookie);
+      .set('Cookie', cookieHeader)
+      .set('X-CSRF-Token', userData.csrfToken);
     //
     expect(res.status).toBe(200);
     expect(res.body.message).toBe(
@@ -22,11 +24,13 @@ describe('Test Suite for 2FA Setup', () => {
   });
   it('should successfully enable TOTP for a user', async () => {
     const userData = await createTestAccount();
+    const cookieHeader = `${userData.refreshTokenCookie}; ${userData.csrfCookie}`;
     const res = await request(app)
       .post('/tfa/setup')
       .set('Accept', 'application/json')
       .set('authorization', `Bearer ${userData.accessToken}`)
-      .set('Cookie', userData.refreshTokenCookie);
+      .set('Cookie', cookieHeader)
+      .set('X-CSRF-Token', userData.csrfToken);
 
     expect(res.status).toBe(200);
     expect(res.body.message).toBe(
@@ -44,7 +48,8 @@ describe('Test Suite for 2FA Setup', () => {
       .post('/tfa/enable')
       .set('Accept', 'application/json')
       .set('authorization', `Bearer ${userData.accessToken}`)
-      .set('Cookie', userData.refreshTokenCookie)
+      .set('Cookie', cookieHeader)
+      .set('X-CSRF-Token', userData.csrfToken)
       .send({
         token: token,
       });
