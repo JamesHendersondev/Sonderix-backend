@@ -34,6 +34,8 @@ router.post(
 
 router.post('/refresh', controller.refreshSession);
 
+router.get('/csrf-token', authMiddleware, controller.getCsrfToken);
+
 router.post('/logout', authMiddleware, controller.logout);
 
 export default router;
