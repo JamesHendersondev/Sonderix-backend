@@ -37,7 +37,7 @@ jobs:
       NODE_ENV: "test"
       DATABASE_URL: "postgres://sonderix:sonderix@localhost:5432/sonderix_ci"
       REDIS_URL: "redis://localhost:6379"
-      ENCRYPTION_KEY: "encryptionkey_encryptionkey_1234"
+      ENCRYPTION_KEY: "1d387be0e6971c0f069341cc1c3884bb3aaf673ce223fdd88a647a89926c6593"
       ADMIN_EMAIL: "admin@example.com"
       ADMIN_PASSWORD: "supersecureadmin"
       STRIPE_SECRET_KEY: "sk_test_dummy"
