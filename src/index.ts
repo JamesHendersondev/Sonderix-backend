@@ -5,9 +5,11 @@ import { type Server } from 'http';
 import terminateAlert, { shutdown } from '@/utils/shutdown';
 import { env } from '@/config/env';
 import pingDb from './utils/pingDB';
+import { clearCache } from './utils/redisUtil';
 
 const main = async () => {
   await pingDb();
+  await clearCache();
 
   const server: Server = app.listen(env.PORT, () => {
     logger.info(`Server is running on http://localhost:${env.PORT}`);
