@@ -83,15 +83,13 @@ describe('Auth Service', () => {
       name: 'New User',
     };
 
-    const sanitizedUser = {
+    const sanitizedUser: SanitizedUser = {
       id: 'user-123',
       email: registerPayload.email,
-      name: registerPayload.name,
+      name: registerPayload.name ?? null,
       role: 'MEMBER',
       emailVerified: null,
-      createdAt: new Date('2024-01-01T00:00:00Z'),
-      updatedAt: new Date('2024-01-01T00:00:00Z'),
-    } as unknown as SanitizedUser;
+    };
 
     it('should create a new user and enqueue verification email', async () => {
       findByEmailMock.mockResolvedValue(null);
@@ -127,7 +125,7 @@ describe('Auth Service', () => {
           token: 'verification-token',
         }
       );
-      expect(result).toBe(sanitizedUser);
+      expect(result).toEqual(sanitizedUser);
     });
 
     it('should throw AppError when user already exists', async () => {

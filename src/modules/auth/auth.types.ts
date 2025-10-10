@@ -20,4 +20,7 @@ export type VerificationEmailInput =
       purpose: VerificationTokenPurpose;
     };
 
-export type SanitizedUser = Omit<User, 'hashedPassword'>;
+export type SanitizedUser = Pick<
+  User,
+  'id' | 'email' | 'name' | 'role' | 'emailVerified'
+>;

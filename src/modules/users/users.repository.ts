@@ -139,8 +139,13 @@ const createUser = async (userData: CreateUser): Promise<SanitizedUser> => {
       },
     });
 
-    const { hashedPassword, ...userWithoutPassword } = user;
-    return userWithoutPassword as SanitizedUser;
+    return {
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      role: user.role,
+      emailVerified: user.emailVerified,
+    };
   } catch (err: unknown) {
     if (err instanceof AppError) {
       throw err;

@@ -24,11 +24,9 @@ describe('User Data Retrieval | GET /me', () => {
     expect(res.body.user).toBeDefined();
 
     if (
-      !userFetchedData.createdAt ||
-      !userFetchedData.email ||
-      !userFetchedData.id ||
       !userFetchedData.role ||
-      !userFetchedData.updatedAt
+      !userFetchedData.name ||
+      !userFetchedData.email
     ) {
       throw Error('Missing or invalid fields in userData object');
     }
