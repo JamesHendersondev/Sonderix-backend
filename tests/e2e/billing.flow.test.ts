@@ -44,10 +44,13 @@ describe('Test Suite for Billing Endpoints', () => {
 
   it('should create a Stripe checkout session for an authenticated user', async () => {
     const agent = await createTestAccount();
+    const cookieHeader = `${agent.refreshTokenCookie}; ${agent.csrfCookie}`;
 
     const res = await request(app)
       .post('/billing/create-checkout-session')
       .set('Authorization', `Bearer ${agent.accessToken}`)
+      .set('Cookie', cookieHeader)
+      .set('X-CSRF-Token', agent.csrfToken)
       .send({ plan: 'PRO' });
 
     expect(res.status).toBe(200);

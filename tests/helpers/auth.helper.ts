@@ -23,10 +23,22 @@ const genPassword = (): string => {
 
 // Cookie Parser Util
 
-const cookieParse = (res: Response): string => {
+const cookieParse = (res: Response, cookieName?: string): string => {
   try {
     const cookies = res.headers['set-cookie'];
-    return cookies[0].split(';')[0];
+    if (!cookies || cookies.length === 0) {
+      throw new Error('No cookies found in response headers');
+    }
+
+    if (!cookieName) {
+      return cookies[0].split(';')[0];
+    }
+
+    const cookie = cookies.find((value) => value.startsWith(`${cookieName}=`));
+    if (!cookie) {
+      throw new Error(`Cookie ${cookieName} not found in response headers`);
+    }
+    return cookie.split(';')[0];
   } catch (error) {
     console.log(error);
     throw error;
@@ -81,6 +93,8 @@ type TestAccountReturnType = {
   email: string;
   password: string;
   refreshTokenCookie: string;
+  csrfCookie: string;
+  csrfToken: string;
   accessToken: string;
   role: Role;
 };
@@ -116,11 +130,24 @@ const createTestAccount = async (
 
     const cookie = cookieParse(res_login);
 
+    const csrfRes = await request(app)
+      .get('/csrf-token')
+      .set('Authorization', `Bearer ${res_login.body.data.accessToken}`);
+
+    const csrfCookie = cookieParse(csrfRes, '_csrf');
+    const csrfToken = csrfRes.body?.csrfToken;
+
+    if (typeof csrfToken !== 'string' || !csrfToken) {
+      throw new Error('Failed to retrieve CSRF token for test account');
+    }
+
     const returnObject: TestAccountReturnType = {
       name: accountInformation.name,
       email: accountInformation.email,
       password: accountInformation.password,
       refreshTokenCookie: cookie,
+      csrfCookie,
+      csrfToken,
       accessToken: res_login.body.data.accessToken,
       role: updatedUser?.role,
     };
