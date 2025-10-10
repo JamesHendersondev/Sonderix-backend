@@ -1,9 +1,11 @@
 import { Request, Response, NextFunction } from 'express';
+import type { HttpError } from 'http-errors';
 import { format } from 'date-fns';
 import AppError from '@/shared/utils/api-error';
 import { logger } from '@/lib/logger';
-import ErrorCodes from '../constants/error-codes';
 import { env } from '@/config/env';
+import ErrorCodes from '../constants/error-codes';
+import { invalidCsrfTokenError } from '@/shared/middleware/csrf.middleware';
 
 interface ErrorDetails {
   name: string;
@@ -94,6 +96,21 @@ const handleError = async (
   req?: Request
 ): Promise<{ message: string; status: number; code: string }> => {
   try {
+    const httpError = error as HttpError | undefined;
+    if (
+      error === invalidCsrfTokenError ||
+      httpError?.code === invalidCsrfTokenError.code
+    ) {
+      return {
+        message: ErrorCodes.VALIDATION.INVALID_CSRF_TOKEN.message,
+        status:
+          httpError?.statusCode ??
+          invalidCsrfTokenError.statusCode ??
+          ErrorCodes.GENERAL.FORBIDDEN.statusCode,
+        code: ErrorCodes.VALIDATION.INVALID_CSRF_TOKEN.code,
+      };
+    }
+
     const formattedError = formatError(error, req);
     if (env.LOG_ERRORS) {
       logger.error(formattedError);

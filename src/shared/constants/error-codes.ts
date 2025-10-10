@@ -247,7 +247,7 @@ const ErrorCodes = {
     },
     INVALID_CSRF_TOKEN: {
       code: 'INVALID_CSRF_TOKEN',
-      statusCode: 400,
+      statusCode: 403,
       message: 'CSRF token is invalid.',
     },
     ORIGIN_MISMATCH: {
