@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Job } from 'bullmq';
 import ErrorCodes from '../../src/shared/constants/error-codes';
+import type { User } from '@prisma/client';
 
 vi.mock('../../src/modules/users/users.repository', () => ({
   findByEmail: vi.fn(),
@@ -60,15 +61,27 @@ describe('auth.service registerUser', () => {
       password: 'Str0ngPassword!',
     };
 
-    const mockUser = {
+    const createdUser: User = {
       id: 'user-id',
-      name: input.name,
+      name: input.name ?? null,
       email: input.email,
-    } as unknown as SanitizedUser;
+      hashedPassword: 'hashed-password',
+      emailVerified: null,
+      role: 'MEMBER',
+      createdAt: new Date('2024-01-01T00:00:00Z'),
+      updatedAt: new Date('2024-01-01T00:00:00Z'),
+      stripeCustomerId: null,
+    };
+
+    const sanitizedUser: SanitizedUser = {
+      name: createdUser.name,
+      email: createdUser.email,
+      role: createdUser.role,
+    };
 
     mockedUserRepository.findByEmail.mockResolvedValue(null);
     mockedPasswordUtils.hashPassword.mockResolvedValue('hashed-password');
-    mockedUserRepository.createUser.mockResolvedValue(mockUser);
+    mockedUserRepository.createUser.mockResolvedValue(createdUser);
     mockedTokenUtils.generateToken.mockReturnValue('token');
     mockedTokenUtils.hashToken.mockReturnValue('hashed-token');
     mockedUserRepository.createVerificationToken.mockResolvedValue();
@@ -76,7 +89,7 @@ describe('auth.service registerUser', () => {
 
     const result = await authService.registerUser(input);
 
-    expect(result).toEqual(mockUser);
+    expect(result).toEqual(sanitizedUser);
     expect(mockedUserRepository.findByEmail).toHaveBeenCalledWith(input.email);
     expect(mockedPasswordUtils.hashPassword).toHaveBeenCalledWith(
       input.password
@@ -87,7 +100,7 @@ describe('auth.service registerUser', () => {
       hashedPassword: 'hashed-password',
     });
     expect(mockedUserRepository.createVerificationToken).toHaveBeenCalledWith({
-      userID: mockUser.id,
+      userID: createdUser.id,
       email: input.email,
       token: 'hashed-token',
       purpose: 'EMAIL_VERIFICATION',
@@ -96,6 +109,7 @@ describe('auth.service registerUser', () => {
       'send-verification-email',
       expect.objectContaining({
         email: input.email,
+        name: createdUser.name,
         token: 'token',
       })
     );
@@ -108,13 +122,19 @@ describe('auth.service registerUser', () => {
       password: 'Str0ngPassword!',
     };
 
-    mockedUserRepository.findByEmail.mockResolvedValue({
+    const existingUser: User = {
       id: 'existing-id',
       name: 'Existing User',
       email: input.email,
-    } as unknown as Awaited<
-      ReturnType<typeof mockedUserRepository.findByEmail>
-    >);
+      hashedPassword: 'existing-hash',
+      emailVerified: null,
+      role: 'MEMBER',
+      createdAt: new Date('2024-01-01T00:00:00Z'),
+      updatedAt: new Date('2024-01-01T00:00:00Z'),
+      stripeCustomerId: null,
+    };
+
+    mockedUserRepository.findByEmail.mockResolvedValue(existingUser);
 
     await expect(authService.registerUser(input)).rejects.toMatchObject({
       statusCode: ErrorCodes.USER.USER_ALREADY_EXISTS.statusCode,

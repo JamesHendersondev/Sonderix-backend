@@ -83,20 +83,28 @@ describe('Auth Service', () => {
       name: 'New User',
     };
 
-    const sanitizedUser = {
+    const createdUser: User = {
       id: 'user-123',
       email: registerPayload.email,
-      name: registerPayload.name,
-      role: 'MEMBER',
+      name: registerPayload.name ?? null,
+      hashedPassword: 'hashed-password',
       emailVerified: null,
+      role: 'MEMBER',
       createdAt: new Date('2024-01-01T00:00:00Z'),
       updatedAt: new Date('2024-01-01T00:00:00Z'),
-    } as unknown as SanitizedUser;
+      stripeCustomerId: null,
+    };
+
+    const sanitizedUser: SanitizedUser = {
+      name: createdUser.name,
+      email: createdUser.email,
+      role: createdUser.role,
+    };
 
     it('should create a new user and enqueue verification email', async () => {
       findByEmailMock.mockResolvedValue(null);
       hashPasswordMock.mockResolvedValue('hashed-password');
-      createUserMock.mockResolvedValue(sanitizedUser);
+      createUserMock.mockResolvedValue(createdUser);
       generateTokenMock.mockReturnValue('verification-token');
       hashTokenMock.mockReturnValue('hashed-token');
       createVerificationTokenMock.mockResolvedValue(undefined);
@@ -121,12 +129,12 @@ describe('Auth Service', () => {
       expect(emailQueueAddMock).toHaveBeenCalledWith(
         'send-verification-email',
         {
-          email: sanitizedUser.email,
-          name: sanitizedUser.name,
+          email: createdUser.email,
+          name: createdUser.name,
           token: 'verification-token',
         }
       );
-      expect(result).toBe(sanitizedUser);
+      expect(result).toEqual(sanitizedUser);
     });
 
     it('should throw AppError when user already exists', async () => {
