@@ -36,13 +36,7 @@ describe('Auth registration | POST /register', () => {
     expect(user.body).toBeDefined();
     expect(user.body.message).toBe('User registered successfully');
 
-    if (
-      !userData.createdAt ||
-      !userData.email ||
-      !userData.id ||
-      !userData.role ||
-      !userData.updatedAt
-    ) {
+    if (!userData.role || !userData.name || !userData.email) {
       throw Error('Missing or invalid fields in userData object');
     }
   });
@@ -62,13 +56,7 @@ describe('Auth registration | POST /register', () => {
     expect(user_1.body).toBeDefined();
     expect(user_1.body.message).toBe('User registered successfully');
 
-    if (
-      !userData.createdAt ||
-      !userData.email ||
-      !userData.id ||
-      !userData.role ||
-      !userData.updatedAt
-    ) {
+    if (!userData.role || !userData.name || !userData.email) {
       throw Error('Missing or invalid fields in userData object');
     }
 
@@ -115,13 +103,7 @@ describe('Auth Verification | GET /verify-email', () => {
     expect(user_1.body).toBeDefined();
     expect(user_1.body.message).toBe('User registered successfully');
 
-    if (
-      !userData.createdAt ||
-      !userData.email ||
-      !userData.id ||
-      !userData.role ||
-      !userData.updatedAt
-    ) {
+    if (!userData.role || !userData.name || !userData.email) {
       throw Error('Missing or invalid fields in userData object');
     }
 
@@ -152,13 +134,7 @@ describe('Auth Verification | GET /verify-email', () => {
     expect(user_1.body).toBeDefined();
     expect(user_1.body.message).toBe('User registered successfully');
 
-    if (
-      !userData.createdAt ||
-      !userData.email ||
-      !userData.id ||
-      !userData.role ||
-      !userData.updatedAt
-    ) {
+    if (!userData.role || !userData.name || !userData.email) {
       throw Error('Missing or invalid fields in userData object');
     }
 
@@ -224,13 +200,7 @@ describe('Auth Verification | GET /verify-email', () => {
     expect(user_1.body).toBeDefined();
     expect(user_1.body.message).toBe('User registered successfully');
 
-    if (
-      !userData.createdAt ||
-      !userData.email ||
-      !userData.id ||
-      !userData.role ||
-      !userData.updatedAt
-    ) {
+    if (!userData.role || !userData.name || !userData.email) {
       throw Error('Missing or invalid fields in userData object');
     }
 
@@ -286,13 +256,7 @@ describe('Auth Login | POST /login', () => {
     expect(user_1.body).toBeDefined();
     expect(user_1.body.message).toBe('User registered successfully');
 
-    if (
-      !userData.createdAt ||
-      !userData.email ||
-      !userData.id ||
-      !userData.role ||
-      !userData.updatedAt
-    ) {
+    if (!userData.role || !userData.name || !userData.email) {
       throw Error('Missing or invalid fields in userData object');
     }
 
@@ -319,13 +283,7 @@ describe('Auth Login | POST /login', () => {
     expect(user_1.body).toBeDefined();
     expect(user_1.body.message).toBe('User registered successfully');
 
-    if (
-      !userData.createdAt ||
-      !userData.email ||
-      !userData.id ||
-      !userData.role ||
-      !userData.updatedAt
-    ) {
+    if (!userData.role || !userData.name || !userData.email) {
       throw Error('Missing or invalid fields in userData object');
     }
 
@@ -359,13 +317,7 @@ describe('Auth Login | POST /login', () => {
     expect(user_1.body).toBeDefined();
     expect(user_1.body.message).toBe('User registered successfully');
 
-    if (
-      !userData.createdAt ||
-      !userData.email ||
-      !userData.id ||
-      !userData.role ||
-      !userData.updatedAt
-    ) {
+    if (!userData.role || !userData.name || !userData.email) {
       throw Error('Missing or invalid fields in userData object');
     }
 
@@ -422,13 +374,7 @@ describe('Resend Verification | POST /resend-verification', () => {
     expect(user_1.body).toBeDefined();
     expect(user_1.body.message).toBe('User registered successfully');
 
-    if (
-      !userData.createdAt ||
-      !userData.email ||
-      !userData.id ||
-      !userData.role ||
-      !userData.updatedAt
-    ) {
+    if (!userData.role || !userData.name || !userData.email) {
       throw Error('Missing or invalid fields in userData object');
     }
 
@@ -470,13 +416,7 @@ describe('Resend Verification | POST /resend-verification', () => {
     expect(user_1.body).toBeDefined();
     expect(user_1.body.message).toBe('User registered successfully');
 
-    if (
-      !userData.createdAt ||
-      !userData.email ||
-      !userData.id ||
-      !userData.role ||
-      !userData.updatedAt
-    ) {
+    if (!userData.role || !userData.name || !userData.email) {
       throw Error('Missing or invalid fields in userData object');
     }
 

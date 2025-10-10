@@ -128,11 +128,9 @@ describe('Test Suite for Password Reset | /forgot-password, /reset-password', ()
     expect(testNewAccessToken.body.user).toBeDefined();
 
     if (
-      !userFetchedData.createdAt ||
-      !userFetchedData.email ||
-      !userFetchedData.id ||
       !userFetchedData.role ||
-      !userFetchedData.updatedAt
+      !userFetchedData.name ||
+      !userFetchedData.email
     ) {
       throw Error('Missing or invalid fields in userData object');
     }

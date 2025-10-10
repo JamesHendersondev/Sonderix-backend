@@ -47,7 +47,11 @@ const registerUser = async (data: RegisterUserData): Promise<SanitizedUser> => {
     token: token,
   });
 
-  return user;
+  return {
+    name: user.name,
+    email: user.email,
+    role: user.role,
+  };
 };
 
 const loginUser = async (

@@ -114,7 +114,6 @@ describe('Auth Service', () => {
       expect(generateTokenMock).toHaveBeenCalled();
       expect(hashTokenMock).toHaveBeenCalledWith('verification-token');
       expect(createVerificationTokenMock).toHaveBeenCalledWith({
-        userID: sanitizedUser.id,
         email: registerPayload.email,
         token: 'hashed-token',
         purpose: 'EMAIL_VERIFICATION',
