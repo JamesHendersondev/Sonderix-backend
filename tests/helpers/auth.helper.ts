@@ -25,16 +25,20 @@ const genPassword = (): string => {
 
 const cookieParse = (res: Response, cookieName?: string): string => {
   try {
-    const cookies = res.headers['set-cookie'];
-    if (!cookies || cookies.length === 0) {
+    const headerValue = res.headers['set-cookie'];
+    if (!headerValue || headerValue.length === 0) {
       throw new Error('No cookies found in response headers');
     }
+
+    const cookies = Array.isArray(headerValue) ? headerValue : [headerValue];
 
     if (!cookieName) {
       return cookies[0].split(';')[0];
     }
 
-    const cookie = cookies.find((value) => value.startsWith(`${cookieName}=`));
+    const cookie = cookies.find((value: string) =>
+      value.startsWith(`${cookieName}=`)
+    );
     if (!cookie) {
       throw new Error(`Cookie ${cookieName} not found in response headers`);
     }
