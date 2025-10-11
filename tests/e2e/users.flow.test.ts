@@ -1,5 +1,5 @@
 import request from 'supertest';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import app from '../../src/app';
 import type { SanitizedUser } from '@/modules/auth/auth.types';
 import createTestAccount, { findUserSession } from 'tests/helpers/auth.helper';
@@ -9,6 +9,56 @@ import { env } from '@/config/env';
 import prisma from '@/lib/prisma';
 import { randomUUID } from 'crypto';
 import { subMinutes } from 'date-fns';
+
+const cloudinaryMocks = vi.hoisted(() => {
+  return {
+    mockGenerateSignedUploadParams: vi.fn(),
+    mockVerifyUploadResponse: vi.fn(),
+    mockGetAssetDetails: vi.fn(),
+    mockDeleteAsset: vi.fn(),
+  };
+});
+
+vi.mock('@/shared/utils/storage/providers/cloudinary', () => ({
+  generateSignedUploadParams: cloudinaryMocks.mockGenerateSignedUploadParams,
+  verifyUploadResponse: cloudinaryMocks.mockVerifyUploadResponse,
+  getAssetDetails: cloudinaryMocks.mockGetAssetDetails,
+  deleteAsset: cloudinaryMocks.mockDeleteAsset,
+}));
+
+const {
+  mockGenerateSignedUploadParams,
+  mockVerifyUploadResponse,
+  mockGetAssetDetails,
+  mockDeleteAsset,
+} = cloudinaryMocks;
+
+beforeEach(() => {
+  vi.clearAllMocks();
+
+  mockGenerateSignedUploadParams.mockResolvedValue({
+    signature: 'mock-signature',
+    timestamp: 1_760_000_000,
+    apiKey: 'mock-api-key',
+    publicId: 'user_avatars/mock-public-id',
+    folder: 'user_avatars',
+    allowedFormats: ['png', 'jpg', 'jpeg'],
+  });
+
+  mockVerifyUploadResponse.mockResolvedValue(true);
+
+  mockGetAssetDetails.mockResolvedValue({
+    publicId: 'user_avatars/mock-public-id',
+    assetId: 'mock-asset-id',
+    bytes: 1 * 1024 * 1024,
+    format: 'png',
+    secureUrl:
+      'https://res.cloudinary.com/mock/image/upload/v12345/user_avatars/mock-public-id.png',
+    version: 12345,
+  });
+
+  mockDeleteAsset.mockResolvedValue(undefined);
+});
 
 describe('User Data Retrieval | GET /me', () => {
   it('should successfully fetch the authenticated user profile', async () => {
@@ -158,5 +208,179 @@ describe('User Data Retrieval | GET /me', () => {
       'Validation error: At least one field must be provided for update. Available fields: name'
     );
     expect(res.body.code).toBe('VALIDATION_ERROR');
+  });
+});
+
+describe('Avatar Upload Flow', () => {
+  const fakeCloudinaryResponse = {
+    asset_id: 'mock-asset-id',
+    public_id: 'user_avatars/mock-public-id',
+    version: 12345,
+    signature: 'mock-cloudinary-signature',
+    secure_url:
+      'https://res.cloudinary.com/mock/image/upload/v12345/user_avatars/mock-public-id.png',
+    bytes: 100,
+    format: 'png',
+    resource_type: 'image',
+    created_at: '2025-10-11T13:53:00Z',
+    tags: [],
+    type: 'upload',
+    etag: 'etag',
+    placeholder: false,
+    url: 'http://res.cloudinary.com/mock/image/upload/v12345/user_avatars/mock-public-id.png',
+    folder: 'user_avatars',
+    access_mode: 'public',
+    overwritten: false,
+    original_filename: 'mock-file',
+    api_key: 'mock-api-key',
+  };
+
+  it('should successfully finalize an upload when the file is valid', async () => {
+    const user = await createTestAccount();
+
+    const signedUrlRes = await request(app)
+      .post('/me/avatar-upload-url')
+      .set('Accept', 'application/json')
+      .set('authorization', `Bearer ${user.accessToken}`)
+      .set('X-CSRF-Token', user.csrfToken)
+      .set('Cookie', user.csrfCookie)
+      .send({
+        contentType: 'image/png',
+        fileSize: 1_449_272,
+      });
+
+    expect(signedUrlRes.status).toBe(200);
+    expect(signedUrlRes.body).toMatchObject({
+      signature: 'mock-signature',
+      publicId: 'user_avatars/mock-public-id',
+      folder: 'user_avatars',
+      allowedFormats: ['png', 'jpg', 'jpeg'],
+    });
+
+    const confirmRes = await request(app)
+      .post('/me/avatar')
+      .set('Accept', 'application/json')
+      .set('authorization', `Bearer ${user.accessToken}`)
+      .set('X-CSRF-Token', user.csrfToken)
+      .set('Cookie', user.csrfCookie)
+      .send(fakeCloudinaryResponse);
+
+    expect(confirmRes.status).toBe(200);
+    expect(confirmRes.body.avatarUrl).toBe(
+      'https://res.cloudinary.com/mock/image/upload/v12345/user_avatars/mock-public-id.png'
+    );
+
+    expect(mockVerifyUploadResponse).toHaveBeenCalledTimes(1);
+    expect(mockVerifyUploadResponse).toHaveBeenCalledWith(
+      expect.objectContaining({
+        signature: fakeCloudinaryResponse.signature,
+      })
+    );
+    expect(mockGetAssetDetails).toHaveBeenCalledTimes(1);
+    expect(mockGetAssetDetails).toHaveBeenCalledWith(
+      fakeCloudinaryResponse.public_id
+    );
+    expect(mockDeleteAsset).not.toHaveBeenCalled();
+
+    const meRes = await request(app)
+      .get('/me')
+      .set('Accept', 'application/json')
+      .set('authorization', `Bearer ${user.accessToken}`);
+
+    expect(meRes.status).toBe(200);
+    expect(meRes.body.user.avatarUrl).toBe(
+      'https://res.cloudinary.com/mock/image/upload/v12345/user_avatars/mock-public-id.png'
+    );
+  });
+
+  it('should reject the upload and delete the asset if the file size is too large', async () => {
+    mockGetAssetDetails.mockResolvedValueOnce({
+      publicId: 'user_avatars/mock-public-id',
+      assetId: 'mock-asset-id',
+      bytes: 10 * 1024 * 1024,
+      format: 'png',
+      secureUrl:
+        'https://res.cloudinary.com/mock/image/upload/v12345/user_avatars/mock-public-id.png',
+      version: 12345,
+    });
+
+    const user = await createTestAccount();
+
+    const signedUrlRes = await request(app)
+      .post('/me/avatar-upload-url')
+      .set('Accept', 'application/json')
+      .set('authorization', `Bearer ${user.accessToken}`)
+      .set('X-CSRF-Token', user.csrfToken)
+      .set('Cookie', user.csrfCookie)
+      .send({
+        contentType: 'image/png',
+        fileSize: 1_449_272,
+      });
+
+    expect(signedUrlRes.status).toBe(200);
+
+    const confirmRes = await request(app)
+      .post('/me/avatar')
+      .set('Accept', 'application/json')
+      .set('authorization', `Bearer ${user.accessToken}`)
+      .set('X-CSRF-Token', user.csrfToken)
+      .set('Cookie', user.csrfCookie)
+      .send(fakeCloudinaryResponse);
+
+    expect(confirmRes.status).toBe(413);
+    expect(confirmRes.body.message).toBe('File exceeds the 5MB size limit.');
+    expect(confirmRes.body.code).toBe(
+      ErrorCodes.VALIDATION.FILE_TOO_LARGE.code
+    );
+
+    expect(mockVerifyUploadResponse).toHaveBeenCalledTimes(1);
+    expect(mockGetAssetDetails).toHaveBeenCalledTimes(1);
+    expect(mockDeleteAsset).toHaveBeenCalledTimes(1);
+    expect(mockDeleteAsset).toHaveBeenCalledWith(
+      fakeCloudinaryResponse.public_id
+    );
+
+    const meRes = await request(app)
+      .get('/me')
+      .set('Accept', 'application/json')
+      .set('authorization', `Bearer ${user.accessToken}`);
+
+    expect(meRes.status).toBe(200);
+    expect(meRes.body.user.avatarUrl).toBeNull();
+  });
+
+  it('should reject the upload if the Cloudinary signature is invalid', async () => {
+    mockVerifyUploadResponse.mockResolvedValueOnce(false);
+
+    const user = await createTestAccount();
+
+    const signedUrlRes = await request(app)
+      .post('/me/avatar-upload-url')
+      .set('Accept', 'application/json')
+      .set('authorization', `Bearer ${user.accessToken}`)
+      .set('X-CSRF-Token', user.csrfToken)
+      .set('Cookie', user.csrfCookie)
+      .send({
+        contentType: 'image/png',
+        fileSize: 1_449_272,
+      });
+
+    expect(signedUrlRes.status).toBe(200);
+
+    const confirmRes = await request(app)
+      .post('/me/avatar')
+      .set('Accept', 'application/json')
+      .set('authorization', `Bearer ${user.accessToken}`)
+      .set('X-CSRF-Token', user.csrfToken)
+      .set('Cookie', user.csrfCookie)
+      .send(fakeCloudinaryResponse);
+
+    expect(confirmRes.status).toBe(400);
+    expect(confirmRes.body.message).toBe('Invalid upload signature.');
+    expect(confirmRes.body.code).toBe(ErrorCodes.GENERAL.BAD_REQUEST.code);
+
+    expect(mockVerifyUploadResponse).toHaveBeenCalledTimes(1);
+    expect(mockGetAssetDetails).not.toHaveBeenCalled();
+    expect(mockDeleteAsset).not.toHaveBeenCalled();
   });
 });

@@ -36,6 +36,7 @@ const getUserProfile = async (userID: string): Promise<SanitizedUser> => {
       name: user.name,
       role: user.role,
       emailVerified: user.emailVerified,
+      avatarUrl: user.avatarUrl,
     };
   } catch (err: unknown) {
     if (err instanceof AppError) {
