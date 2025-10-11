@@ -67,11 +67,11 @@ const confirmAvatarUpload: TypedRequestHandler<
 > = async (req, res, next) => {
   try {
     const userId = req.user.userId;
-    const { fileUrl } = req.body;
+    const uploadResult = req.body;
 
     const updatedUserProfile = await usersService.confirmAvatarUpload(
       userId,
-      fileUrl
+      uploadResult
     );
 
     res.status(200).json(updatedUserProfile);

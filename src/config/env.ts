@@ -53,7 +53,7 @@ const envSchema = z.object({
   COOKIE_DOMAIN: z.string().min(1, { message: 'COOKIE_DOMAIN is required' }),
   COOKIE_SECURE: z.coerce.boolean().default(true),
   COOKIE_SAMESITE: z.enum(['strict', 'lax', 'none']).default('lax'),
-  COOKIE_REFRESH_PATH: z.string().default('/auth/refresh'),
+  COOKIE_REFRESH_PATH: z.string(),
 
   ADMIN_EMAIL: z
     .string()

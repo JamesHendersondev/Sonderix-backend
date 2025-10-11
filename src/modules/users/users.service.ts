@@ -2,8 +2,18 @@ import ErrorCodes from '@/shared/constants/error-codes';
 import AppError from '@/shared/utils/api-error';
 import * as usersRepository from '@/modules/users/users.repository';
 import { SanitizedUser } from '../auth/auth.types';
-import { generateAvatarUploadUrl } from '@/shared/utils/storage';
-import { GenerateSignedUploadType } from '@/shared/utils/storage/providers/cloudinary';
+import {
+  generateAvatarUploadUrl,
+  MAX_AVATAR_SIZE_BYTES,
+} from '@/shared/utils/storage';
+import {
+  deleteAsset,
+  GenerateSignedUploadType,
+  verifyUploadResponse,
+} from '@/shared/utils/storage/providers/cloudinary';
+import type { ConfirmAvatarUploadSchemaType } from './users.dto';
+
+type ConfirmAvatarUploadPayload = ConfirmAvatarUploadSchemaType['body'];
 
 const getUserProfile = async (userID: string): Promise<SanitizedUser> => {
   try {
@@ -68,13 +78,36 @@ const generateAvatarUploadUrlService = async (
 
 const confirmAvatarUpload = async (
   userId: string,
-  fileUrl: string
+  uploadResult: ConfirmAvatarUploadPayload
 ): Promise<SanitizedUser> => {
-  const updateUser = usersRepository.updateUser(userId, {
-    avatarUrl: fileUrl,
+  const isVerified = await verifyUploadResponse(uploadResult);
+
+  if (!isVerified) {
+    throw new AppError({
+      message: 'Invalid upload signature.',
+      statusCode: 400,
+      isOperational: true,
+      code: ErrorCodes.GENERAL.BAD_REQUEST.code,
+      operation: 'Confirm Avatar Upload',
+    });
+  }
+
+  if (uploadResult.bytes > MAX_AVATAR_SIZE_BYTES) {
+    await deleteAsset(uploadResult.public_id);
+    throw new AppError({
+      message: 'File exceeds the 5MB size limit.',
+      statusCode: 413,
+      isOperational: true,
+      code: ErrorCodes.VALIDATION.FILE_TOO_LARGE.code,
+      operation: 'Confirm Avatar Upload',
+    });
+  }
+
+  const updatedUser = await usersRepository.updateUser(userId, {
+    avatarUrl: uploadResult.secure_url,
   });
 
-  return updateUser;
+  return updatedUser;
 };
 
 export {

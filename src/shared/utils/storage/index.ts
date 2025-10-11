@@ -5,15 +5,17 @@ import {
   GenerateSignedUploadType,
 } from './providers/cloudinary';
 
+const MAX_AVATAR_SIZE_BYTES = 5 * 1024 * 1024;
+const ALLOWED_CLOUDINARY_FORMATS = ['png', 'jpg', 'jpeg'] as const;
+
 const generateAvatarUploadUrl = async (
   userId: string,
   contentType: string,
-  fileSizeInMb: number
+  fileSizeInBytes: number
 ): Promise<GenerateSignedUploadType> => {
-  const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png'];
-  const sizeLimit = 5 * 1024 * 1024;
+  const allowedMimeTypes = ['image/jpeg', 'image/jpg', 'image/png'];
 
-  if (!allowedTypes.includes(contentType.toLowerCase())) {
+  if (!allowedMimeTypes.includes(contentType.toLowerCase())) {
     throw new AppError({
       message: ErrorCodes.VALIDATION.INVALID_IMAGE_FORMAT.message,
       statusCode: ErrorCodes.VALIDATION.INVALID_IMAGE_FORMAT.statusCode,
@@ -21,7 +23,8 @@ const generateAvatarUploadUrl = async (
       code: ErrorCodes.VALIDATION.INVALID_IMAGE_FORMAT.code,
     });
   }
-  if (fileSizeInMb > sizeLimit) {
+
+  if (fileSizeInBytes > MAX_AVATAR_SIZE_BYTES) {
     throw new AppError({
       message: ErrorCodes.VALIDATION.FILE_TOO_LARGE.message,
       statusCode: ErrorCodes.VALIDATION.FILE_TOO_LARGE.statusCode,
@@ -30,9 +33,11 @@ const generateAvatarUploadUrl = async (
     });
   }
 
-  const path = await generateSignedUploadParams(userId);
-
-  return path;
+  return generateSignedUploadParams(userId, [...ALLOWED_CLOUDINARY_FORMATS]);
 };
 
-export { generateAvatarUploadUrl };
+export {
+  generateAvatarUploadUrl,
+  MAX_AVATAR_SIZE_BYTES,
+  ALLOWED_CLOUDINARY_FORMATS,
+};

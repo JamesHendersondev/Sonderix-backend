@@ -29,6 +29,20 @@ const updateUserSchema = z.object({
 
 const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png'];
 
+const preprocessString = (val: unknown) => {
+  if (Array.isArray(val)) return val[0];
+  if (val == null) return undefined;
+  return String(val);
+};
+
+const preprocessNumber = (val: unknown) => {
+  if (Array.isArray(val)) val = val[0];
+  if (val == null || val === '') return undefined;
+  const parsed = Number(val);
+  if (Number.isNaN(parsed)) return undefined;
+  return parsed;
+};
+
 const generateAvatarUploadUrlSchema = z.object({
   body: z.object({
     contentType: z.preprocess((val) => {
@@ -48,13 +62,37 @@ const generateAvatarUploadUrlSchema = z.object({
 });
 
 const confirmAvatarUploadSchema = z.object({
-  body: z.object({
-    fileUrl: z.preprocess((val) => {
-      if (Array.isArray(val)) return val[0];
-      if (val == null) return undefined;
-      return String(val);
-    }, z.string().url()),
-  }),
+  body: z
+    .object({
+      public_id: z.preprocess(
+        preprocessString,
+        z.string().min(1, { message: 'public_id is required' })
+      ),
+      version: z.preprocess(
+        preprocessNumber,
+        z
+          .number()
+          .int()
+          .positive({ message: 'version must be a positive integer' })
+      ),
+      signature: z.preprocess(
+        preprocessString,
+        z.string().min(1, { message: 'signature is required' })
+      ),
+      bytes: z.preprocess(
+        preprocessNumber,
+        z.number().positive({ message: 'bytes must be a positive number' })
+      ),
+      secure_url: z.preprocess(preprocessString, z.string().url()),
+      asset_id: z.preprocess(preprocessString, z.string().optional()),
+      resource_type: z.preprocess(preprocessString, z.string().optional()),
+      format: z.preprocess(preprocessString, z.string().optional()),
+      etag: z.preprocess(preprocessString, z.string().optional()),
+      folder: z.preprocess(preprocessString, z.string().optional()),
+      path: z.preprocess(preprocessString, z.string().optional()),
+      original_filename: z.preprocess(preprocessString, z.string().optional()),
+    })
+    .passthrough(),
 });
 
 type BaseUpdateUserType = z.infer<typeof updateUserSchema>;
