@@ -98,12 +98,12 @@ describe('User Data Retrieval | GET /me', () => {
       .patch('/me')
       .set('Accept', 'application/json')
       .set('authorization', `Bearer ${user.accessToken}`)
-      .set('Cookie', [user.refreshTokenCookie, user.csrfCookie])
+      .set('X-CSRF-Token', user.csrfToken)
+      .set('Cookie', user.csrfCookie)
       .send({
         name: 'john',
       });
 
-    console.log(res.body);
     expect(res.status).toBe(200);
     expect(res.body.message).toBe('User name Updated successfully');
     expect(res.body.user.name).toBe('john');

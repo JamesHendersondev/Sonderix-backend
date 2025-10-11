@@ -27,7 +27,7 @@ const updateMe: TypedRequestHandler<updateUserSchemaType> = async (
     const userid = req.user.userId;
     const { name } = req.body;
 
-    const updatedUser = usersService.updateUserProfile(userid, name);
+    const updatedUser = await usersService.updateUserProfile(userid, name);
 
     res.status(200).json({
       message: 'User name Updated successfully',
