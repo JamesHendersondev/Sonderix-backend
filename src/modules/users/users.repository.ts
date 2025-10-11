@@ -366,15 +366,21 @@ const isUserVerified = async (id: string): Promise<Date | null> => {
   }
 };
 
-const updateUser = async (id: string, name: string): Promise<SanitizedUser> => {
+type UpdateUserData = {
+  name?: string;
+  avatarUrl?: string;
+};
+
+const updateUser = async (
+  id: string,
+  data: UpdateUserData
+): Promise<SanitizedUser> => {
   try {
     const updatedUser = await prisma.user.update({
       where: {
         id,
       },
-      data: {
-        name,
-      },
+      data,
       select: {
         id: true,
         name: true,

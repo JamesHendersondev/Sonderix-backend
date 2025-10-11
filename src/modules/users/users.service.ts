@@ -2,6 +2,8 @@ import ErrorCodes from '@/shared/constants/error-codes';
 import AppError from '@/shared/utils/api-error';
 import * as usersRepository from '@/modules/users/users.repository';
 import { SanitizedUser } from '../auth/auth.types';
+import { generateAvatarUploadUrl } from '@/shared/utils/storage';
+import { GenerateSignedUploadType } from '@/shared/utils/storage/providers/cloudinary';
 
 const getUserProfile = async (userID: string): Promise<SanitizedUser> => {
   try {
@@ -44,8 +46,40 @@ const updateUserProfile = async (
   userID: string,
   name: string
 ): Promise<SanitizedUser> => {
-  const updatedUser = await usersRepository.updateUser(userID, name);
+  const updatedUser = await usersRepository.updateUser(userID, {
+    name,
+  });
   return updatedUser;
 };
 
-export { getUserProfile, updateUserProfile };
+const generateAvatarUploadUrlService = async (
+  userId: string,
+  contentType: string,
+  fileSize: number
+): Promise<GenerateSignedUploadType> => {
+  const createUrl = await generateAvatarUploadUrl(
+    userId,
+    contentType,
+    fileSize
+  );
+
+  return createUrl;
+};
+
+const confirmAvatarUpload = async (
+  userId: string,
+  fileUrl: string
+): Promise<SanitizedUser> => {
+  const updateUser = usersRepository.updateUser(userId, {
+    avatarUrl: fileUrl,
+  });
+
+  return updateUser;
+};
+
+export {
+  getUserProfile,
+  updateUserProfile,
+  confirmAvatarUpload,
+  generateAvatarUploadUrlService,
+};

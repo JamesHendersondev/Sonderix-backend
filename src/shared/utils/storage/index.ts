@@ -11,6 +11,7 @@ const generateAvatarUploadUrl = async (
   fileSizeInMb: number
 ): Promise<GenerateSignedUploadType> => {
   const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png'];
+  const sizeLimit = 5 * 1024 * 1024;
 
   if (!allowedTypes.includes(contentType.toLowerCase())) {
     throw new AppError({
@@ -20,7 +21,7 @@ const generateAvatarUploadUrl = async (
       code: ErrorCodes.VALIDATION.INVALID_IMAGE_FORMAT.code,
     });
   }
-  if (fileSizeInMb > 5) {
+  if (fileSizeInMb > sizeLimit) {
     throw new AppError({
       message: ErrorCodes.VALIDATION.FILE_TOO_LARGE.message,
       statusCode: ErrorCodes.VALIDATION.FILE_TOO_LARGE.statusCode,
