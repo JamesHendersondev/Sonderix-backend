@@ -22,5 +22,5 @@ export type VerificationEmailInput =
 
 export type SanitizedUser = Pick<
   User,
-  'id' | 'email' | 'name' | 'role' | 'emailVerified'
+  'id' | 'email' | 'name' | 'role' | 'emailVerified' | 'avatarUrl'
 >;

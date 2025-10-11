@@ -55,6 +55,7 @@ const createUser = async (userData: CreateUser): Promise<SanitizedUser> => {
       name: user.name,
       role: user.role,
       emailVerified: user.emailVerified,
+      avatarUrl: user.avatarUrl,
     };
   } catch (err: unknown) {
     if (err instanceof AppError) {
