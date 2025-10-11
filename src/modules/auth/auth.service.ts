@@ -317,7 +317,7 @@ const sessionRefresh = async (
   }
 
   const newRefreshToken = cryptoModel.generateRefreshToken();
-  const hashedRefreshToken = cryptoModel.hmacHash(refreshToken);
+  const hashedRefreshToken = cryptoModel.hmacHash(newRefreshToken);
 
   const session = await authRepository.createSession(
     oldSession.userId,
@@ -333,10 +333,10 @@ const sessionRefresh = async (
     const newSessionData = {
       sessionId: session.id,
       token_hash: hashedRefreshToken,
-      prev_token_hash: session.token_hash,
+      prev_token_hash: oldHashedRefreshToken,
       prev_token_consumed: false,
       prev_token_grace_until: addSeconds(new Date(), 10),
-      rotation_counter: session.rotation_counter + 1,
+      rotation_counter: oldSession.rotation_counter + 1,
     };
 
     const newSession = await authRepository.updateSession(newSessionData);
@@ -363,10 +363,10 @@ const sessionRefresh = async (
       const newSessionData = {
         sessionId: session.id,
         token_hash: hashedRefreshToken,
-        prev_token_hash: session.token_hash,
+        prev_token_hash: oldHashedRefreshToken,
         prev_token_consumed: true,
         prev_token_grace_until: addSeconds(new Date(), 10),
-        rotation_counter: session.rotation_counter + 1,
+        rotation_counter: oldSession.rotation_counter + 1,
       };
 
       const newSession = await authRepository.updateSession(newSessionData);
