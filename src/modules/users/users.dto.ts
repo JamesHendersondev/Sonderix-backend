@@ -27,6 +27,36 @@ const updateUserSchema = z.object({
     ),
 });
 
+const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png'];
+
+const generateAvatarUploadUrlSchema = z.object({
+  body: z.object({
+    contentType: z.preprocess((val) => {
+      if (Array.isArray(val)) return val[0];
+      if (val == null) return undefined;
+      return String(val);
+    }, z.enum(allowedTypes)),
+    fileSize: z.preprocess(
+      (val) => {
+        if (Array.isArray(val)) return Number(val[0]);
+        if (val == null) return undefined;
+        return Number(val);
+      },
+      z.number().max(5 * 1024 * 1024)
+    ),
+  }),
+});
+
+const confirmAvatarUploadSchema = z.object({
+  body: z.object({
+    fileUrl: z.preprocess((val) => {
+      if (Array.isArray(val)) return val[0];
+      if (val == null) return undefined;
+      return String(val);
+    }, z.string().url()),
+  }),
+});
+
 type BaseUpdateUserType = z.infer<typeof updateUserSchema>;
 
 export type updateUserSchemaType = {
@@ -38,4 +68,15 @@ type RequireAtLeastOne<T> = {
     Partial<Pick<T, Exclude<keyof T, K>>>;
 }[keyof T];
 
-export { updateUserSchema };
+export type GenerateAvatarUploadUrlSchemaType = z.infer<
+  typeof generateAvatarUploadUrlSchema
+>;
+export type ConfirmAvatarUploadSchemaType = z.infer<
+  typeof confirmAvatarUploadSchema
+>;
+
+export {
+  updateUserSchema,
+  generateAvatarUploadUrlSchema,
+  confirmAvatarUploadSchema,
+};

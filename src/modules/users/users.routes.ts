@@ -1,7 +1,11 @@
 import express from 'express';
 import authMiddleware from '@/shared/middleware/auth.middleware';
 import * as usersController from '@/modules/users/users.controller';
-import { updateUserSchema } from './users.dto';
+import {
+  confirmAvatarUploadSchema,
+  generateAvatarUploadUrlSchema,
+  updateUserSchema,
+} from './users.dto';
 import validate from '@/shared/middleware/validate.middleware';
 
 const router = express.Router();
@@ -14,5 +18,13 @@ router.patch(
   validate(updateUserSchema),
   usersController.updateMe
 );
+
+router.post(
+  '/me/avatar-upload-url',
+  authMiddleware,
+  validate(generateAvatarUploadUrlSchema)
+);
+
+router.post('/me/avatar', authMiddleware, validate(confirmAvatarUploadSchema));
 
 export default router;
