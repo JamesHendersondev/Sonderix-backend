@@ -24,13 +24,14 @@ const generateSignedUploadParams = async (
   const timestamp = Math.floor(Date.now() / 1000);
   const folder = 'user_avatars';
 
+  const paramsToSign = {
+    public_id: publicId,
+    timestamp,
+    folder,
+  };
+
   const signature = await cloudinary.utils.api_sign_request(
-    {
-      public_id: publicId,
-      timestamp,
-      folder,
-      allowed_formats: allowedFormats,
-    },
+    paramsToSign,
     env.CLOUDINARY_API_SECRET
   );
 

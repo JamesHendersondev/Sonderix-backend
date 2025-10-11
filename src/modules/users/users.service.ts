@@ -5,6 +5,7 @@ import { SanitizedUser } from '../auth/auth.types';
 import {
   generateAvatarUploadUrl,
   MAX_AVATAR_SIZE_BYTES,
+  ALLOWED_CLOUDINARY_FORMATS,
 } from '@/shared/utils/storage';
 import {
   deleteAsset,
@@ -99,6 +100,24 @@ const confirmAvatarUpload = async (
       statusCode: 413,
       isOperational: true,
       code: ErrorCodes.VALIDATION.FILE_TOO_LARGE.code,
+      operation: 'Confirm Avatar Upload',
+    });
+  }
+
+  const uploadedFormat = uploadResult.format?.toLowerCase();
+  const isFormatAllowed = uploadedFormat
+    ? ALLOWED_CLOUDINARY_FORMATS.includes(
+        uploadedFormat as (typeof ALLOWED_CLOUDINARY_FORMATS)[number]
+      )
+    : false;
+
+  if (!isFormatAllowed) {
+    await deleteAsset(uploadResult.public_id);
+    throw new AppError({
+      message: ErrorCodes.VALIDATION.INVALID_IMAGE_FORMAT.message,
+      statusCode: ErrorCodes.VALIDATION.INVALID_IMAGE_FORMAT.statusCode,
+      isOperational: true,
+      code: ErrorCodes.VALIDATION.INVALID_IMAGE_FORMAT.code,
       operation: 'Confirm Avatar Upload',
     });
   }
