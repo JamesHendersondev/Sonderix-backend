@@ -40,4 +40,12 @@ const getUserProfile = async (userID: string): Promise<SanitizedUser> => {
   }
 };
 
-export { getUserProfile };
+const updateUserProfile = async (
+  userID: string,
+  name: string
+): Promise<SanitizedUser> => {
+  const updatedUser = await usersRepository.updateUser(userID, name);
+  return updatedUser;
+};
+
+export { getUserProfile, updateUserProfile };
