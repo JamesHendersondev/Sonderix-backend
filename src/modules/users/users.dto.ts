@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+const AVAILABLE_FIELDS = ['name'];
+
 const updateUserSchema = z.object({
   body: z
     .object({
@@ -20,11 +22,20 @@ const updateUserSchema = z.object({
         return Object.values(data).some((value) => value !== undefined);
       },
       {
-        message: 'At least one field must be provided for update',
-        params: { availableFields: ['name'] },
+        message: `At least one field must be provided for update. Available fields: ${AVAILABLE_FIELDS.join(', ')}`,
       }
     ),
 });
 
-export type updateUserSchemaType = z.infer<typeof updateUserSchema>;
+type BaseUpdateUserType = z.infer<typeof updateUserSchema>;
+
+export type updateUserSchemaType = {
+  body: RequireAtLeastOne<BaseUpdateUserType['body']>;
+};
+
+type RequireAtLeastOne<T> = {
+  [K in keyof T]-?: Required<Pick<T, K>> &
+    Partial<Pick<T, Exclude<keyof T, K>>>;
+}[keyof T];
+
 export { updateUserSchema };

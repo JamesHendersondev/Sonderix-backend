@@ -28,6 +28,11 @@ const updateMe: TypedRequestHandler<updateUserSchemaType> = async (
     const { name } = req.body;
 
     const updatedUser = usersService.updateUserProfile(userid, name);
+
+    res.status(200).json({
+      message: 'User name Updated successfully',
+      user: updatedUser,
+    });
   } catch (err: unknown) {
     next(err);
   }

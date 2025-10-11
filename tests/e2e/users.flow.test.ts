@@ -90,4 +90,22 @@ describe('User Data Retrieval | GET /me', () => {
     expect(res.body.message).toBe(ErrorCodes.AUTH.TOKEN_EXPIRED.message);
     expect(res.body.code).toBe(ErrorCodes.AUTH.TOKEN_EXPIRED.code);
   });
+
+  it("should successfully update the user's name when authenticated", async () => {
+    const user = await createTestAccount();
+
+    const res = await request(app)
+      .patch('/me')
+      .set('Accept', 'application/json')
+      .set('authorization', `Bearer ${user.accessToken}`)
+      .set('Cookie', [user.refreshTokenCookie, user.csrfCookie])
+      .send({
+        name: 'john',
+      });
+
+    console.log(res.body);
+    expect(res.status).toBe(200);
+    expect(res.body.message).toBe('User name Updated successfully');
+    expect(res.body.user.name).toBe('john');
+  });
 });
