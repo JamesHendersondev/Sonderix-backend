@@ -89,6 +89,17 @@ const envSchema = z.object({
     message: 'STRIPE_ENTERPRISE_PLAN_PRICE_ID must be provided',
   }),
 
+  // storage
+  CLOUDINARY_CLOUD_NAME: z.string().min(1, {
+    message: 'CLOUDINARY_CLOUD_NAME must be provided',
+  }),
+  CLOUDINARY_API_KEY: z.string().min(1, {
+    message: 'CLOUDINARY_API_KEY must be provided',
+  }),
+  CLOUDINARY_API_SECRET: z.string().min(1, {
+    message: 'CLOUDINARY_API_SECRET must be provided',
+  }),
+
   // CORS
   CORS_ORIGIN: z.string().url({ message: 'CORS_ORIGIN must be a valid URL' }),
 
