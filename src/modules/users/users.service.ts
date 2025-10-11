@@ -11,6 +11,7 @@ import {
   deleteAsset,
   GenerateSignedUploadType,
   verifyUploadResponse,
+  getAssetDetails,
 } from '@/shared/utils/storage/providers/cloudinary';
 import type { ConfirmAvatarUploadSchemaType } from './users.dto';
 
@@ -93,8 +94,30 @@ const confirmAvatarUpload = async (
     });
   }
 
-  if (uploadResult.bytes > MAX_AVATAR_SIZE_BYTES) {
-    await deleteAsset(uploadResult.public_id);
+  const assetDetails = await getAssetDetails(uploadResult.public_id);
+
+  if (assetDetails.version !== Number(uploadResult.version)) {
+    throw new AppError({
+      message: 'Upload verification failed.',
+      statusCode: 400,
+      isOperational: true,
+      code: ErrorCodes.GENERAL.BAD_REQUEST.code,
+      operation: 'Confirm Avatar Upload',
+    });
+  }
+
+  if (uploadResult.asset_id && assetDetails.assetId !== uploadResult.asset_id) {
+    throw new AppError({
+      message: 'Upload verification failed.',
+      statusCode: 400,
+      isOperational: true,
+      code: ErrorCodes.GENERAL.BAD_REQUEST.code,
+      operation: 'Confirm Avatar Upload',
+    });
+  }
+
+  if (assetDetails.bytes > MAX_AVATAR_SIZE_BYTES) {
+    await deleteAsset(assetDetails.publicId);
     throw new AppError({
       message: 'File exceeds the 5MB size limit.',
       statusCode: 413,
@@ -104,15 +127,13 @@ const confirmAvatarUpload = async (
     });
   }
 
-  const uploadedFormat = uploadResult.format?.toLowerCase();
-  const isFormatAllowed = uploadedFormat
-    ? ALLOWED_CLOUDINARY_FORMATS.includes(
-        uploadedFormat as (typeof ALLOWED_CLOUDINARY_FORMATS)[number]
-      )
-    : false;
+  const uploadedFormat = assetDetails.format?.toLowerCase();
+  const isFormatAllowed =
+    typeof uploadedFormat === 'string' &&
+    ALLOWED_CLOUDINARY_FORMATS.some((format) => format === uploadedFormat);
 
   if (!isFormatAllowed) {
-    await deleteAsset(uploadResult.public_id);
+    await deleteAsset(assetDetails.publicId);
     throw new AppError({
       message: ErrorCodes.VALIDATION.INVALID_IMAGE_FORMAT.message,
       statusCode: ErrorCodes.VALIDATION.INVALID_IMAGE_FORMAT.statusCode,
@@ -123,7 +144,7 @@ const confirmAvatarUpload = async (
   }
 
   const updatedUser = await usersRepository.updateUser(userId, {
-    avatarUrl: uploadResult.secure_url,
+    avatarUrl: assetDetails.secureUrl,
   });
 
   return updatedUser;

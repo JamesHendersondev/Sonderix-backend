@@ -17,6 +17,15 @@ type UploadVerificationPayload = {
   signature: string;
 };
 
+export type CloudinaryResourceDetails = {
+  publicId: string;
+  assetId: string;
+  bytes: number;
+  format?: string;
+  secureUrl: string;
+  version: number;
+};
+
 const generateSignedUploadParams = async (
   publicId: string,
   allowedFormats: string[]
@@ -70,4 +79,34 @@ const deleteAsset = async (publicId: string): Promise<void> => {
   await cloudinary.uploader.destroy(publicId);
 };
 
-export { generateSignedUploadParams, verifyUploadResponse, deleteAsset };
+const getAssetDetails = async (
+  publicId: string
+): Promise<CloudinaryResourceDetails> => {
+  const resource = (await cloudinary.api.resource(publicId, {
+    resource_type: 'image',
+    type: 'upload',
+  })) as {
+    public_id: string;
+    asset_id: string;
+    bytes: number;
+    format?: string;
+    secure_url: string;
+    version: number;
+  };
+
+  return {
+    publicId: resource.public_id,
+    assetId: resource.asset_id,
+    bytes: resource.bytes,
+    format: resource.format,
+    secureUrl: resource.secure_url,
+    version: resource.version,
+  };
+};
+
+export {
+  generateSignedUploadParams,
+  verifyUploadResponse,
+  deleteAsset,
+  getAssetDetails,
+};
