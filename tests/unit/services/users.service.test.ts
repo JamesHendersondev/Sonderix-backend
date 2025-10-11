@@ -25,10 +25,9 @@ describe('User Repository Tests', () => {
     );
 
     expect(updateUserMock).toHaveBeenCalledTimes(1);
-    expect(updateUserMock).toHaveBeenCalledWith(
-      updatedUserData.id,
-      updatedUserData.name
-    );
+    expect(updateUserMock).toHaveBeenCalledWith(updatedUserData.id, {
+      name: updatedUserData.name,
+    });
     expect(result).toEqual(updatedUserData);
   });
 
@@ -41,6 +40,6 @@ describe('User Repository Tests', () => {
     await expect(updateUserProfile(userId, name)).rejects.toThrow('db down');
 
     expect(updateUserMock).toHaveBeenCalledTimes(1);
-    expect(updateUserMock).toHaveBeenCalledWith(userId, name);
+    expect(updateUserMock).toHaveBeenCalledWith(userId, { name });
   });
 });
