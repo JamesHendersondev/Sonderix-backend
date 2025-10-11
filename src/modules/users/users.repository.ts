@@ -366,6 +366,42 @@ const isUserVerified = async (id: string): Promise<Date | null> => {
   }
 };
 
+const updateUser = async (id: string, name: string): Promise<SanitizedUser> => {
+  try {
+    const updatedUser = await prisma.user.update({
+      where: {
+        id,
+      },
+      data: {
+        name,
+      },
+      select: {
+        id: true,
+        name: true,
+        emailVerified: true,
+        role: true,
+        email: true,
+      },
+    });
+
+    return updatedUser;
+  } catch (err: unknown) {
+    if (err instanceof AppError) {
+      throw err;
+    }
+    const original = err instanceof Error ? err : new Error(String(err));
+    throw new AppError({
+      message: ErrorCodes.GENERAL.UNEXPECTED_ERROR.message,
+      statusCode: ErrorCodes.GENERAL.UNEXPECTED_ERROR.statusCode,
+      isOperational: false,
+      originalError: original,
+      isUnExpectedError: true,
+      operation: 'Checking User Is Verified',
+      code: ErrorCodes.GENERAL.UNEXPECTED_ERROR.code,
+    });
+  }
+};
+
 export {
   findByEmail,
   findByStripeCustomerId,
@@ -376,4 +412,5 @@ export {
   createVerificationToken,
   findAndDeleteToken,
   isUserVerified,
+  updateUser,
 };

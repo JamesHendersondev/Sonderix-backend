@@ -90,4 +90,73 @@ describe('User Data Retrieval | GET /me', () => {
     expect(res.body.message).toBe(ErrorCodes.AUTH.TOKEN_EXPIRED.message);
     expect(res.body.code).toBe(ErrorCodes.AUTH.TOKEN_EXPIRED.code);
   });
+
+  it("should successfully update the user's name when authenticated", async () => {
+    const user = await createTestAccount();
+
+    const res = await request(app)
+      .patch('/me')
+      .set('Accept', 'application/json')
+      .set('authorization', `Bearer ${user.accessToken}`)
+      .set('X-CSRF-Token', user.csrfToken)
+      .set('Cookie', user.csrfCookie)
+      .send({
+        name: 'john',
+      });
+
+    expect(res.status).toBe(200);
+    expect(res.body.message).toBe('User name Updated successfully');
+    expect(res.body.user.name).toBe('john');
+  });
+
+  it('should return 401 Unauthorized if no token is provided', async () => {
+    const user = await createTestAccount();
+
+    const res = await request(app)
+      .patch('/me')
+      .set('Accept', 'application/json')
+      .set('X-CSRF-Token', user.csrfToken)
+      .set('Cookie', user.csrfCookie)
+      .send({
+        name: 'john',
+      });
+    expect(res.status).toBe(ErrorCodes.GENERAL.UNAUTHORIZED.statusCode);
+    expect(res.body.message).toBe(ErrorCodes.GENERAL.UNAUTHORIZED.message);
+    expect(res.body.code).toBe(ErrorCodes.GENERAL.UNAUTHORIZED.code);
+  });
+  it('should return 400 Bad Request for invalid data', async () => {
+    const user = await createTestAccount();
+
+    const res = await request(app)
+      .patch('/me')
+      .set('Accept', 'application/json')
+      .set('authorization', `Bearer ${user.accessToken}`)
+      .set('X-CSRF-Token', user.csrfToken)
+      .set('Cookie', user.csrfCookie)
+      .send({
+        name: 'A',
+      });
+    expect(res.status).toBe(400);
+    expect(res.body.message).toBe(
+      'Validation error: Name must be at least 2 characters'
+    );
+    expect(res.body.code).toBe('VALIDATION_ERROR');
+  });
+  it('should handle an empty request body gracefully', async () => {
+    const user = await createTestAccount();
+
+    const res = await request(app)
+      .patch('/me')
+      .set('Accept', 'application/json')
+      .set('authorization', `Bearer ${user.accessToken}`)
+      .set('X-CSRF-Token', user.csrfToken)
+      .set('Cookie', user.csrfCookie)
+      .send({});
+
+    expect(res.status).toBe(400);
+    expect(res.body.message).toBe(
+      'Validation error: At least one field must be provided for update. Available fields: name'
+    );
+    expect(res.body.code).toBe('VALIDATION_ERROR');
+  });
 });
