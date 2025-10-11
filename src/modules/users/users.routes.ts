@@ -22,9 +22,15 @@ router.patch(
 router.post(
   '/me/avatar-upload-url',
   authMiddleware,
-  validate(generateAvatarUploadUrlSchema)
+  validate(generateAvatarUploadUrlSchema),
+  usersController.getAvatarUploadUrl
 );
 
-router.post('/me/avatar', authMiddleware, validate(confirmAvatarUploadSchema));
+router.post(
+  '/me/avatar',
+  authMiddleware,
+  validate(confirmAvatarUploadSchema),
+  usersController.confirmAvatarUpload
+);
 
 export default router;
