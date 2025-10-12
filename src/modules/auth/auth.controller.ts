@@ -66,8 +66,23 @@ const verifyEmail: TypedRequestHandler<VerifyEmailInputType> = async (
 const login: TypedRequestHandler<LoginInputType> = async (req, res, next) => {
   try {
     const { email, password } = req.body;
-    const { accessToken, refreshToken, refreshExpires, tfaRequired } =
-      await authService.loginUser(email, password);
+    const loginResult = await authService.loginUser(email, password);
+
+    if (loginResult.tfaRequired) {
+      const responseData = {
+        tfaRequired: true,
+        accessToken: loginResult.challengeToken,
+        challengeToken: loginResult.challengeToken,
+      };
+
+      res.status(200).json({
+        message: 'Password verified. Please complete the second factor',
+        data: responseData,
+      });
+      return;
+    }
+
+    const { accessToken, refreshToken, refreshExpires } = loginResult;
 
     res.cookie(env.COOKIE_REFRESH_NAME, refreshToken, {
       httpOnly: true,
@@ -78,21 +93,14 @@ const login: TypedRequestHandler<LoginInputType> = async (req, res, next) => {
     });
 
     const responseData = {
-      tfaRequired,
+      tfaRequired: false,
       accessToken,
     };
 
-    if (tfaRequired) {
-      res.status(200).json({
-        message: 'Password verified. Please complete the second factor',
-        data: responseData,
-      });
-    } else {
-      res.status(200).json({
-        message: 'User Login Successfully',
-        data: responseData,
-      });
-    }
+    res.status(200).json({
+      message: 'User Login Successfully',
+      data: responseData,
+    });
   } catch (error) {
     next(error);
   }

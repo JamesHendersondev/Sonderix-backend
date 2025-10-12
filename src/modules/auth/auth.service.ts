@@ -50,15 +50,22 @@ const registerUser = async (data: RegisterUserData): Promise<SanitizedUser> => {
   return user;
 };
 
+type LoginSuccessResult =
+  | {
+      tfaRequired: false;
+      accessToken: string;
+      refreshToken: string;
+      refreshExpires: Date;
+    }
+  | {
+      tfaRequired: true;
+      challengeToken: string;
+    };
+
 const loginUser = async (
   email: string,
   password: string
-): Promise<{
-  accessToken: string;
-  refreshToken: string;
-  refreshExpires: Date;
-  tfaRequired: boolean;
-}> => {
+): Promise<LoginSuccessResult> => {
   const user = await userRepository.findByEmail(email);
 
   if (!user) {
@@ -102,23 +109,26 @@ const loginUser = async (
     hashedRefreshToken
   );
 
-  const accessToken = jwtUtils.signAccessToken(session.id, user.role);
-
   if (!isTotp) {
+    const accessToken = jwtUtils.signAccessToken(session.id, user.role);
     return {
-      accessToken,
-      refreshToken,
-      refreshExpires: session.expires,
       tfaRequired: false,
-    };
-  } else {
-    return {
       accessToken,
       refreshToken,
       refreshExpires: session.expires,
-      tfaRequired: true,
     };
   }
+
+  const challengeToken = jwtUtils.signAccessToken(
+    session.id,
+    user.role,
+    'temporary'
+  );
+
+  return {
+    tfaRequired: true,
+    challengeToken,
+  };
 };
 
 const loginOut = async (id: string): Promise<void> => {
