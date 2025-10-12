@@ -51,3 +51,5 @@ coverage/
 
 /src/generated/prisma
 prisma/migrations
+
+.local

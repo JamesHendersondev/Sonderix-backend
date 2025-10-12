@@ -22,8 +22,7 @@ vi.mock('@/lib/queue', () => ({
 
 vi.mock('@/modules/users/users.repository', () => ({
   findByEmail: vi.fn(),
-  createUser: vi.fn(),
-  createVerificationToken: vi.fn(),
+  createUserWithVerificationToken: vi.fn(),
 }));
 
 vi.mock('@/shared/utils/password', () => ({
@@ -55,9 +54,8 @@ vi.mock('@/shared/utils/crypto', () => ({
 
 const emailQueueAddMock = vi.mocked(emailQueue.add);
 const findByEmailMock = vi.mocked(userRepository.findByEmail);
-const createUserMock = vi.mocked(userRepository.createUser);
-const createVerificationTokenMock = vi.mocked(
-  userRepository.createVerificationToken
+const createUserWithVerificationTokenMock = vi.mocked(
+  userRepository.createUserWithVerificationToken
 );
 const hashPasswordMock = vi.mocked(passwordUtils.hashPassword);
 const comparePasswordMock = vi.mocked(passwordUtils.comparePassword);
@@ -95,29 +93,27 @@ describe('Auth Service', () => {
     it('should create a new user and enqueue verification email', async () => {
       findByEmailMock.mockResolvedValue(null);
       hashPasswordMock.mockResolvedValue('hashed-password');
-      createUserMock.mockResolvedValue(sanitizedUser);
+      createUserWithVerificationTokenMock.mockResolvedValue(sanitizedUser);
       generateTokenMock.mockReturnValue('verification-token');
       hashTokenMock.mockReturnValue('hashed-token');
-      createVerificationTokenMock.mockResolvedValue(undefined);
       emailQueueAddMock.mockResolvedValue(undefined as never);
 
       const result = await registerUser(registerPayload);
 
       expect(findByEmailMock).toHaveBeenCalledWith(registerPayload.email);
       expect(hashPasswordMock).toHaveBeenCalledWith(registerPayload.password);
-      expect(createUserMock).toHaveBeenCalledWith({
+      expect(createUserWithVerificationTokenMock).toHaveBeenCalledWith({
         name: registerPayload.name,
         email: registerPayload.email,
         hashedPassword: 'hashed-password',
+        verificationToken: {
+          hashedToken: 'hashed-token',
+          purpose: 'EMAIL_VERIFICATION',
+          expires: expect.any(Date),
+        },
       });
       expect(generateTokenMock).toHaveBeenCalled();
       expect(hashTokenMock).toHaveBeenCalledWith('verification-token');
-      expect(createVerificationTokenMock).toHaveBeenCalledWith({
-        userID: sanitizedUser.id,
-        email: registerPayload.email,
-        token: 'hashed-token',
-        purpose: 'EMAIL_VERIFICATION',
-      });
       expect(emailQueueAddMock).toHaveBeenCalledWith(
         'send-verification-email',
         {
@@ -140,7 +136,7 @@ describe('Auth Service', () => {
       await expect(promise).rejects.toMatchObject({
         statusCode: ErrorCodes.USER.USER_ALREADY_EXISTS.statusCode,
       });
-      expect(createUserMock).not.toHaveBeenCalled();
+      expect(createUserWithVerificationTokenMock).not.toHaveBeenCalled();
       expect(hashPasswordMock).not.toHaveBeenCalled();
       expect(emailQueueAddMock).not.toHaveBeenCalled();
     });
@@ -149,12 +145,11 @@ describe('Auth Service', () => {
       findByEmailMock.mockResolvedValue(null);
       hashPasswordMock.mockResolvedValue('hashed-password');
       const dbError = new Error('Database failure');
-      createUserMock.mockRejectedValue(dbError);
+      createUserWithVerificationTokenMock.mockRejectedValue(dbError);
 
       const promise = registerUser(registerPayload);
 
       await expect(promise).rejects.toBe(dbError);
-      expect(createVerificationTokenMock).not.toHaveBeenCalled();
       expect(emailQueueAddMock).not.toHaveBeenCalled();
     });
   });

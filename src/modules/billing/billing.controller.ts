@@ -27,10 +27,8 @@ const handleStripeWebhook: RequestHandler = async (req, res, next) => {
       event = stripe.webhooks.constructEvent(
         req.body,
         signature,
-        env.STRIPE_SECRET_KEY
+        env.STRIPE_WEBHOOK_SECRET
       );
-      await billingService.processWebhookEvent(event);
-      res.status(200).json({ received: true });
     } catch (error) {
       throw new AppError({
         message: ErrorCodes.VALIDATION.INVALID_WEBHOOK_SIGNATURE.message,
@@ -40,6 +38,7 @@ const handleStripeWebhook: RequestHandler = async (req, res, next) => {
       });
     }
 
+    await billingService.processWebhookEvent(event);
     res.status(200).json({ received: true });
   } catch (error) {
     next(error);

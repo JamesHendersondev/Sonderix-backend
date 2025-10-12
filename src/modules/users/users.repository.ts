@@ -8,6 +8,43 @@ import {
 import { isBefore } from 'date-fns';
 import ErrorCodes from '@/shared/constants/error-codes';
 
+const sanitizeUser = (user: User): SanitizedUser => ({
+  id: user.id,
+  email: user.email,
+  name: user.name,
+  role: user.role,
+  emailVerified: user.emailVerified,
+  avatarUrl: user.avatarUrl,
+});
+
+const handleUserWriteError = (err: unknown, operation: string): never => {
+  if (err instanceof AppError) {
+    throw err;
+  }
+
+  if (err instanceof Prisma.PrismaClientKnownRequestError) {
+    if (err.code === 'P2002') {
+      throw new AppError({
+        message: ErrorCodes.USER.USER_ALREADY_EXISTS.message,
+        statusCode: ErrorCodes.USER.USER_ALREADY_EXISTS.statusCode,
+        isOperational: true,
+        code: ErrorCodes.USER.USER_ALREADY_EXISTS.code,
+      });
+    }
+  }
+
+  const original = err instanceof Error ? err : new Error(String(err));
+  throw new AppError({
+    message: ErrorCodes.GENERAL.UNEXPECTED_ERROR.message,
+    statusCode: ErrorCodes.GENERAL.UNEXPECTED_ERROR.statusCode,
+    isOperational: false,
+    originalError: original,
+    isUnExpectedError: true,
+    operation,
+    code: ErrorCodes.GENERAL.UNEXPECTED_ERROR.code,
+  });
+};
+
 const findByEmail = async (email: string): Promise<User | null> => {
   try {
     const user: User | null = await prisma.user.findUnique({
@@ -96,6 +133,14 @@ type CreateUser = {
   hashedPassword: string;
 };
 
+type CreateUserWithVerificationTokenInput = CreateUser & {
+  verificationToken: {
+    hashedToken: string;
+    purpose: VerificationTokenPurpose;
+    expires: Date;
+  };
+};
+
 const findById = async (
   userID: string
 ): Promise<Prisma.UserGetPayload<{
@@ -139,38 +184,43 @@ const createUser = async (userData: CreateUser): Promise<SanitizedUser> => {
       },
     });
 
-    return {
-      id: user.id,
-      email: user.email,
-      name: user.name,
-      role: user.role,
-      emailVerified: user.emailVerified,
-      avatarUrl: user.avatarUrl,
-    };
+    return sanitizeUser(user);
   } catch (err: unknown) {
-    if (err instanceof AppError) {
-      throw err;
-    }
-    if (err instanceof Prisma.PrismaClientKnownRequestError) {
-      if (err.code === 'P2002') {
-        throw new AppError({
-          message: ErrorCodes.USER.USER_ALREADY_EXISTS.message,
-          statusCode: ErrorCodes.USER.USER_ALREADY_EXISTS.statusCode,
-          isOperational: true,
-          code: ErrorCodes.USER.USER_ALREADY_EXISTS.code,
-        });
-      }
-    }
-    const original = err instanceof Error ? err : new Error(String(err));
-    throw new AppError({
-      message: ErrorCodes.GENERAL.UNEXPECTED_ERROR.message,
-      statusCode: ErrorCodes.GENERAL.UNEXPECTED_ERROR.statusCode,
-      isOperational: false,
-      originalError: original,
-      isUnExpectedError: true,
-      operation: 'Creating the user in user repository',
-      code: ErrorCodes.GENERAL.UNEXPECTED_ERROR.code,
+    return handleUserWriteError(err, 'Creating the user in user repository');
+  }
+};
+
+const createUserWithVerificationToken = async (
+  data: CreateUserWithVerificationTokenInput
+): Promise<SanitizedUser> => {
+  try {
+    const user = await prisma.$transaction(async (tx) => {
+      const createdUser = await tx.user.create({
+        data: {
+          name: data.name,
+          email: data.email,
+          hashedPassword: data.hashedPassword,
+        },
+      });
+
+      await tx.verificationToken.create({
+        data: {
+          identifier: createdUser.id,
+          hashedToken: data.verificationToken.hashedToken,
+          purpose: data.verificationToken.purpose,
+          expires: data.verificationToken.expires,
+        },
+      });
+
+      return createdUser;
     });
+
+    return sanitizeUser(user);
+  } catch (err: unknown) {
+    return handleUserWriteError(
+      err,
+      'Creating the user and verification token in user repository'
+    );
   }
 };
 
@@ -415,6 +465,7 @@ export {
   findByStripeCustomerId,
   findById,
   createUser,
+  createUserWithVerificationToken,
   updateStripeCustomerId,
   updateUserPassword,
   createVerificationToken,

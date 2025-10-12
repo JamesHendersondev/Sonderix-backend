@@ -15,6 +15,7 @@ import healthRouter from '@/modules/health/health.routes';
 import cookieParser from 'cookie-parser';
 import { env } from '@/config/env';
 import { csrfProtection } from '@/shared/middleware/csrf.middleware';
+import * as billingController from '@/modules/billing/billing.controller';
 
 const origin = env.CORS_ORIGIN || 'http://localhost:3000/';
 if (!env.CORS_ORIGIN) {
@@ -29,6 +30,12 @@ app.use(cookieParser());
 app.use(csrfProtection);
 app.use(helmet());
 app.use(cors({ origin, credentials: true }));
+
+app.post(
+  '/billing/stripe',
+  express.raw({ type: 'application/json' }),
+  billingController.handleStripeWebhook
+);
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));

@@ -95,7 +95,7 @@ const enableTfa = async (
   await tfaRepository.activateAuthenticator(userID, hashedRecoveryCodes);
 
   return {
-    recoveryCodes: hashedRecoveryCodes,
+    recoveryCodes,
   };
 };
 

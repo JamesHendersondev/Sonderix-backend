@@ -9,12 +9,6 @@ import { createCheckoutSessionSchema } from './billing.dto';
 const router = express.Router();
 
 router.post(
-  '/stripe',
-  express.raw({ type: 'application/json' }),
-  billingController.handleStripeWebhook
-);
-
-router.post(
   '/create-checkout-session',
   authMiddleware,
   validate(createCheckoutSessionSchema),

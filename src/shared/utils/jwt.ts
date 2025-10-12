@@ -5,17 +5,27 @@ import ErrorCodes from '../constants/error-codes';
 import { Role } from '@prisma/client';
 import { randomUUID } from 'crypto';
 
-const getPrivateAndPublicKey = () => {
-  const privateKey = Buffer.from(
-    env.JWT_PRIVATE_KEY_PEM_BASE64,
-    'base64'
-  ).toString('utf8');
-  const publicKey = Buffer.from(
-    env.JWT_PUBLIC_KEY_PEM_BASE64,
-    'base64'
-  ).toString('utf8');
+let cachedPrivateKey: string | null = null;
+let cachedPublicKey: string | null = null;
 
-  return { privateKey, publicKey };
+const getPrivateKey = (): string => {
+  if (!cachedPrivateKey) {
+    cachedPrivateKey = Buffer.from(
+      env.JWT_PRIVATE_KEY_PEM_BASE64,
+      'base64'
+    ).toString('utf8');
+  }
+  return cachedPrivateKey;
+};
+
+const getPublicKey = (): string => {
+  if (!cachedPublicKey) {
+    cachedPublicKey = Buffer.from(
+      env.JWT_PUBLIC_KEY_PEM_BASE64,
+      'base64'
+    ).toString('utf8');
+  }
+  return cachedPublicKey;
 };
 
 type TokenType = 'normal' | 'temporary';
@@ -50,9 +60,9 @@ const signAccessToken = (
   const expiresIn: SignOptions['expiresIn'] =
     type === 'temporary' ? 180 : env.ACCESS_TOKEN_TTL;
 
-  const privetKey = getPrivateAndPublicKey().privateKey;
+  const privateKey = getPrivateKey();
 
-  return jwt.sign(payload, privetKey, {
+  return jwt.sign(payload, privateKey, {
     algorithm: env.JWT_ALG,
     keyid: env.JWT_KID,
     expiresIn,
@@ -61,7 +71,7 @@ const signAccessToken = (
 
 const verifyAccessToken = (token: string) => {
   try {
-    const publicKey = getPrivateAndPublicKey().publicKey;
+    const publicKey = getPublicKey();
     return jwt.verify(token, publicKey, {
       algorithms: [env.JWT_ALG],
       issuer: env.AUTH_ISSUER,

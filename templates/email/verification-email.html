@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Verify Your Email</title>
+    <style>
+      body {
+        background-color: #f1f5f9;
+        color: #1f2937;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          Helvetica, Arial, sans-serif;
+        margin: 0;
+        padding: 24px;
+      }
+
+      .wrapper {
+        max-width: 600px;
+        margin: 0 auto;
+        background-color: #ffffff;
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: 0 14px 28px rgba(15, 23, 42, 0.12);
+      }
+
+      .header {
+        background: linear-gradient(135deg, #4f46e5, #7c3aed);
+        padding: 32px 24px;
+        text-align: center;
+        color: #ffffff;
+      }
+
+      .header h1 {
+        margin: 0;
+        font-size: 24px;
+        font-weight: 700;
+      }
+
+      .body {
+        padding: 32px 24px;
+      }
+
+      .greeting {
+        font-size: 18px;
+        font-weight: 600;
+        margin-bottom: 16px;
+      }
+
+      .message {
+        margin-bottom: 32px;
+        line-height: 1.6;
+      }
+
+      .button-wrap {
+        text-align: center;
+        margin-bottom: 32px;
+      }
+
+      .button {
+        display: inline-block;
+        background: linear-gradient(135deg, #4f46e5, #7c3aed);
+        color: #ffffff;
+        text-decoration: none;
+        padding: 14px 32px;
+        border-radius: 999px;
+        font-weight: 600;
+      }
+
+      .footnote {
+        font-size: 14px;
+        color: #64748b;
+        line-height: 1.5;
+        margin-bottom: 16px;
+      }
+
+      .footer {
+        padding: 24px;
+        background-color: #f8fafc;
+        text-align: center;
+        font-size: 13px;
+        color: #94a3b8;
+      }
+
+      .footer a {
+        color: #4f46e5;
+        text-decoration: none;
+      }
+
+      @media (max-width: 640px) {
+        body {
+          padding: 16px;
+        }
+        .header,
+        .body,
+        .footer {
+          padding-left: 20px;
+          padding-right: 20px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrapper">
+      <div class="header">
+        <h1>Confirm Your Email</h1>
+      </div>
+      <div class="body">
+        <div class="greeting">Hello {{name}},</div>
+        <p class="message">
+          Thanks for signing up! Please confirm that {{email}} is your email
+          address by selecting the button below.
+        </p>
+        <div class="button-wrap">
+          <a class="button" href="{{verificationLink}}">Verify Email</a>
+        </div>
+        <p class="footnote">
+          If the button above does not work, copy and paste this link into your
+          browser: <br />
+          <a href="{{verificationLink}}">{{verificationLink}}</a>
+        </p>
+        <p class="footnote">
+          If you did not create this account, you can safely ignore this email.
+        </p>
+      </div>
+      <div class="footer">
+        <p>&copy; {{currentYear}} Sonderix. All rights reserved.</p>
+        <p>
+          Need help? Contact
+          <a href="mailto:{{supportEmail}}">{{supportEmail}}</a>
+        </p>
+      </div>
+    </div>
+  </body>
+</html>
