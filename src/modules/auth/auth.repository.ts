@@ -341,6 +341,7 @@ const deleteSession = async (sessionId: string): Promise<void> => {
         id: sessionId,
       },
     });
+    await clearSession(sessionId);
   } catch (err: unknown) {
     if (err instanceof AppError) {
       throw err;
