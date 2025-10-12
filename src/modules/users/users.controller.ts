@@ -1,6 +1,10 @@
 import { NextFunction, Request, Response } from 'express';
 import * as usersService from '@/modules/users/users.service';
-import { updateUserSchemaType } from './users.dto';
+import {
+  ConfirmAvatarUploadSchemaType,
+  GenerateAvatarUploadUrlSchemaType,
+  updateUserSchemaType,
+} from './users.dto';
 import { TypedRequestHandler } from '@/shared/types/express.types';
 
 const getMe = async (req: Request, res: Response, next: NextFunction) => {
@@ -38,4 +42,42 @@ const updateMe: TypedRequestHandler<updateUserSchemaType> = async (
   }
 };
 
-export { getMe, updateMe };
+const getAvatarUploadUrl: TypedRequestHandler<
+  GenerateAvatarUploadUrlSchemaType
+> = async (req, res, next) => {
+  try {
+    const userId = req.user.userId;
+    const { contentType, fileSize } = req.body;
+
+    const signedUploadParams =
+      await usersService.generateAvatarUploadUrlService(
+        userId,
+        contentType,
+        fileSize
+      );
+
+    res.status(200).json(signedUploadParams);
+  } catch (err: unknown) {
+    next(err);
+  }
+};
+
+const confirmAvatarUpload: TypedRequestHandler<
+  ConfirmAvatarUploadSchemaType
+> = async (req, res, next) => {
+  try {
+    const userId = req.user.userId;
+    const uploadResult = req.body;
+
+    const updatedUserProfile = await usersService.confirmAvatarUpload(
+      userId,
+      uploadResult
+    );
+
+    res.status(200).json(updatedUserProfile);
+  } catch (err: unknown) {
+    next(err);
+  }
+};
+
+export { getMe, updateMe, getAvatarUploadUrl, confirmAvatarUpload };

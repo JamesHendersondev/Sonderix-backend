@@ -53,7 +53,7 @@ const envSchema = z.object({
   COOKIE_DOMAIN: z.string().min(1, { message: 'COOKIE_DOMAIN is required' }),
   COOKIE_SECURE: z.coerce.boolean().default(true),
   COOKIE_SAMESITE: z.enum(['strict', 'lax', 'none']).default('lax'),
-  COOKIE_REFRESH_PATH: z.string().default('/auth/refresh'),
+  COOKIE_REFRESH_PATH: z.string(),
 
   ADMIN_EMAIL: z
     .string()
@@ -87,6 +87,17 @@ const envSchema = z.object({
   }),
   STRIPE_ENTERPRISE_PLAN_PRICE_ID: z.string().min(1, {
     message: 'STRIPE_ENTERPRISE_PLAN_PRICE_ID must be provided',
+  }),
+
+  // storage
+  CLOUDINARY_CLOUD_NAME: z.string().min(1, {
+    message: 'CLOUDINARY_CLOUD_NAME must be provided',
+  }),
+  CLOUDINARY_API_KEY: z.string().min(1, {
+    message: 'CLOUDINARY_API_KEY must be provided',
+  }),
+  CLOUDINARY_API_SECRET: z.string().min(1, {
+    message: 'CLOUDINARY_API_SECRET must be provided',
   }),
 
   // CORS

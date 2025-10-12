@@ -66,6 +66,10 @@ jobs:
       COOKIE_DOMAIN: ".example.com"
       COOKIE_SECURE: "true"
       COOKIE_SAMESITE: "lax"
+      COOKIE_REFRESH_PATH: "/auth/refresh"
+      CLOUDINARY_CLOUD_NAME: "cloudinary-test"
+      CLOUDINARY_API_KEY: "cloudinary-api-key"
+      CLOUDINARY_API_SECRET: "cloudinary-api-secret"
     steps:
       - name: checkout
         uses: actions/checkout@v4

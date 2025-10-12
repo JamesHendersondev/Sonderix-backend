@@ -67,6 +67,7 @@ describe('auth.service registerUser', () => {
       email: input.email,
       role: 'MEMBER',
       emailVerified: null,
+      avatarUrl: null,
     };
 
     mockedUserRepository.findByEmail.mockResolvedValue(null);
@@ -122,6 +123,7 @@ describe('auth.service registerUser', () => {
       createdAt: new Date('2024-01-01T00:00:00Z'),
       updatedAt: new Date('2024-01-01T00:00:00Z'),
       stripeCustomerId: null,
+      avatarUrl: null,
     };
 
     mockedUserRepository.findByEmail.mockResolvedValue(existingUser);

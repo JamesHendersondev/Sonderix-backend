@@ -2,6 +2,20 @@ import ErrorCodes from '@/shared/constants/error-codes';
 import AppError from '@/shared/utils/api-error';
 import * as usersRepository from '@/modules/users/users.repository';
 import { SanitizedUser } from '../auth/auth.types';
+import {
+  generateAvatarUploadUrl,
+  MAX_AVATAR_SIZE_BYTES,
+  ALLOWED_CLOUDINARY_FORMATS,
+} from '@/shared/utils/storage';
+import {
+  deleteAsset,
+  GenerateSignedUploadType,
+  verifyUploadResponse,
+  getAssetDetails,
+} from '@/shared/utils/storage/providers/cloudinary';
+import type { ConfirmAvatarUploadSchemaType } from './users.dto';
+
+type ConfirmAvatarUploadPayload = ConfirmAvatarUploadSchemaType['body'];
 
 const getUserProfile = async (userID: string): Promise<SanitizedUser> => {
   try {
@@ -22,6 +36,7 @@ const getUserProfile = async (userID: string): Promise<SanitizedUser> => {
       name: user.name,
       role: user.role,
       emailVerified: user.emailVerified,
+      avatarUrl: user.avatarUrl,
     };
   } catch (err: unknown) {
     if (err instanceof AppError) {
@@ -44,8 +59,101 @@ const updateUserProfile = async (
   userID: string,
   name: string
 ): Promise<SanitizedUser> => {
-  const updatedUser = await usersRepository.updateUser(userID, name);
+  const updatedUser = await usersRepository.updateUser(userID, {
+    name,
+  });
   return updatedUser;
 };
 
-export { getUserProfile, updateUserProfile };
+const generateAvatarUploadUrlService = async (
+  userId: string,
+  contentType: string,
+  fileSize: number
+): Promise<GenerateSignedUploadType> => {
+  const createUrl = await generateAvatarUploadUrl(
+    userId,
+    contentType,
+    fileSize
+  );
+
+  return createUrl;
+};
+
+const confirmAvatarUpload = async (
+  userId: string,
+  uploadResult: ConfirmAvatarUploadPayload
+): Promise<SanitizedUser> => {
+  const isVerified = await verifyUploadResponse(uploadResult);
+
+  if (!isVerified) {
+    throw new AppError({
+      message: 'Invalid upload signature.',
+      statusCode: 400,
+      isOperational: true,
+      code: ErrorCodes.GENERAL.BAD_REQUEST.code,
+      operation: 'Confirm Avatar Upload',
+    });
+  }
+
+  const assetDetails = await getAssetDetails(uploadResult.public_id);
+
+  if (assetDetails.version !== Number(uploadResult.version)) {
+    throw new AppError({
+      message: 'Upload verification failed.',
+      statusCode: 400,
+      isOperational: true,
+      code: ErrorCodes.GENERAL.BAD_REQUEST.code,
+      operation: 'Confirm Avatar Upload',
+    });
+  }
+
+  if (uploadResult.asset_id && assetDetails.assetId !== uploadResult.asset_id) {
+    throw new AppError({
+      message: 'Upload verification failed.',
+      statusCode: 400,
+      isOperational: true,
+      code: ErrorCodes.GENERAL.BAD_REQUEST.code,
+      operation: 'Confirm Avatar Upload',
+    });
+  }
+
+  if (assetDetails.bytes > MAX_AVATAR_SIZE_BYTES) {
+    await deleteAsset(assetDetails.publicId);
+    throw new AppError({
+      message: 'File exceeds the 5MB size limit.',
+      statusCode: 413,
+      isOperational: true,
+      code: ErrorCodes.VALIDATION.FILE_TOO_LARGE.code,
+      operation: 'Confirm Avatar Upload',
+    });
+  }
+
+  const uploadedFormat = assetDetails.format?.toLowerCase();
+  const isFormatAllowed =
+    typeof uploadedFormat === 'string' &&
+    ALLOWED_CLOUDINARY_FORMATS.some((format) => format === uploadedFormat);
+
+  if (!isFormatAllowed) {
+    await deleteAsset(assetDetails.publicId);
+    throw new AppError({
+      message: ErrorCodes.VALIDATION.INVALID_IMAGE_FORMAT.message,
+      statusCode: ErrorCodes.VALIDATION.INVALID_IMAGE_FORMAT.statusCode,
+      isOperational: true,
+      code: ErrorCodes.VALIDATION.INVALID_IMAGE_FORMAT.code,
+      operation: 'Confirm Avatar Upload',
+    });
+  }
+
+  const updatedUser = await usersRepository.updateUser(userId, {
+    avatarUrl: assetDetails.secureUrl,
+  });
+
+  return updatedUser;
+};
+
+export {
+  getUserProfile,
+  updateUserProfile,
+  confirmAvatarUpload,
+  generateAvatarUploadUrlService,
+};

@@ -290,6 +290,17 @@ const ErrorCodes = {
       statusCode: 400,
       message: 'Invalid encrypted input format.',
     },
+    INVALID_IMAGE_FORMAT: {
+      code: 'INVALID_IMAGE_FORMAT',
+      statusCode: 400,
+      message:
+        'Invalid image format. Only PNG, JPG, or JPEG files are allowed.',
+    },
+    FILE_TOO_LARGE: {
+      code: 'FILE_TOO_LARGE',
+      statusCode: 400,
+      message: 'Uploaded file exceeds the maximum size of 5MB.',
+    },
   },
 
   /**
