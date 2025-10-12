@@ -3,6 +3,8 @@ import type { Job } from 'bullmq';
 import ErrorCodes from '../../src/shared/constants/error-codes';
 import type { Prisma, Role, Session, User as PrismaUser } from '@prisma/client';
 
+process.env.SKIP_DB_CLEANUP = 'true';
+
 vi.mock('../../src/modules/users/users.repository', () => ({
   findByEmail: vi.fn(),
   createUserWithVerificationToken: vi.fn(),

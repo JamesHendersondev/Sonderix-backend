@@ -10,9 +10,43 @@ const tables = [
   '"User"',
 ];
 
+const CLEANUP_TIMEOUT_MS = 7_500;
+
+const withTimeout = async <T>(
+  promise: Promise<T>,
+  task: string
+): Promise<T | undefined> => {
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<never>((_, reject) =>
+        setTimeout(
+          () => reject(new Error(`${task} timed out`)),
+          CLEANUP_TIMEOUT_MS
+        )
+      ),
+    ]);
+  } catch (error) {
+    console.warn(
+      `[vitest teardown] ${task} failed: ${(error as Error).message}`
+    );
+    return undefined;
+  }
+};
+
 afterEach(async () => {
-  await prisma.$executeRawUnsafe(
-    `TRUNCATE TABLE ${tables.join(', ')} RESTART IDENTITY CASCADE`
+  if (process.env.SKIP_DB_CLEANUP === 'true') {
+    return;
+  }
+
+  await withTimeout(
+    prisma.$executeRawUnsafe(
+      `TRUNCATE TABLE ${tables.join(', ')} RESTART IDENTITY CASCADE`
+    ),
+    'database cleanup'
   );
-  await redis.flushall();
+
+  if (redis.status === 'ready') {
+    await withTimeout(redis.flushall(), 'redis flush');
+  }
 });
