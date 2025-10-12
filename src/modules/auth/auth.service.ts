@@ -25,20 +25,19 @@ const registerUser = async (data: RegisterUserData): Promise<SanitizedUser> => {
   }
   const hashedPasswordUtil = await passwordUtils.hashPassword(data.password);
 
-  const user = await userRepository.createUser({
+  const token = tokenUtils.generateToken();
+  const hashedToken = tokenUtils.hashToken(token);
+  const verificationExpires = new Date(Date.now() + 1000 * 60 * 60 * 24);
+
+  const user = await authRepository.createUserWithVerificationToken({
     name: data.name,
     email: data.email,
     hashedPassword: hashedPasswordUtil,
-  });
-
-  const token = tokenUtils.generateToken();
-  const hashedToken = tokenUtils.hashToken(token);
-
-  await userRepository.createVerificationToken({
-    userID: user.id,
-    email: data.email,
-    token: hashedToken,
-    purpose: 'EMAIL_VERIFICATION',
+    verificationToken: {
+      hashedToken,
+      purpose: 'EMAIL_VERIFICATION',
+      expires: verificationExpires,
+    },
   });
 
   await emailQueue.add('send-verification-email', {

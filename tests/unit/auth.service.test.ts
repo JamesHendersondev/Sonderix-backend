@@ -5,8 +5,10 @@ import type { User } from '@prisma/client';
 
 vi.mock('../../src/modules/users/users.repository', () => ({
   findByEmail: vi.fn(),
-  createUser: vi.fn(),
-  createVerificationToken: vi.fn(),
+}));
+
+vi.mock('../../src/modules/auth/auth.repository', () => ({
+  createUserWithVerificationToken: vi.fn(),
 }));
 
 vi.mock('../../src/shared/utils/password', () => ({
@@ -34,12 +36,14 @@ vi.mock('../../src/lib/queue', () => ({
 
 import * as authService from '../../src/modules/auth/auth.service';
 import * as userRepository from '../../src/modules/users/users.repository';
+import * as authRepository from '../../src/modules/auth/auth.repository';
 import * as passwordUtils from '../../src/shared/utils/password';
 import * as tokenUtils from '../../src/shared/utils/verification-token';
 import emailQueue from '../../src/lib/queue';
 import { SanitizedUser } from '@/modules/auth/auth.types';
 
 const mockedUserRepository = vi.mocked(userRepository);
+const mockedAuthRepository = vi.mocked(authRepository);
 const mockedPasswordUtils = vi.mocked(passwordUtils);
 const mockedTokenUtils = vi.mocked(tokenUtils);
 const mockedEmailQueue = vi.mocked(emailQueue);
@@ -72,10 +76,11 @@ describe('auth.service registerUser', () => {
 
     mockedUserRepository.findByEmail.mockResolvedValue(null);
     mockedPasswordUtils.hashPassword.mockResolvedValue('hashed-password');
-    mockedUserRepository.createUser.mockResolvedValue(sanitizedUser);
+    mockedAuthRepository.createUserWithVerificationToken.mockResolvedValue(
+      sanitizedUser
+    );
     mockedTokenUtils.generateToken.mockReturnValue('token');
     mockedTokenUtils.hashToken.mockReturnValue('hashed-token');
-    mockedUserRepository.createVerificationToken.mockResolvedValue();
     mockedEmailQueue.add.mockResolvedValue(queueJobMock);
 
     const result = await authService.registerUser(input);
@@ -85,16 +90,17 @@ describe('auth.service registerUser', () => {
     expect(mockedPasswordUtils.hashPassword).toHaveBeenCalledWith(
       input.password
     );
-    expect(mockedUserRepository.createUser).toHaveBeenCalledWith({
+    expect(
+      mockedAuthRepository.createUserWithVerificationToken
+    ).toHaveBeenCalledWith({
       name: input.name,
       email: input.email,
       hashedPassword: 'hashed-password',
-    });
-    expect(mockedUserRepository.createVerificationToken).toHaveBeenCalledWith({
-      userID: sanitizedUser.id,
-      email: input.email,
-      token: 'hashed-token',
-      purpose: 'EMAIL_VERIFICATION',
+      verificationToken: {
+        hashedToken: 'hashed-token',
+        purpose: 'EMAIL_VERIFICATION',
+        expires: expect.any(Date),
+      },
     });
     expect(mockedEmailQueue.add).toHaveBeenCalledWith(
       'send-verification-email',
@@ -133,6 +139,8 @@ describe('auth.service registerUser', () => {
       code: ErrorCodes.USER.USER_ALREADY_EXISTS.code,
     });
 
-    expect(mockedUserRepository.createUser).not.toHaveBeenCalled();
+    expect(
+      mockedAuthRepository.createUserWithVerificationToken
+    ).not.toHaveBeenCalled();
   });
 });

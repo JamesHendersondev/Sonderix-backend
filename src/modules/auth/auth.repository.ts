@@ -1,6 +1,11 @@
 import prisma from '@/lib/prisma';
 import AppError from '@/shared/utils/api-error';
-import { Prisma, Session, User } from '@prisma/client';
+import {
+  Prisma,
+  Session,
+  User,
+  VerificationTokenPurpose,
+} from '@prisma/client';
 import { SanitizedUser, VerificationEmailInput } from './auth.types';
 import { isBefore, min } from 'date-fns';
 import ErrorCodes from '@/shared/constants/error-codes';
@@ -38,6 +43,14 @@ type CreateUser = {
   name?: string;
   email: string;
   hashedPassword: string;
+};
+
+type CreateUserWithVerificationTokenInput = CreateUser & {
+  verificationToken: {
+    hashedToken: string;
+    purpose: VerificationTokenPurpose;
+    expires: Date;
+  };
 };
 
 const createUser = async (userData: CreateUser): Promise<SanitizedUser> => {
@@ -79,6 +92,66 @@ const createUser = async (userData: CreateUser): Promise<SanitizedUser> => {
       originalError: original,
       isUnExpectedError: true,
       operation: 'Creating the user in Auth Repository',
+      code: ErrorCodes.GENERAL.UNEXPECTED_ERROR.code,
+    });
+  }
+};
+
+const createUserWithVerificationToken = async (
+  data: CreateUserWithVerificationTokenInput
+): Promise<SanitizedUser> => {
+  try {
+    const user = await prisma.$transaction(async (tx) => {
+      const createdUser = await tx.user.create({
+        data: {
+          name: data.name,
+          email: data.email,
+          hashedPassword: data.hashedPassword,
+        },
+      });
+
+      await tx.verificationToken.create({
+        data: {
+          identifier: createdUser.id,
+          hashedToken: data.verificationToken.hashedToken,
+          purpose: data.verificationToken.purpose,
+          expires: data.verificationToken.expires,
+        },
+      });
+
+      return createdUser;
+    });
+
+    return {
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      role: user.role,
+      emailVerified: user.emailVerified,
+      avatarUrl: user.avatarUrl,
+    };
+  } catch (err: unknown) {
+    if (err instanceof AppError) {
+      throw err;
+    }
+    if (err instanceof Prisma.PrismaClientKnownRequestError) {
+      if (err.code === 'P2002') {
+        throw new AppError({
+          message: ErrorCodes.USER.USER_ALREADY_EXISTS.message,
+          statusCode: ErrorCodes.USER.USER_ALREADY_EXISTS.statusCode,
+          isOperational: true,
+          code: ErrorCodes.USER.USER_ALREADY_EXISTS.code,
+        });
+      }
+    }
+    const original = err instanceof Error ? err : new Error(String(err));
+    throw new AppError({
+      message: ErrorCodes.GENERAL.UNEXPECTED_ERROR.message,
+      statusCode: ErrorCodes.GENERAL.UNEXPECTED_ERROR.statusCode,
+      isOperational: false,
+      originalError: original,
+      isUnExpectedError: true,
+      operation: 'Creating the user and verification token in Auth Repository',
       code: ErrorCodes.GENERAL.UNEXPECTED_ERROR.code,
     });
   }
@@ -455,6 +528,7 @@ const updateSession = async (
 export {
   findByEmail,
   createUser,
+  createUserWithVerificationToken,
   saveVerificationToken,
   verifyVerificationToken,
   createSession,
