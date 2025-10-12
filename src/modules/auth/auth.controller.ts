@@ -186,10 +186,6 @@ const refreshSession = async (
       message: 'Session refreshed successfully. New access token issued.',
       accessToken: accessToken,
     });
-
-    res.status(200).json({
-      message: 'A new verification email has been sent.',
-    });
   } catch (error) {
     clearRefreshTokenCookie(res);
     next(error);
