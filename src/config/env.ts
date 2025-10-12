@@ -104,7 +104,10 @@ const envSchema = z.object({
   }),
 
   // CORS
-  CORS_ORIGIN: z.string().url({ message: 'CORS_ORIGIN must be a valid URL' }),
+  CORS_ORIGIN: z
+    .string()
+    .url({ message: 'CORS_ORIGIN must be a valid URL' })
+    .optional(),
 
   // Server Close Delay
   // this can be provided as a string in env, we coerce to number
