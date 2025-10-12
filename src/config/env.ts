@@ -79,6 +79,9 @@ const envSchema = z.object({
   STRIPE_SECRET_KEY: z.string().min(1, {
     message: 'STRIPE_SECRET_KEY must be provided',
   }),
+  STRIPE_WEBHOOK_SECRET: z.string().min(1, {
+    message: 'STRIPE_WEBHOOK_SECRET must be provided',
+  }),
   STRIPE_PRODUCT_ID: z.string().min(1, {
     message: 'STRIPE_PRODUCT_ID must be provided',
   }),
