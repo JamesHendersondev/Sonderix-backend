@@ -89,6 +89,7 @@ describe('Auth Service', () => {
       name: registerPayload.name ?? null,
       role: 'MEMBER',
       emailVerified: null,
+      avatarUrl: null,
     };
 
     it('should create a new user and enqueue verification email', async () => {

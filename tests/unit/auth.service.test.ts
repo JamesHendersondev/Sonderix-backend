@@ -67,6 +67,7 @@ describe('auth.service registerUser', () => {
       email: input.email,
       role: 'MEMBER',
       emailVerified: null,
+      avatarUrl: null,
     };
 
     mockedUserRepository.findByEmail.mockResolvedValue(null);
