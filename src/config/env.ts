@@ -3,6 +3,18 @@ import { z } from 'zod';
 
 config({ quiet: true });
 
+const isTestEnv = process.env.NODE_ENV === 'test';
+
+if (isTestEnv) {
+  // Provide deterministic Stripe placeholders so CI/test runs don't fail validation
+  process.env.STRIPE_SECRET_KEY ??= 'sk_test_placeholder';
+  process.env.STRIPE_WEBHOOK_SECRET ??= 'whsec_test_placeholder';
+  process.env.STRIPE_PRODUCT_ID ??= 'prod_test_placeholder';
+  process.env.STRIPE_PRO_PLAN_PRICE_ID ??= 'price_pro_test_placeholder';
+  process.env.STRIPE_ENTERPRISE_PLAN_PRICE_ID ??=
+    'price_enterprise_test_placeholder';
+}
+
 const envSchema = z.object({
   // Application Environment
   NODE_ENV: z.enum(['development', 'production', 'test']),
