@@ -29,7 +29,7 @@ const registerUser = async (data: RegisterUserData): Promise<SanitizedUser> => {
   const hashedToken = tokenUtils.hashToken(token);
   const verificationExpires = new Date(Date.now() + 1000 * 60 * 60 * 24);
 
-  const user = await authRepository.createUserWithVerificationToken({
+  const user = await userRepository.createUserWithVerificationToken({
     name: data.name,
     email: data.email,
     hashedPassword: hashedPasswordUtil,

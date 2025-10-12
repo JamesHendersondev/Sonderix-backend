@@ -5,9 +5,6 @@ import type { User } from '@prisma/client';
 
 vi.mock('../../src/modules/users/users.repository', () => ({
   findByEmail: vi.fn(),
-}));
-
-vi.mock('../../src/modules/auth/auth.repository', () => ({
   createUserWithVerificationToken: vi.fn(),
 }));
 
@@ -36,14 +33,12 @@ vi.mock('../../src/lib/queue', () => ({
 
 import * as authService from '../../src/modules/auth/auth.service';
 import * as userRepository from '../../src/modules/users/users.repository';
-import * as authRepository from '../../src/modules/auth/auth.repository';
 import * as passwordUtils from '../../src/shared/utils/password';
 import * as tokenUtils from '../../src/shared/utils/verification-token';
 import emailQueue from '../../src/lib/queue';
 import { SanitizedUser } from '@/modules/auth/auth.types';
 
 const mockedUserRepository = vi.mocked(userRepository);
-const mockedAuthRepository = vi.mocked(authRepository);
 const mockedPasswordUtils = vi.mocked(passwordUtils);
 const mockedTokenUtils = vi.mocked(tokenUtils);
 const mockedEmailQueue = vi.mocked(emailQueue);
@@ -76,7 +71,7 @@ describe('auth.service registerUser', () => {
 
     mockedUserRepository.findByEmail.mockResolvedValue(null);
     mockedPasswordUtils.hashPassword.mockResolvedValue('hashed-password');
-    mockedAuthRepository.createUserWithVerificationToken.mockResolvedValue(
+    mockedUserRepository.createUserWithVerificationToken.mockResolvedValue(
       sanitizedUser
     );
     mockedTokenUtils.generateToken.mockReturnValue('token');
@@ -91,7 +86,7 @@ describe('auth.service registerUser', () => {
       input.password
     );
     expect(
-      mockedAuthRepository.createUserWithVerificationToken
+      mockedUserRepository.createUserWithVerificationToken
     ).toHaveBeenCalledWith({
       name: input.name,
       email: input.email,
@@ -140,7 +135,7 @@ describe('auth.service registerUser', () => {
     });
 
     expect(
-      mockedAuthRepository.createUserWithVerificationToken
+      mockedUserRepository.createUserWithVerificationToken
     ).not.toHaveBeenCalled();
   });
 });
