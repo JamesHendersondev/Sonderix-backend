@@ -90,11 +90,13 @@ Content-Type: application/json
   "data": {
     "email": "avery@example.com",
     "name": "Avery Sonder",
-    "role": "USER",
+    "role": "MEMBER",
     "isemailVerified": false
   }
 }
 ```
+
+> Newly created accounts default to the Prisma `Role.MEMBER` value. Promote users to `ADMIN` via the admin tooling when elevated privileges are required.
 
 #### Error Responses
 
@@ -291,7 +293,7 @@ Content-Type: application/json
 
 ### POST `/auth/refresh`
 
-Refreshes the session when the HTTP-only cookie is presented. The controller issues a new access token and rotates the refresh cookie to enforce single use.
+Refreshes the session when the HTTP-only cookie is presented. The controller issues a new access token, rotates the refresh cookie, and records the prior refresh token hash so concurrent requests can continue to resolve. Because the previous refresh token remains usable until its session TTL expires, treat any leaked token as compromised and revoke the user’s sessions via `/auth/logout`.
 
 - **Access:** Requires valid refresh cookie (`COOKIE_REFRESH_NAME`)
 - **Headers:** None required beyond the cookie
