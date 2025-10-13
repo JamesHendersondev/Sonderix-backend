@@ -4,65 +4,53 @@ Welcome to the Sonderix backend. This guide walks you from zero to productive co
 
 ## Prerequisites
 
-| Tool            | Version              | Notes                                                                                                         |
-| --------------- | -------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Node.js         | 20.x LTS             | Required for parity with production and CI. Install via nvm, fnm, or a system package that supports corepack. |
-| npm             | Bundled with Node 20 | Corepack-enabled installs work out of the box. We pin dependencies via `package-lock.json`.                   |
-| Docker Desktop  | Latest stable        | Provides the local PostgreSQL and Redis services. Docker Compose V2 is sufficient.                            |
-| Git             | 2.40+                | Needed for partial clones, commit signing, and worktree management.                                           |
-| Make (optional) | 4.x+                 | Some contributors prefer `make` wrappers. Scripts are optional but may speed up repetitive tasks.             |
+| Tool | Version | Notes |
+| --- | --- | --- |
+| Node.js | 20.x LTS | Required for parity with production and CI. Install via nvm, fnm, or a system package that supports corepack. |
+| npm | Bundled with Node 20 | Corepack-enabled installs work out of the box. We pin dependencies via `package-lock.json`. |
+| Docker Desktop | Latest stable | Provides the local PostgreSQL and Redis services. Docker Compose V2 is sufficient. |
+| Git | 2.40+ | Needed for partial clones, commit signing, and worktree management. |
+| Make (optional) | 4.x+ | Some contributors prefer `make` wrappers. Scripts are optional but may speed up repetitive tasks. |
 
 > macOS users: install dependencies using Homebrew (`brew install node@20 git`) then enable Docker Desktop. Linux users should ensure the Docker daemon is configured to start automatically.
 
 ## First-Time Setup
 
 1. **Clone the repository**
-
    ```bash
    git clone https://github.com/HenryHendersonDev/Sonderix-backend.git
    cd Sonderix-backend
    ```
-
    Configure remote tracking (`origin`) and verify `git status` returns a clean tree.
 
 2. **Install dependencies**
-
    ```bash
    npm install
    ```
-
    This installs Node dependencies and runs any `postinstall` scripts (e.g., Prisma client generation).
 
 3. **Provision environment variables**
-
    ```bash
    cp .env.example .env
    ```
-
    Open `.env` and confirm every value matches your local intent. Defaults point to the Docker Compose services. Never commit `.env`; Git ignores it by default.
 
 4. **Bootstrap local services**
-
    ```bash
    docker compose up -d
    ```
-
    This starts PostgreSQL and Redis containers. If the command fails, ensure Docker Desktop is running and that no local services occupy the default ports (5432, 6379).
 
 5. **Apply the database schema**
-
    ```bash
    npm run db:migrate:dev
    ```
-
    Prisma runs pending migrations against the development database. Run this anytime you pull schema changes from `main`.
 
 6. **Seed development data**
-
    ```bash
    npm run db:seed:dev
    ```
-
    Seeds create an admin user (email and password pulled from `.env`) and fixture data required for billing and authentication tests.
 
 7. **Smoke-test the HTTP API**
@@ -106,5 +94,11 @@ Welcome to the Sonderix backend. This guide walks you from zero to productive co
 - **Prisma migration fails:** Check that your local database is reachable (`psql -h localhost -U postgres`). If schema drift occurs, reset with `npm run db:reset:dev` (drops and re-seeds).
 - **Worker jobs stuck in waiting:** Ensure the worker process is running with the same `.env` values. Inspect Redis queues via the BullMQ dashboard (`npm run queues:ui` if installed).
 - **Port already in use:** Another process is bound to 3000 or 3001. Identify it (`lsof -i :3000`) and stop or reconfigure the conflicting service.
+
+## Getting Help
+
+- Drop questions in the `#backend` Slack channel for quick feedback.
+- Use GitHub discussions for architectural proposals or cross-cutting concerns that impact multiple modules.
+- Document any discoveries by opening a PR against the `docs/` directory. Living documentation is part of the review checklist.
 
 With these steps you should be ready to run the stack end-to-end and start contributing features or fixes.
