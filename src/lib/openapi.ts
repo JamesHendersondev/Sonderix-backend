@@ -1,10 +1,13 @@
 import path from 'path';
 import swaggerJSDoc, { type Options } from 'swagger-jsdoc';
-import { extendZodWithOpenApi } from '@asteasolutions/zod-to-openapi';
-import { z } from 'zod';
+import { OpenApiGeneratorV3 } from '@asteasolutions/zod-to-openapi';
+import type { ComponentsObject, OpenAPIObject } from 'openapi3-ts/oas30';
 import { env } from '@/config/env';
+import { registry } from '@/lib/openapi-registry';
 
-extendZodWithOpenApi(z);
+const registryGenerator = new OpenApiGeneratorV3(registry.definitions);
+const generatedComponents = registryGenerator.generateComponents().components;
+const registryComponents = generatedComponents ?? ({} as ComponentsObject);
 
 const definition = {
   openapi: '3.0.0',
@@ -20,7 +23,9 @@ const definition = {
     },
   ],
   components: {
+    ...registryComponents,
     securitySchemes: {
+      ...(registryComponents.securitySchemes ?? {}),
       bearerAuth: {
         type: 'http',
         scheme: 'bearer',
@@ -38,7 +43,23 @@ const options: Options = {
   ],
 };
 
-const openApiSpecification = swaggerJSDoc(options);
+const openApiSpecification = swaggerJSDoc(options) as OpenAPIObject;
+
+openApiSpecification.components = {
+  ...registryComponents,
+  ...openApiSpecification.components,
+  schemas: {
+    ...registryComponents.schemas,
+    ...(openApiSpecification.components?.schemas ?? {}),
+  },
+  securitySchemes: {
+    ...(registryComponents.securitySchemes ?? {}),
+    ...(openApiSpecification.components?.securitySchemes ?? {}),
+    bearerAuth:
+      registryComponents.securitySchemes?.bearerAuth ??
+      definition.components.securitySchemes.bearerAuth,
+  },
+};
 
 export { openApiSpecification };
 export type { Options as SwaggerOptions };

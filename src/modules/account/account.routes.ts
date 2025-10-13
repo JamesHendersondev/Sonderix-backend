@@ -8,12 +8,91 @@ import express from 'express';
 
 const router = express.Router();
 
+/**
+ * @openapi
+ * /forgot-password:
+ *   post:
+ *     tags:
+ *       - Account
+ *     summary: Initiate the password reset flow
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/ForgotPasswordInput'
+ *     responses:
+ *       '200':
+ *         description: Password reset email has been queued if the account exists.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               required:
+ *                 - code
+ *                 - message
+ *               properties:
+ *                 code:
+ *                   type: string
+ *                   example: PASSWORD_RESET_SENT
+ *                 message:
+ *                   type: string
+ *       '400':
+ *         description: Request failed validation.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ */
 router.post(
   '/forgot-password',
   validate(validateSchema.forgotPasswordSchema),
   requestPasswordReset
 );
 
+/**
+ * @openapi
+ * /reset-password:
+ *   post:
+ *     tags:
+ *       - Account
+ *     summary: Complete the password reset using a verification token
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/ResetPasswordInput'
+ *     responses:
+ *       '200':
+ *         description: Password reset successfully. Refresh token cookie cleared.
+ *         headers:
+ *           Set-Cookie:
+ *             description: Clears refresh token cookie.
+ *             schema:
+ *               type: string
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               required:
+ *                 - message
+ *               properties:
+ *                 message:
+ *                   type: string
+ *       '400':
+ *         description: Request failed validation or password policy requirements not met.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ *       '401':
+ *         description: Password reset token is invalid or expired.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ */
 router.post(
   '/reset-password',
   validate(validateSchema.PasswordResetSchema),
