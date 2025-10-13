@@ -1,8 +1,10 @@
 import express, { Response, Request } from 'express';
 import { httpLogger, logger } from '@/lib/logger';
 import { metricsMiddleware, registry } from '@/lib/metrics';
+import { openApiSpecification } from '@/lib/openapi';
 import helmet from 'helmet';
 import cors from 'cors';
+import swaggerUi from 'swagger-ui-express';
 import notFound from '@/shared/middleware/not-found.middleware';
 import errorMiddleware from '@/shared/middleware/error.middleware';
 import authRouter from '@/modules/auth/auth.routes';
@@ -39,6 +41,8 @@ app.post(
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(openApiSpecification));
 
 app.use('/', healthRouter);
 app.use('/billing/', billingRouter);
