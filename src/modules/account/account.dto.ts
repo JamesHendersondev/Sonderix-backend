@@ -1,4 +1,35 @@
+import { registry } from '@/lib/openapi-registry';
 import { z } from 'zod';
+
+/**
+ * @openapi
+ * components:
+ *   schemas:
+ *     ForgotPasswordInput:
+ *       type: object
+ *       required:
+ *         - email
+ *       properties:
+ *         email:
+ *           type: string
+ *           format: email
+ *           description: Email address to send the password reset link to.
+ *     ResetPasswordInput:
+ *       type: object
+ *       required:
+ *         - token
+ *         - password
+ *       properties:
+ *         token:
+ *           type: string
+ *           description: Password reset token issued via email.
+ *         password:
+ *           type: string
+ *           minLength: 12
+ *           description: >
+ *             Strong password that uses at least three of the four categories:
+ *             lowercase, uppercase, numbers, and special characters.
+ */
 
 /*
 ### Password Policy:
@@ -25,6 +56,12 @@ const forgotPasswordSchema = z.object({
     ),
   }),
 });
+registry.register(
+  'ForgotPasswordInput',
+  forgotPasswordSchema.shape.body.openapi({
+    description: 'Email payload to request a password reset link.',
+  })
+);
 
 const PasswordResetSchema = z.object({
   body: z.object({
@@ -49,6 +86,13 @@ const PasswordResetSchema = z.object({
     ),
   }),
 });
+registry.register(
+  'ResetPasswordInput',
+  PasswordResetSchema.shape.body.openapi({
+    description:
+      'Token and password values required to complete a password reset.',
+  })
+);
 export type forgotPasswordInputType = z.infer<typeof forgotPasswordSchema>;
 export type PasswordResetInputType = z.infer<typeof PasswordResetSchema>;
 export { forgotPasswordSchema, PasswordResetSchema };

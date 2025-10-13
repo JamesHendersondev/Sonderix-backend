@@ -1,4 +1,88 @@
+import { registry } from '@/lib/openapi-registry';
 import { z } from 'zod';
+import { exampleRegisterUserPayload } from '@/shared/examples/user.examples';
+
+/**
+ * @openapi
+ * components:
+ *   schemas:
+ *     RegisterUserInput:
+ *       type: object
+ *       required:
+ *         - email
+ *         - password
+ *       properties:
+ *         name:
+ *           type: string
+ *           minLength: 2
+ *           description: Optional display name for the new account.
+ *         email:
+ *           type: string
+ *           format: email
+ *           description: Unique email address used for authentication.
+ *         password:
+ *           type: string
+ *           minLength: 12
+ *           description: >
+ *             Strong password that uses at least three of the four categories:
+ *             lowercase, uppercase, numbers, and special characters.
+ *     VerifyEmailQuery:
+ *       type: object
+ *       required:
+ *         - token
+ *       properties:
+ *         token:
+ *           type: string
+ *           description: Email verification token from the confirmation email.
+ *     LoginInput:
+ *       type: object
+ *       required:
+ *         - email
+ *         - password
+ *       properties:
+ *         email:
+ *           type: string
+ *           format: email
+ *           description: Email address registered to the account.
+ *         password:
+ *           type: string
+ *           minLength: 1
+ *           description: Account password.
+ *     VerifyTwoFactorInput:
+ *       type: object
+ *       required:
+ *         - challengeToken
+ *         - tfaCode
+ *       properties:
+ *         challengeToken:
+ *           type: string
+ *           description: Short-lived token issued after password verification.
+ *         tfaCode:
+ *           type: string
+ *           pattern: '^\d{6}$'
+ *           description: Six digit TOTP code from the authenticator app.
+ *     ResendVerificationInput:
+ *       type: object
+ *       required:
+ *         - email
+ *       properties:
+ *         email:
+ *           type: string
+ *           format: email
+ *           description: Email address requesting another verification link.
+ *     ErrorResponse:
+ *       type: object
+ *       required:
+ *         - message
+ *         - code
+ *       properties:
+ *         message:
+ *           type: string
+ *           description: Human readable explanation of the error.
+ *         code:
+ *           type: string
+ *           description: Stable error code that maps to internal error catalog.
+ */
 
 /*
 ### Password Policy:
@@ -50,6 +134,13 @@ const registerUserSchema = z.object({
     ),
   }),
 });
+registry.register(
+  'RegisterUserInput',
+  registerUserSchema.shape.body.openapi({
+    description: 'Payload for creating a new user account.',
+    example: exampleRegisterUserPayload,
+  })
+);
 
 const verifyEmailSchema = z.object({
   query: z.object({
@@ -63,6 +154,12 @@ const verifyEmailSchema = z.object({
     ),
   }),
 });
+registry.register(
+  'VerifyEmailQuery',
+  verifyEmailSchema.shape.query.openapi({
+    description: 'Token query parameter used to confirm email ownership.',
+  })
+);
 
 const loginSchema = z.object({
   body: z.object({
@@ -84,6 +181,12 @@ const loginSchema = z.object({
     ),
   }),
 });
+registry.register(
+  'LoginInput',
+  loginSchema.shape.body.openapi({
+    description: 'Credentials used to authenticate an existing user.',
+  })
+);
 
 const verify2fa = z.object({
   body: z.object({
@@ -105,6 +208,13 @@ const verify2fa = z.object({
     ),
   }),
 });
+registry.register(
+  'VerifyTwoFactorInput',
+  verify2fa.shape.body.openapi({
+    description:
+      'Challenge token and TOTP code used to complete a two-factor login.',
+  })
+);
 
 const resendEmailSchema = z.object({
   body: z.object({
@@ -118,6 +228,12 @@ const resendEmailSchema = z.object({
     ),
   }),
 });
+registry.register(
+  'ResendVerificationInput',
+  resendEmailSchema.shape.body.openapi({
+    description: 'Email address requesting a new verification link.',
+  })
+);
 
 export type resendEmailInputType = z.infer<typeof resendEmailSchema>;
 export type RegisterUserInputType = z.infer<typeof registerUserSchema>;

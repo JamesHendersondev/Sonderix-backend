@@ -1,4 +1,83 @@
+import { registry } from '@/lib/openapi-registry';
 import { z } from 'zod';
+
+/**
+ * @openapi
+ * components:
+ *   schemas:
+ *     UpdateUserProfileInput:
+ *       type: object
+ *       description: Payload for updating the authenticated user's profile.
+ *       properties:
+ *         name:
+ *           type: string
+ *           minLength: 2
+ *           description: Display name to associate with the account.
+ *     GenerateAvatarUploadUrlInput:
+ *       type: object
+ *       required:
+ *         - contentType
+ *         - fileSize
+ *       properties:
+ *         contentType:
+ *           type: string
+ *           description: MIME type for the avatar image upload.
+ *           enum:
+ *             - image/jpeg
+ *             - image/jpg
+ *             - image/png
+ *         fileSize:
+ *           type: integer
+ *           format: int64
+ *           maximum: 5242880
+ *           description: File size in bytes (max 5MB).
+ *     ConfirmAvatarUploadInput:
+ *       type: object
+ *       required:
+ *         - public_id
+ *         - version
+ *         - signature
+ *         - bytes
+ *         - secure_url
+ *       properties:
+ *         public_id:
+ *           type: string
+ *           description: Cloudinary public identifier.
+ *         version:
+ *           type: integer
+ *           description: Version returned by Cloudinary.
+ *         signature:
+ *           type: string
+ *           description: Upload signature returned by Cloudinary.
+ *         bytes:
+ *           type: integer
+ *           description: File size in bytes.
+ *         secure_url:
+ *           type: string
+ *           format: uri
+ *           description: Hosted URL for the uploaded avatar.
+ *         asset_id:
+ *           type: string
+ *           description: Optional Cloudinary asset identifier.
+ *         resource_type:
+ *           type: string
+ *           description: Optional resource type supplied by Cloudinary.
+ *         format:
+ *           type: string
+ *           description: Optional file format value.
+ *         etag:
+ *           type: string
+ *           description: Optional etag for cache validation.
+ *         folder:
+ *           type: string
+ *           description: Optional folder where the asset is stored.
+ *         path:
+ *           type: string
+ *           description: Optional relative path of the asset.
+ *         original_filename:
+ *           type: string
+ *           description: Optional original filename before upload.
+ */
 
 const AVAILABLE_FIELDS = ['name'];
 
@@ -26,6 +105,13 @@ const updateUserSchema = z.object({
       }
     ),
 });
+registry.register(
+  'UpdateUserProfileInput',
+  updateUserSchema.shape.body.openapi({
+    description:
+      'Fields allowed when updating the signed-in user profile. Provide at least one attribute.',
+  })
+);
 
 const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png'];
 
@@ -60,6 +146,13 @@ const generateAvatarUploadUrlSchema = z.object({
     ),
   }),
 });
+registry.register(
+  'GenerateAvatarUploadUrlInput',
+  generateAvatarUploadUrlSchema.shape.body.openapi({
+    description:
+      'Content type and file size used to issue a signed upload URL for avatar uploads.',
+  })
+);
 
 const confirmAvatarUploadSchema = z.object({
   body: z
@@ -94,6 +187,13 @@ const confirmAvatarUploadSchema = z.object({
     })
     .passthrough(),
 });
+registry.register(
+  'ConfirmAvatarUploadInput',
+  confirmAvatarUploadSchema.shape.body.openapi({
+    description:
+      'Cloudinary upload result payload used to confirm and persist the avatar image.',
+  })
+);
 
 type BaseUpdateUserType = z.infer<typeof updateUserSchema>;
 
