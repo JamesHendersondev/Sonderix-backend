@@ -2,8 +2,14 @@ import path from 'path';
 import swaggerJSDoc, { type Options } from 'swagger-jsdoc';
 import { OpenApiGeneratorV3 } from '@asteasolutions/zod-to-openapi';
 import type { ComponentsObject, OpenAPIObject } from 'openapi3-ts/oas30';
-import { env } from '@/config/env';
 import { registry } from '@/lib/openapi-registry';
+import { env } from '@/config/env';
+import '@/modules/auth/auth.dto';
+import '@/modules/users/users.dto';
+import '@/modules/account/account.dto';
+import '@/modules/tfa/tfa.dto';
+import '@/modules/admin/admin.dto';
+import '@/modules/billing/billing.dto';
 
 const registryGenerator = new OpenApiGeneratorV3(registry.definitions);
 const generatedComponents = registryGenerator.generateComponents().components;

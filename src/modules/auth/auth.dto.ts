@@ -1,5 +1,6 @@
 import { registry } from '@/lib/openapi-registry';
 import { z } from 'zod';
+import { exampleRegisterUserPayload } from '@/shared/examples/user.examples';
 
 /**
  * @openapi
@@ -137,6 +138,7 @@ registry.register(
   'RegisterUserInput',
   registerUserSchema.shape.body.openapi({
     description: 'Payload for creating a new user account.',
+    example: exampleRegisterUserPayload,
   })
 );
 
