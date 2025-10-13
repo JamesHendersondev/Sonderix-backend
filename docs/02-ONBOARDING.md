@@ -1,68 +1,110 @@
 # Developer Onboarding Guide
-This guide provides all the necessary steps to set up and run the Sonderix backend on your local machine.
+
+Welcome to the Sonderix backend. This guide walks you from zero to productive contributor, covering tooling, workflows, and the collaboration guardrails that keep the codebase healthy.
 
 ## Prerequisites
-- **Node.js:** v20.x or higher (matching the `engines.node` constraint in `package.json`).
-- **npm:** Bundled with the Node.js installer; no separate installation required.
-- **Docker & Docker Compose:** Required to run the local PostgreSQL and Redis services that power the development environment.
 
-## Local Setup Workflow
-1. **Clone the Repository:** Fetch the source code onto your machine.
+| Tool            | Version              | Notes                                                                                                         |
+| --------------- | -------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Node.js         | 20.x LTS             | Required for parity with production and CI. Install via nvm, fnm, or a system package that supports corepack. |
+| npm             | Bundled with Node 20 | Corepack-enabled installs work out of the box. We pin dependencies via `package-lock.json`.                   |
+| Docker Desktop  | Latest stable        | Provides the local PostgreSQL and Redis services. Docker Compose V2 is sufficient.                            |
+| Git             | 2.40+                | Needed for partial clones, commit signing, and worktree management.                                           |
+| Make (optional) | 4.x+                 | Some contributors prefer `make` wrappers. Scripts are optional but may speed up repetitive tasks.             |
+
+> macOS users: install dependencies using Homebrew (`brew install node@20 git`) then enable Docker Desktop. Linux users should ensure the Docker daemon is configured to start automatically.
+
+## First-Time Setup
+
+1. **Clone the repository**
+
    ```bash
    git clone https://github.com/HenryHendersonDev/Sonderix-backend.git
    cd Sonderix-backend
    ```
-2. **Install Dependencies:** Install the Node.js packages needed for development.
+
+   Configure remote tracking (`origin`) and verify `git status` returns a clean tree.
+
+2. **Install dependencies**
+
    ```bash
    npm install
    ```
-3. **Configure Environment Variables:** Create your local `.env` file from the template.
+
+   This installs Node dependencies and runs any `postinstall` scripts (e.g., Prisma client generation).
+
+3. **Provision environment variables**
+
    ```bash
    cp .env.example .env
    ```
-   Open `.env` and review each entry. The defaults are pre-wired for the Docker services spun up below, so you can keep them as-is for your first run.
-4. **Start Backend Services:** Launch PostgreSQL and Redis in the background.
+
+   Open `.env` and confirm every value matches your local intent. Defaults point to the Docker Compose services. Never commit `.env`; Git ignores it by default.
+
+4. **Bootstrap local services**
+
    ```bash
-   docker-compose up -d
+   docker compose up -d
    ```
-5. **Apply Database Schema:** Apply all Prisma migrations against the local database.
+
+   This starts PostgreSQL and Redis containers. If the command fails, ensure Docker Desktop is running and that no local services occupy the default ports (5432, 6379).
+
+5. **Apply the database schema**
+
    ```bash
    npm run db:migrate:dev
    ```
-6. **Seed the Database:** Populate development fixtures, including an admin account and baseline data.
+
+   Prisma runs pending migrations against the development database. Run this anytime you pull schema changes from `main`.
+
+6. **Seed development data**
+
    ```bash
    npm run db:seed:dev
    ```
-   The default administrator credentials come from `ADMIN_EMAIL` and `ADMIN_PASSWORD` in your `.env` file (`admin@example.com` / `change-me-strong-password`).
 
-## Daily Workflow
-Use these commands during day-to-day development to stay productive.
+   Seeds create an admin user (email and password pulled from `.env`) and fixture data required for billing and authentication tests.
 
-### Running the Application Server
-```bash
-npm run dev
-```
-Starts the Express API in watch mode with hot-reload support.
+7. **Smoke-test the HTTP API**
+   ```bash
+   npm run dev
+   ```
+   The API boots on `http://localhost:3000`. Hit `GET /healthz` to confirm the service is wired correctly, then stop the process (`Ctrl+C`) until you are ready for feature work.
 
-### Running the Background Worker
-```bash
-npm run worker
-```
-Boots the BullMQ worker in watch mode. Run this in a separate terminal so background jobs such as transactional emails continue processing.
+## Daily Development Workflow
 
-### Running Tests
-```bash
-npm test
-```
-Executes the full Vitest suite (unit, integration, and end-to-end) once.
+- **Start services:** Ensure Docker containers are running (`docker compose ps`). Restart them if your machine slept or rebooted.
+- **Run the API server:** `npm run dev` launches the Express server with hot reload. The command watches TypeScript files and re-builds them on change.
+- **Run the worker:** `npm run worker` starts the BullMQ worker. Keep this running in a second terminal when working on jobs or authentication flows that enqueue email.
+- **Run tests:** `npm test` executes the entire Vitest suite once. Use `npm run test:watch` for TDD cycles. Tests assume PostgreSQL and Redis are available.
+- **Type checking:** `npm run typecheck` runs `tsc --noEmit` for a clean TypeScript pass. CI enforces this, but running it locally catches regressions earlier.
+- **Linting and formatting:** `npm run lint` and `npm run format:check` are available if you want manual feedback. Husky hooks run both on staged files pre-commit.
 
-### Running Tests in Watch Mode
-```bash
-npm run test:watch
-```
-Opens the Vitest UI for interactive, real-time feedback while you iterate on code.
+## Working With Environment Files
 
-## Code Quality & Conventions
-- The project enforces automated quality gates—linting, formatting, type-checking, and tests—so the codebase stays consistent across contributors.
-- **Linting & Formatting:** ESLint and Prettier run automatically on each commit via Husky and `lint-staged`, so manual `lint` or `format` commands are rarely needed.
-- **Commit Messages:** Follow the Conventional Commits standard (`feat:`, `fix:`, `docs:`, etc.). A Husky `commit-msg` hook validates the prefix before the commit is created.
+- `.env` holds developer-specific values. `.env.test` feeds the automated test runner. `.env.example` mirrors the required keys for new environments.
+- After editing `.env`, restart the API server so configuration changes take effect.
+- Secrets that match production values must be stored in your secure vault (1Password, Bitwarden) rather than copied into `.env`. Use placeholders locally.
+
+## Git Conventions
+
+- **Branching:** Branch names follow `<type>/<short-description>` (e.g., `feat/add-password-rotation`). Target `main` for pull requests.
+- **Commit messages:** Use Conventional Commit headers. Example: `feat(auth): enforce rate limiting on login`. The commit message hook will reject invalid prefixes.
+- **Pull requests:** Prefer smaller PRs (under 400 LOC changed). Include a summary, testing notes, and any follow-up tasks in the PR description template.
+- **Rebasing:** Rebase on top of `main` prior to opening a PR. Avoid merge commits inside feature branches to keep history linear.
+
+## Tooling Checklist
+
+- **VS Code settings:** Install the recommended extensions from `.vscode/extensions.json`. They align formatting, linting, and Prisma schema syntax.
+- **ESLint:** Runs via `npm run lint`. If you see unfamiliar rules, search the codebase for examples before muting or editing the rule.
+- **Prisma Studio:** `npx prisma studio` opens a GUI for inspecting local data. Useful for debugging onboarding flows and verifying seeds.
+- **Playground requests:** The repository includes `templates/requests` for REST clients (e.g., HTTPie, Thunder Client). Update them when adding new endpoints.
+
+## Troubleshooting
+
+- **Docker refuses to start:** Run `docker system prune` to clear stale resources, then retry `docker compose up -d`.
+- **Prisma migration fails:** Check that your local database is reachable (`psql -h localhost -U postgres`). If schema drift occurs, reset with `npm run db:reset:dev` (drops and re-seeds).
+- **Worker jobs stuck in waiting:** Ensure the worker process is running with the same `.env` values. Inspect Redis queues via the BullMQ dashboard (`npm run queues:ui` if installed).
+- **Port already in use:** Another process is bound to 3000 or 3001. Identify it (`lsof -i :3000`) and stop or reconfigure the conflicting service.
+
+With these steps you should be ready to run the stack end-to-end and start contributing features or fixes.
