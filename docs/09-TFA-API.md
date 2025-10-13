@@ -2,6 +2,14 @@
 
 The two-factor authentication module follows the router → controller → service layering shared across Sonderix. These endpoints let authenticated users bootstrap a TOTP authenticator and finalize activation with a one-time password (OTP). Use this reference instead of reverse-engineering controller logic.
 
+## Quick Navigation
+
+- [API Reference Index](./api/README.md)
+- [Conventions](#conventions)
+- [Endpoint Catalogue](#endpoint-catalogue)
+- [Endpoint Details](#endpoint-details)
+- [Flow Summary](#flow-summary)
+
 ## Conventions
 
 - **Base path:** `/tfa`

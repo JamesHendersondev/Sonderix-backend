@@ -2,6 +2,14 @@
 
 The health module exposes a single readiness endpoint that probes core dependencies (PostgreSQL and Redis) via the standard router → controller → repository stack. Use this document to align monitors and load balancers with the expected payloads and status codes.
 
+## Quick Navigation
+
+- [API Reference Index](./api/README.md)
+- [Conventions](#conventions)
+- [Endpoint Catalogue](#endpoint-catalogue)
+- [Endpoint Details](#endpoint-details)
+- [Integration Guidance](#integration-guidance)
+
 ## Conventions
 
 - **Base path:** `/health`

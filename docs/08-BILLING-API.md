@@ -2,6 +2,14 @@
 
 The billing module ties together the layered router → controller → service stack to expose checkout, subscription-gated features, and Stripe webhooks. This guide documents the HTTP contract so client teams can integrate without spelunking through controller logic.
 
+## Quick Navigation
+
+- [API Reference Index](./api/README.md)
+- [Conventions](#conventions)
+- [Endpoint Catalogue](#endpoint-catalogue)
+- [Endpoint Details](#endpoint-details)
+- [Flow Summary](#flow-summary)
+
 ## Conventions
 
 - **Base path:** Authenticated routes mount at `/billing`. The Stripe webhook lives at `/billing/stripe` and is registered before JSON parsing to preserve the raw body.

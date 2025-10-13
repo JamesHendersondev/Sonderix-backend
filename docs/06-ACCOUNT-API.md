@@ -2,6 +2,13 @@
 
 The account module implements the self-service password recovery flow that pairs `/forgot-password` and `/reset-password`. It adheres to the standard router → controller → service layering shared across Sonderix, so this document focuses purely on the HTTP contract.
 
+## Quick Navigation
+
+- [API Reference Index](./api/README.md)
+- [Conventions](#conventions)
+- [Endpoint Catalogue](#endpoint-catalogue)
+- [Endpoint Details](#endpoint-details)
+
 ## Conventions
 
 - **Base path:** Mounted at `/`; the public routes resolve to `/forgot-password` and `/reset-password`.

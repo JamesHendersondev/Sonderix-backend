@@ -79,6 +79,7 @@ Refer to [docs/02-ONBOARDING.md](docs/02-ONBOARDING.md) for a comprehensive tour
 ## Documentation Index
 
 - [Architecture Narrative](docs/01-ARCHITECTURE.md) - End-to-end system design, module boundaries, and guiding principles.
+- [API Reference Index](docs/api/README.md) - Module-by-module HTTP contract with quick navigation into each endpoint catalogue.
 - [Developer Onboarding](docs/02-ONBOARDING.md) - Local setup, daily workflows, and collaboration guardrails.
 - [Operations Runbook](docs/03-OPERATIONS.md) - Deployment, monitoring, incident response, and compliance procedures.
 

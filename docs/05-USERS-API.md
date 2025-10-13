@@ -2,6 +2,14 @@
 
 The Sonderix users module (router -> controller -> service) handles authenticated profile retrieval, profile updates, and avatar management. This document maps every HTTP surface so client implementations can integrate without re-reading controller logic.
 
+## Quick Navigation
+
+- [API Reference Index](./api/README.md)
+- [Conventions](#conventions)
+- [Endpoint Catalogue](#endpoint-catalogue)
+- [Endpoint Details](#endpoint-details)
+- [Flow Summary](#flow-summary)
+
 ## Conventions
 
 - **Base path:** `/` (all paths below are relative to the application root).

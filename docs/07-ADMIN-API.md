@@ -2,6 +2,13 @@
 
 The admin module exposes authorized user management capabilities. It follows the shared router → controller → service layering; this document captures the HTTP contract for the `/admin/users` endpoint so client tooling can integrate without digging into controller logic.
 
+## Quick Navigation
+
+- [API Reference Index](./api/README.md)
+- [Conventions](#conventions)
+- [Endpoint Catalogue](#endpoint-catalogue)
+- [Endpoint Details](#endpoint-details)
+
 ## Conventions
 
 - **Base path:** Mounted at `/admin`; current surface includes `/admin/users`.

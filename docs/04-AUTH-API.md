@@ -2,6 +2,14 @@
 
 The Sonderix authentication module exposes a layered flow (router → controller → service) that handles registration, email verification, login, two-factor authentication (2FA), session rotation, CSRF issuance, and logout. This document captures the full HTTP surface so client implementations can integrate without reverse-engineering controller logic.
 
+## Quick Navigation
+
+- [API Reference Index](./api/README.md)
+- [Conventions](#conventions)
+- [Endpoint Catalogue](#endpoint-catalogue)
+- [Endpoint Details](#endpoint-details)
+- [Flow Summary](#flow-summary)
+
 ## Conventions
 
 - **Base path:** `/auth`
