@@ -8,6 +8,54 @@ import { createCheckoutSessionSchema } from './billing.dto';
 
 const router = express.Router();
 
+/**
+ * @openapi
+ * /billing/create-checkout-session:
+ *   post:
+ *     tags:
+ *       - Billing
+ *     summary: Create a Stripe checkout session for upgrading a subscription
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/CreateCheckoutSessionInput'
+ *     responses:
+ *       '200':
+ *         description: Checkout session created successfully.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               required:
+ *                 - url
+ *               properties:
+ *                 url:
+ *                   type: string
+ *                   format: uri
+ *                   description: Stripe hosted checkout URL.
+ *       '400':
+ *         description: Request failed validation.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ *       '401':
+ *         description: Access token missing or invalid.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ *       '409':
+ *         description: Subscription flow could not be completed (for example, session already active).
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ */
 router.post(
   '/create-checkout-session',
   authMiddleware,
@@ -15,6 +63,40 @@ router.post(
   billingController.createCheckoutSession
 );
 
+/**
+ * @openapi
+ * /billing/pro-feature:
+ *   get:
+ *     tags:
+ *       - Billing
+ *     summary: Example route gated behind a Pro subscription
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       '200':
+ *         description: Feature content accessible to Pro or Enterprise members.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               required:
+ *                 - message
+ *               properties:
+ *                 message:
+ *                   type: string
+ *       '401':
+ *         description: Access token missing or invalid.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ *       '403':
+ *         description: Active subscription does not include this feature.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ */
 router.get(
   '/pro-feature',
   authMiddleware,
