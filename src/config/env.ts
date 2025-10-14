@@ -77,7 +77,12 @@ const envSchema = z.object({
   // Crypto Package Encryption Secret
   ENCRYPTION_KEY: z
     .string()
-    .min(32, { message: 'ENCRYPTION_KEY must be at least 32 characters long' }),
+    .length(64, {
+      message: 'ENCRYPTION_KEY must be exactly 64 characters long',
+    })
+    .regex(/^[0-9a-fA-F]+$/, {
+      message: 'ENCRYPTION_KEY must be a valid hexadecimal string',
+    }),
 
   // External Services
   DATABASE_URL: z.string().regex(/^postgres(ql)?:\/\//, {

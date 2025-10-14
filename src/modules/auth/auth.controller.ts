@@ -108,7 +108,7 @@ const login: TypedRequestHandler<LoginInputType> = async (req, res, next) => {
 
 const logout = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    await authService.loginOut(req.user.userId);
+    await authService.loginOut(req.user.userId, req.user.sessionID);
 
     clearRefreshTokenCookie(res);
 
