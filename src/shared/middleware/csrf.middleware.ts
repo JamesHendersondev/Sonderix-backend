@@ -28,7 +28,7 @@ const { doubleCsrfProtection, invalidCsrfTokenError } = doubleCsrf({
   skipCsrfProtection: (req) => {
     const method = req.method?.toUpperCase();
     if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') {
-      return false;
+      return true;
     }
     return !req.get('Authorization');
   },

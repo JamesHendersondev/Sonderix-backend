@@ -1,3 +1,1 @@
-#!/usr/bin/env sh
-# Temporarily disable pre-push test runs (re-enable by restoring `npm test`).
-exit 0
+npm test

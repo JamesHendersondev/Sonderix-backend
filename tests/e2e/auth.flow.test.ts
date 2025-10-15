@@ -333,10 +333,12 @@ describe('Auth Login | POST /login', () => {
         authenticator: {
           upsert: {
             create: {
+              active: true,
               hashedEmailCode: 'test123',
               encryptedTotpSecret: 'test123',
             },
             update: {
+              active: true,
               hashedEmailCode: 'test123',
               encryptedTotpSecret: 'test123',
             },

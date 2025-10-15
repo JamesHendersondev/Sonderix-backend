@@ -232,6 +232,104 @@ describe('auth.service registerUser', () => {
   });
 });
 
+describe('auth.service loginUser', () => {
+  const verifiedUser = buildUser({
+    emailVerified: new Date(),
+    hashedPassword: 'hashed-password',
+  });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('returns access and refresh tokens when authenticator is inactive', async () => {
+    mockedUserRepository.findByEmail.mockResolvedValue(verifiedUser);
+    mockedPasswordUtils.comparePassword.mockResolvedValue(true);
+    mockedTfaRepository.findAuthenticatorByUserId.mockResolvedValue({
+      id: 'auth-1',
+      userId: verifiedUser.id,
+      encryptedTotpSecret: 'encrypted-secret',
+      active: false,
+      hashedRecoveryCodes: [],
+      hashedEmailCode: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+    mockedCryptoUtils.generateRefreshToken.mockReturnValue('refresh-token');
+    mockedCryptoUtils.hmacHash.mockReturnValue('refresh-hash');
+
+    const createdSession = buildSession({
+      id: 'session-1',
+      userId: verifiedUser.id,
+      token_hash: 'refresh-hash',
+      expires: new Date(Date.now() + 120_000),
+    });
+    mockedAuthRepository.createSession.mockResolvedValue(createdSession);
+    mockedJwtUtils.signAccessToken.mockReturnValue('access-token');
+
+    const result = await authService.loginUser(
+      verifiedUser.email,
+      'PlainPassword123!'
+    );
+
+    expect(result).toEqual({
+      tfaRequired: false,
+      accessToken: 'access-token',
+      refreshToken: 'refresh-token',
+      refreshExpires: createdSession.expires,
+    });
+    expect(mockedTfaRepository.findAuthenticatorByUserId).toHaveBeenCalledWith(
+      verifiedUser.id
+    );
+    expect(mockedJwtUtils.signAccessToken).toHaveBeenCalledWith(
+      createdSession.id,
+      verifiedUser.role
+    );
+  });
+
+  it('prompts for 2FA only when authenticator is active', async () => {
+    mockedUserRepository.findByEmail.mockResolvedValue(verifiedUser);
+    mockedPasswordUtils.comparePassword.mockResolvedValue(true);
+    mockedTfaRepository.findAuthenticatorByUserId.mockResolvedValue({
+      id: 'auth-2',
+      userId: verifiedUser.id,
+      encryptedTotpSecret: 'encrypted-secret',
+      active: true,
+      hashedRecoveryCodes: ['code'],
+      hashedEmailCode: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+    mockedCryptoUtils.generateRefreshToken.mockReturnValue('refresh-token');
+    mockedCryptoUtils.hmacHash.mockReturnValue('refresh-hash');
+
+    const createdSession = buildSession({
+      id: 'session-2',
+      userId: verifiedUser.id,
+      token_hash: 'refresh-hash',
+      expires: new Date(Date.now() + 120_000),
+    });
+    mockedAuthRepository.createSession.mockResolvedValue(createdSession);
+    mockedJwtUtils.signAccessToken.mockReturnValue('challenge-token');
+
+    const result = await authService.loginUser(
+      verifiedUser.email,
+      'PlainPassword123!'
+    );
+
+    expect(result).toEqual({
+      tfaRequired: true,
+      challengeToken: 'challenge-token',
+    });
+    expect(mockedJwtUtils.signAccessToken).toHaveBeenCalledWith(
+      createdSession.id,
+      verifiedUser.role,
+      'temporary'
+    );
+    expect(mockedCryptoUtils.generateRefreshToken).toHaveBeenCalled();
+  });
+});
+
 describe('auth.service verifyTfaLogin', () => {
   const basePayload: AccessTokenPayload = {
     iss: 'issuer',

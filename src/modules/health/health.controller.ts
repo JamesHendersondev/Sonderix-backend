@@ -6,8 +6,10 @@ export type DependencyCheck = HealthCheckResult & {
   name: 'database' | 'redis';
 };
 
+const buildTimestamp = () => new Date().toISOString();
+
 const checkHealth = async (_req: Request, res: Response): Promise<void> => {
-  const timestamp = new Date().toISOString();
+  const timestamp = buildTimestamp();
 
   const [databaseResult, redisResult] = await Promise.all([
     checkDatabaseStatus(),

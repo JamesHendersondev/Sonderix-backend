@@ -99,7 +99,8 @@ const loginUser = async (
     });
   }
 
-  const isTotp = await tfaModel.findAuthenticatorByUserId(user.id);
+  const authenticator = await tfaModel.findAuthenticatorByUserId(user.id);
+  const hasActiveTfa = authenticator?.active === true;
 
   const refreshToken = cryptoModel.generateRefreshToken();
   const hashedRefreshToken = cryptoModel.hmacHash(refreshToken);
@@ -108,7 +109,7 @@ const loginUser = async (
     hashedRefreshToken
   );
 
-  if (!isTotp) {
+  if (!hasActiveTfa) {
     const accessToken = jwtUtils.signAccessToken(session.id, user.role);
     return {
       tfaRequired: false,
@@ -130,9 +131,9 @@ const loginUser = async (
   };
 };
 
-const loginOut = async (id: string): Promise<void> => {
-  const session = await authRepository.findSessionByUserId(id);
-  if (!session) {
+const loginOut = async (userId: string, sessionId: string): Promise<void> => {
+  const session = await authRepository.findSessionBySessionId(sessionId);
+  if (!session || session.userId !== userId) {
     throw new AppError({
       message: ErrorCodes.AUTH.SESSION_NOT_FOUND.message,
       statusCode: ErrorCodes.AUTH.SESSION_NOT_FOUND.statusCode,
@@ -222,7 +223,11 @@ const verifyTfaLogin = async (
       oldSession.userId
     );
 
-    if (!userAuthRecord || !userAuthRecord.encryptedTotpSecret) {
+    if (
+      !userAuthRecord ||
+      !userAuthRecord.active ||
+      !userAuthRecord.encryptedTotpSecret
+    ) {
       throw new AppError({
         message: ErrorCodes.AUTH.AUTHENTICATOR_NOT_FOUND.message,
         statusCode: ErrorCodes.AUTH.AUTHENTICATOR_NOT_FOUND.statusCode,
