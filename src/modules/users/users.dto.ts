@@ -78,7 +78,7 @@ import { passwordRegex } from '../account/account.dto';
  *         original_filename:
  *           type: string
  *           description: Optional original filename before upload.
- *     updatePasswordInput:
+ *     UpdatePasswordInput:
  *       type: object
  *       description: Payload For Updating User Password if user Logged in.
  *       properties:
@@ -238,7 +238,7 @@ const updatePasswordSchema = z.object({
 });
 
 registry.register(
-  'updatePasswordInput',
+  'UpdatePasswordInput',
   updatePasswordSchema.shape.body.openapi({
     description:
       'Current password and new password are required to change the user’s password.',

@@ -1,12 +1,18 @@
 import prisma from '@/lib/prisma';
 import AppError from '@/shared/utils/api-error';
-import { Prisma, User, VerificationTokenPurpose } from '@prisma/client';
+import {
+  Prisma,
+  Session,
+  User,
+  VerificationTokenPurpose,
+} from '@prisma/client';
 import {
   SanitizedUser,
   VerificationEmailInput,
 } from '@/modules/auth/auth.types';
 import { isBefore } from 'date-fns';
 import ErrorCodes from '@/shared/constants/error-codes';
+import { clearSession } from '../auth/auth.cache';
 
 const sanitizeUser = (user: User): SanitizedUser => ({
   id: user.id,

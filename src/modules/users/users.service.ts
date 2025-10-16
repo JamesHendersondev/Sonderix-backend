@@ -2,6 +2,7 @@ import ErrorCodes from '@/shared/constants/error-codes';
 import AppError from '@/shared/utils/api-error';
 import * as usersRepository from '@/modules/users/users.repository';
 import { SanitizedUser } from '../auth/auth.types';
+import * as passwordUtils from '@/shared/utils/password';
 import {
   generateAvatarUploadUrl,
   MAX_AVATAR_SIZE_BYTES,
@@ -14,6 +15,7 @@ import {
   getAssetDetails,
 } from '@/shared/utils/storage/providers/cloudinary';
 import type { ConfirmAvatarUploadSchemaType } from './users.dto';
+import * as authRepository from '@/modules/auth/auth.repository';
 
 type ConfirmAvatarUploadPayload = ConfirmAvatarUploadSchemaType['body'];
 
@@ -151,9 +153,63 @@ const confirmAvatarUpload = async (
   return updatedUser;
 };
 
+const updatePassword = async (
+  userID: string,
+  sessionId: string,
+  currentPassword: string,
+  newPassword: string
+): Promise<void> => {
+  try {
+    const user = await usersRepository.findById(userID);
+
+    if (!user) {
+      throw new AppError({
+        message: ErrorCodes.USER.USER_NOT_FOUND.message,
+        statusCode: ErrorCodes.USER.USER_NOT_FOUND.statusCode,
+        isOperational: true,
+        code: ErrorCodes.USER.USER_NOT_FOUND.code,
+      });
+    }
+
+    const isValidPassword = await passwordUtils.comparePassword(
+      currentPassword,
+      user.hashedPassword
+    );
+
+    if (!isValidPassword) {
+      throw new AppError({
+        message: ErrorCodes.AUTH.INVALID_PASSWORD.message,
+        statusCode: ErrorCodes.AUTH.INVALID_PASSWORD.statusCode,
+        isOperational: true,
+        code: ErrorCodes.AUTH.INVALID_PASSWORD.code,
+      });
+    }
+
+    const newHashedPassword = await passwordUtils.hashPassword(newPassword);
+
+    await usersRepository.updateUserPassword(userID, newHashedPassword);
+    await authRepository.deleteAllUserSessionsExceptCurrent(userID, sessionId);
+  } catch (err: unknown) {
+    if (err instanceof AppError) {
+      throw err;
+    }
+    const original = err instanceof Error ? err : new Error(String(err));
+    throw new AppError({
+      message: ErrorCodes.GENERAL.UNEXPECTED_ERROR.message,
+      statusCode: ErrorCodes.GENERAL.UNEXPECTED_ERROR.statusCode,
+      isOperational: false,
+      originalError: original,
+      isUnExpectedError: true,
+      code: ErrorCodes.GENERAL.UNEXPECTED_ERROR.code,
+      operation: 'Get User Profile',
+    });
+  }
+};
+
 export {
   getUserProfile,
   updateUserProfile,
   confirmAvatarUpload,
   generateAvatarUploadUrlService,
+  updatePassword,
 };

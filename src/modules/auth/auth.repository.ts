@@ -326,6 +326,49 @@ const updateSession = async (
     });
   }
 };
+const deleteAllUserSessionsExceptCurrent = async (
+  userId: string,
+  currentSessionId: string
+): Promise<void> => {
+  try {
+    const allSessions = await prisma.session.findMany({
+      where: {
+        userId,
+      },
+    });
+
+    const allSessionWithoutCurrent = allSessions.filter(
+      (session) => session.id !== currentSessionId
+    );
+
+    if (allSessionWithoutCurrent.length != 0) {
+      allSessionWithoutCurrent.forEach(async (session: Session) => {
+        await prisma.$transaction([
+          prisma.session.deleteMany({
+            where: {
+              id: session.id,
+            },
+          }),
+        ]);
+        await clearSession(session.id);
+      });
+    }
+  } catch (err: unknown) {
+    if (err instanceof AppError) {
+      throw err;
+    }
+    const original = err instanceof Error ? err : new Error(String(err));
+    throw new AppError({
+      message: ErrorCodes.GENERAL.UNEXPECTED_ERROR.message,
+      statusCode: ErrorCodes.GENERAL.UNEXPECTED_ERROR.statusCode,
+      isOperational: false,
+      originalError: original,
+      isUnExpectedError: true,
+      operation: 'finding all sessions.',
+      code: ErrorCodes.GENERAL.UNEXPECTED_ERROR.code,
+    });
+  }
+};
 
 export {
   verifyVerificationToken,
@@ -336,4 +379,5 @@ export {
   findSessionByUserId,
   deleteAllUserSession,
   findSessionBySessionId,
+  deleteAllUserSessionsExceptCurrent,
 };

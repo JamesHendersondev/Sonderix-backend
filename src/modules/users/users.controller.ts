@@ -4,6 +4,7 @@ import {
   ConfirmAvatarUploadSchemaType,
   GenerateAvatarUploadUrlSchemaType,
   updateUserSchemaType,
+  updatePasswordSchemaType,
 } from './users.dto';
 import { TypedRequestHandler } from '@/shared/types/express.types';
 
@@ -80,4 +81,32 @@ const confirmAvatarUpload: TypedRequestHandler<
   }
 };
 
-export { getMe, updateMe, getAvatarUploadUrl, confirmAvatarUpload };
+const updatePassword: TypedRequestHandler<updatePasswordSchemaType> = async (
+  req,
+  res,
+  next
+) => {
+  try {
+    const { sessionID, userId } = req.user;
+    const { currentPassword, newPassword } = req.body;
+
+    await usersService.updatePassword(
+      userId,
+      sessionID,
+      currentPassword,
+      newPassword
+    );
+
+    res.status(200).json({ message: 'Password updated successfully.' });
+  } catch (err: unknown) {
+    next(err);
+  }
+};
+
+export {
+  getMe,
+  updateMe,
+  getAvatarUploadUrl,
+  confirmAvatarUpload,
+  updatePassword,
+};
