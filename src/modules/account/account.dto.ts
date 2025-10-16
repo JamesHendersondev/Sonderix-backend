@@ -41,7 +41,7 @@ import { z } from 'zod';
   - Special symbols e g !@#$%^&*()
 */
 
-const passwordRegex =
+export const passwordRegex =
   /^(?=.{12,}$)(?:(?=.*\p{Ll})(?=.*\p{Lu})(?=.*\p{N})|(?=.*\p{Ll})(?=.*\p{Lu})(?=.*[\p{P}\p{S}])|(?=.*\p{Ll})(?=.*\p{N})(?=.*[\p{P}\p{S}])|(?=.*\p{Lu})(?=.*\p{N})(?=.*[\p{P}\p{S}])).+$/u;
 
 const forgotPasswordSchema = z.object({

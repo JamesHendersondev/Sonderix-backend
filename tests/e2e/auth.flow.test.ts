@@ -8,9 +8,7 @@ import emailQueue from '@/lib/queue';
 import prisma from '@/lib/prisma';
 import { subMinutes } from 'date-fns';
 import ErrorCodes from '@/shared/constants/error-codes';
-
-const passwordRegex =
-  /^(?=.{12,}$)(?:(?=.*\p{Ll})(?=.*\p{Lu})(?=.*\p{N})|(?=.*\p{Ll})(?=.*\p{Lu})(?=.*[\p{P}\p{S}])|(?=.*\p{Ll})(?=.*\p{N})(?=.*[\p{P}\p{S}])|(?=.*\p{Lu})(?=.*\p{N})(?=.*[\p{P}\p{S}])).+$/u;
+import { passwordRegex } from '@/modules/account/account.dto';
 
 const genPassword = (): string => {
   const pwd = faker.internet.password({

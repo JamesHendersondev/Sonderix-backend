@@ -1,5 +1,6 @@
 import { registry } from '@/lib/openapi-registry';
 import { z } from 'zod';
+import { passwordRegex } from '../account/account.dto';
 
 /**
  * @openapi
@@ -77,6 +78,20 @@ import { z } from 'zod';
  *         original_filename:
  *           type: string
  *           description: Optional original filename before upload.
+ *     updatePasswordInput:
+ *       type: object
+ *       description: Payload For Updating User Password if user Logged in.
+ *       properties:
+ *         currentPassword:
+ *           type: string
+ *           minLength: 12
+ *           description: User Account Current Password
+ *         newPassword:
+ *           type: string
+ *           minLength: 12
+ *           description: >
+ *             Strong password that uses at least three of the four categories:
+ *             lowercase, uppercase, numbers, and special characters.
  */
 
 const AVAILABLE_FIELDS = ['name'];
@@ -195,6 +210,41 @@ registry.register(
   })
 );
 
+const updatePasswordSchema = z.object({
+  body: z.object({
+    currentPassword: z.preprocess(
+      (val) => {
+        if (Array.isArray(val)) return val[0];
+        if (val == null) return '';
+        return String(val);
+      },
+      z.string().min(1, { message: 'Password is required' })
+    ),
+    newPassword: z.preprocess(
+      (val) => {
+        if (Array.isArray(val)) return val[0];
+        if (val == null) return '';
+        return String(val);
+      },
+      z
+        .string()
+        .min(12, { message: 'Password must be at least 12 characters' })
+        .regex(passwordRegex, {
+          message:
+            'Password must include characters from at least three of these categories: lowercase letters, uppercase letters, numbers, special characters',
+        })
+    ),
+  }),
+});
+
+registry.register(
+  'updatePasswordInput',
+  updatePasswordSchema.shape.body.openapi({
+    description:
+      'Current password and new password are required to change the user’s password.',
+  })
+);
+
 type BaseUpdateUserType = z.infer<typeof updateUserSchema>;
 
 export type updateUserSchemaType = {
@@ -212,9 +262,11 @@ export type GenerateAvatarUploadUrlSchemaType = z.infer<
 export type ConfirmAvatarUploadSchemaType = z.infer<
   typeof confirmAvatarUploadSchema
 >;
+export type updatePasswordSchemaType = z.infer<typeof updatePasswordSchema>;
 
 export {
   updateUserSchema,
   generateAvatarUploadUrlSchema,
   confirmAvatarUploadSchema,
+  updatePasswordSchema,
 };

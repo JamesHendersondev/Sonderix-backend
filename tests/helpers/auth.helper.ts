@@ -4,11 +4,9 @@ import { RegisterUserInputType } from '@/modules/auth/auth.dto';
 import app from '../../src/app';
 import prisma from '@/lib/prisma';
 import { Role, Session, User } from '@prisma/client';
+import { passwordRegex } from '@/modules/account/account.dto';
 
 // Password Utils
-
-const passwordRegex =
-  /^(?=.{12,}$)(?:(?=.*\p{Ll})(?=.*\p{Lu})(?=.*\p{N})|(?=.*\p{Ll})(?=.*\p{Lu})(?=.*[\p{P}\p{S}])|(?=.*\p{Ll})(?=.*\p{N})(?=.*[\p{P}\p{S}])|(?=.*\p{Lu})(?=.*\p{N})(?=.*[\p{P}\p{S}])).+$/u;
 
 const genPassword = (): string => {
   let pwd = '';
