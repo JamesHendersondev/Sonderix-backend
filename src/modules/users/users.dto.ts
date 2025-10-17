@@ -298,9 +298,12 @@ export type ConfirmAvatarUploadSchemaType = z.infer<
 >;
 export type updatePasswordSchemaType = z.infer<typeof updatePasswordSchema>;
 
+export type updateEmailSchemaSchemaType = z.infer<typeof updateEmailSchema>;
+
 export {
   updateUserSchema,
   generateAvatarUploadUrlSchema,
   confirmAvatarUploadSchema,
   updatePasswordSchema,
+  updateEmailSchema,
 };

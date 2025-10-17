@@ -206,10 +206,60 @@ const updatePassword = async (
   }
 };
 
+const requestEmailChange = async (
+  userID: string,
+  newEmail: string,
+  currentPassword: string
+): Promise<void> => {
+  try {
+    const user = await usersRepository.findById(userID);
+
+    if (!user) {
+      throw new AppError({
+        message: ErrorCodes.USER.USER_NOT_FOUND.message,
+        statusCode: ErrorCodes.USER.USER_NOT_FOUND.statusCode,
+        isOperational: true,
+        code: ErrorCodes.USER.USER_NOT_FOUND.code,
+      });
+    }
+
+    const isValidPassword = await passwordUtils.comparePassword(
+      currentPassword,
+      user.hashedPassword
+    );
+
+    if (!isValidPassword) {
+      throw new AppError({
+        message: ErrorCodes.AUTH.INVALID_PASSWORD.message,
+        statusCode: ErrorCodes.AUTH.INVALID_PASSWORD.statusCode,
+        isOperational: true,
+        code: ErrorCodes.AUTH.INVALID_PASSWORD.code,
+      });
+    }
+
+    await usersRepository.updateEmailPending(user.id, newEmail);
+  } catch (err: unknown) {
+    if (err instanceof AppError) {
+      throw err;
+    }
+    const original = err instanceof Error ? err : new Error(String(err));
+    throw new AppError({
+      message: ErrorCodes.GENERAL.UNEXPECTED_ERROR.message,
+      statusCode: ErrorCodes.GENERAL.UNEXPECTED_ERROR.statusCode,
+      isOperational: false,
+      originalError: original,
+      isUnExpectedError: true,
+      code: ErrorCodes.GENERAL.UNEXPECTED_ERROR.code,
+      operation: 'Get User Profile',
+    });
+  }
+};
+
 export {
   getUserProfile,
   updateUserProfile,
   confirmAvatarUpload,
   generateAvatarUploadUrlService,
   updatePassword,
+  requestEmailChange,
 };

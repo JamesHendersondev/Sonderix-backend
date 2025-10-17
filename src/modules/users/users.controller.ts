@@ -5,6 +5,7 @@ import {
   GenerateAvatarUploadUrlSchemaType,
   updateUserSchemaType,
   updatePasswordSchemaType,
+  updateEmailSchemaSchemaType,
 } from './users.dto';
 import { TypedRequestHandler } from '@/shared/types/express.types';
 
@@ -103,10 +104,32 @@ const updatePassword: TypedRequestHandler<updatePasswordSchemaType> = async (
   }
 };
 
+const requestEmailChange: TypedRequestHandler<
+  updateEmailSchemaSchemaType
+> = async (req, res, next) => {
+  try {
+    const { userId } = req.user;
+    const { currentPassword, newEmail } = req.body;
+
+    const userService = await usersService.requestEmailChange(
+      userId,
+      newEmail,
+      currentPassword
+    );
+
+    res
+      .status(200)
+      .json({ message: 'Verification email sent to new address.' });
+  } catch (err: unknown) {
+    next(err);
+  }
+};
+
 export {
   getMe,
   updateMe,
   getAvatarUploadUrl,
   confirmAvatarUpload,
   updatePassword,
+  requestEmailChange,
 };

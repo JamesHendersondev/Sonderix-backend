@@ -466,6 +466,38 @@ const updateUser = async (
   }
 };
 
+const updateEmailPending = async (
+  id: string,
+  email: string
+): Promise<SanitizedUser> => {
+  try {
+    const updatedUser = await prisma.user.update({
+      where: {
+        id,
+      },
+      data: {
+        unconfirmedEmail: email,
+      },
+    });
+
+    return updatedUser;
+  } catch (err: unknown) {
+    if (err instanceof AppError) {
+      throw err;
+    }
+    const original = err instanceof Error ? err : new Error(String(err));
+    throw new AppError({
+      message: ErrorCodes.GENERAL.UNEXPECTED_ERROR.message,
+      statusCode: ErrorCodes.GENERAL.UNEXPECTED_ERROR.statusCode,
+      isOperational: false,
+      originalError: original,
+      isUnExpectedError: true,
+      operation: 'Updating User Email at Pending State',
+      code: ErrorCodes.GENERAL.UNEXPECTED_ERROR.code,
+    });
+  }
+};
+
 export {
   findByEmail,
   findByStripeCustomerId,
@@ -478,4 +510,5 @@ export {
   findAndDeleteToken,
   isUserVerified,
   updateUser,
+  updateEmailPending,
 };
