@@ -148,6 +148,11 @@ const ErrorCodes = {
       statusCode: 409,
       message: 'A user with this identifier already exists.',
     },
+    NEW_EMAIL_NOT_FOUND: {
+      code: 'NEW_EMAIL_NOT_FOUND',
+      statusCode: 404,
+      message: 'The new email provided for update was not found.',
+    },
   },
 
   /**

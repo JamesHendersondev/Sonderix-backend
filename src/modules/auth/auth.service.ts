@@ -147,7 +147,10 @@ const loginOut = async (userId: string, sessionId: string): Promise<void> => {
 
 const verifyEmail = async (token: string): Promise<void> => {
   const hashedToken = tokenUtils.hashToken(token);
-  await userRepository.findAndDeleteToken(hashedToken, 'EMAIL_VERIFICATION');
+  await userRepository.findAndDeleteToken(hashedToken, [
+    'EMAIL_VERIFICATION',
+    'EMAIL_CHANGE_VERIFICATION',
+  ]);
 };
 
 const resendVerificationEmail = async (email: string): Promise<void> => {

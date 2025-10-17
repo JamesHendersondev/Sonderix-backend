@@ -249,7 +249,7 @@ const requestEmailChange = async (
       user.id,
       hashedToken,
       verificationExpires,
-      'EMAIL_VERIFICATION'
+      'EMAIL_CHANGE_VERIFICATION'
     );
 
     await emailQueue.add('send-verification-email', {

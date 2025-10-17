@@ -314,12 +314,14 @@ const createVerificationToken = async (
 
 const findAndDeleteToken = async (
   hashedToken: string,
-  purpose: VerificationTokenPurpose
+  purpose: VerificationTokenPurpose[]
 ): Promise<{ userID: string; email: string }> => {
   try {
     const verificationToken = await prisma.verificationToken.findFirst({
       where: {
-        purpose,
+        purpose: {
+          in: purpose,
+        },
         hashedToken,
       },
       include: {
@@ -341,7 +343,9 @@ const findAndDeleteToken = async (
       await prisma.verificationToken.deleteMany({
         where: {
           identifier: verificationToken.identifier,
-          purpose,
+          purpose: {
+            in: purpose,
+          },
           hashedToken,
         },
       });
@@ -354,7 +358,7 @@ const findAndDeleteToken = async (
       });
     }
 
-    if (purpose === 'EMAIL_VERIFICATION') {
+    if (purpose.includes('EMAIL_VERIFICATION')) {
       await prisma.user.update({
         where: { id: verificationToken.identifier },
         data: {
@@ -363,10 +367,48 @@ const findAndDeleteToken = async (
       });
     }
 
+    if (purpose.includes('EMAIL_CHANGE_VERIFICATION')) {
+      const user = await prisma.user.findUnique({
+        where: {
+          id: verificationToken.identifier,
+        },
+      });
+
+      if (!user) {
+        throw new AppError({
+          message: ErrorCodes.AUTH.PASSWORD_RESET_SENT.message,
+          statusCode: ErrorCodes.AUTH.PASSWORD_RESET_SENT.statusCode,
+          isOperational: true,
+          code: ErrorCodes.AUTH.PASSWORD_RESET_SENT.code,
+        });
+      }
+
+      if (!user.unconfirmedEmail) {
+        throw new AppError({
+          message: ErrorCodes.USER.NEW_EMAIL_NOT_FOUND.message,
+          statusCode: ErrorCodes.USER.NEW_EMAIL_NOT_FOUND.statusCode,
+          isOperational: true,
+          code: ErrorCodes.USER.NEW_EMAIL_NOT_FOUND.code,
+        });
+      }
+
+      await prisma.user.update({
+        where: {
+          id: user.id,
+        },
+        data: {
+          email: user.unconfirmedEmail,
+          unconfirmedEmail: null,
+        },
+      });
+    }
+
     await prisma.verificationToken.deleteMany({
       where: {
         identifier: verificationToken.identifier,
-        purpose,
+        purpose: {
+          in: purpose,
+        },
         hashedToken,
       },
     });
