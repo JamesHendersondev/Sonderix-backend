@@ -4,8 +4,10 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+
 permissions:
   contents: read
+
 jobs:
   test-and-lint:
     name: Tests & Lint
@@ -33,6 +35,7 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
+
     env:
       NODE_ENV: "test"
       DATABASE_URL: "postgres://sonderix:sonderix@localhost:5432/sonderix_ci"
@@ -70,17 +73,23 @@ jobs:
       CLOUDINARY_CLOUD_NAME: "cloudinary-test"
       CLOUDINARY_API_KEY: "cloudinary-api-key"
       CLOUDINARY_API_SECRET: "cloudinary-api-secret"
+
     steps:
-      - name: checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: setup node
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: 8
+
+      - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: npm
+          cache: pnpm
 
-      - name: Generate JWT RSA keys & set env vars
+      - name: Generate JWT RSA keys
         shell: bash
         run: |
           set -euo pipefail
@@ -95,29 +104,29 @@ jobs:
             echo "JWT_PRIVATE_KEY_PEM_BASE64=$PRIV_B64"
           } >> "$GITHUB_ENV"
 
-      - name: install deps
-        run: npm ci
+      - name: Install dependencies
+        run: pnpm install
 
-      - name: prisma generate
-        run: npx prisma generate
+      - name: Prisma generate
+        run: pnpm prisma generate
         env:
           DATABASE_URL: ${{ env.DATABASE_URL }}
 
-      - name: prepare db
+      - name: Prepare database
         run: |
           if [ -d prisma/migrations ] && [ "$(ls -A prisma/migrations)" ]; then
-            npx prisma migrate deploy
+            pnpm prisma migrate deploy
           else
-            npx prisma db push --force-reset
+            pnpm prisma db push --force-reset
           fi
         env:
           DATABASE_URL: ${{ env.DATABASE_URL }}
 
-      - name: lint
-        run: npm run lint
+      - name: Lint
+        run: pnpm lint
 
-      - name: typecheck
-        run: npm run typecheck
+      - name: Typecheck
+        run: pnpm typecheck
 
-      - name: test
-        run: npm test
+      - name: Run tests
+        run: pnpm test
