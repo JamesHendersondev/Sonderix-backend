@@ -342,10 +342,10 @@ router.patch(
 /**
  * @openapi
  * /me/password:
- *   patch:
+ *   post:
  *     tags:
  *       - Users
- *     summary: Reset user Password if User logged in and Know he's Current Password
+ *     summary: Change User Email Address
  *     security:
  *       - bearerAuth: []
  *     requestBody:
@@ -353,10 +353,10 @@ router.patch(
  *       content:
  *         application/json:
  *           schema:
- *             $ref: '#/components/schemas/UpdatePasswordInput'
+ *             $ref: '#/components/schemas/UpdateEmailSchema'
  *     responses:
  *       '200':
- *         description: Password updated successfully.
+ *         description: Verification email sent to new address.
  *         content:
  *           application/json:
  *             schema:
@@ -367,7 +367,7 @@ router.patch(
  *                 message:
  *                   type: string
  *       '400':
- *         description: Request failed validation (e.g., new password does not meet complexity requirements).
+ *         description: Request failed validation
  *         content:
  *           application/json:
  *             schema:
@@ -378,9 +378,8 @@ router.patch(
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/ErrorResponse'
- *       '404':
- *         description: User associated with the access token could not be found.
- *         content:
+ *       '409':
+ *         description: User given New Email address already In use:
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/ErrorResponse'

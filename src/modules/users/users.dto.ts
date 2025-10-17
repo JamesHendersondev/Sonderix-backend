@@ -92,6 +92,17 @@ import { passwordRegex } from '../account/account.dto';
  *           description: >
  *             Strong password that uses at least three of the four categories:
  *             lowercase, uppercase, numbers, and special characters.
+ *     UpdateEmailSchema:
+ *       type: object
+ *       description: Payload For user Change email when Logged in.
+ *       properties:
+ *         currentPassword:
+ *           type: string
+ *           minLength: 12
+ *           description: User Account Current Password
+ *         newEmail:
+ *           type: string
+ *           description: Must be Working Non used Email address
  */
 
 const AVAILABLE_FIELDS = ['name'];
@@ -273,7 +284,7 @@ const updateEmailSchema = z.object({
 });
 
 registry.register(
-  'UpdatePasswordInput',
+  'UpdateEmailSchema',
   updateEmailSchema.shape.body.openapi({
     description: 'Email Change with Password.',
   })
