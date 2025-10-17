@@ -572,6 +572,31 @@ const createNewVerificationToken = async (
   }
 };
 
+const findEmailAlreadyUsed = async (email: string): Promise<boolean> => {
+  try {
+    const user = await prisma.user.findMany({
+      where: {
+        email,
+      },
+    });
+    return !!user;
+  } catch (err: unknown) {
+    if (err instanceof AppError) {
+      throw err;
+    }
+    const original = err instanceof Error ? err : new Error(String(err));
+    throw new AppError({
+      message: ErrorCodes.GENERAL.UNEXPECTED_ERROR.message,
+      statusCode: ErrorCodes.GENERAL.UNEXPECTED_ERROR.statusCode,
+      isOperational: false,
+      originalError: original,
+      isUnExpectedError: true,
+      operation: 'finding email Already used or not',
+      code: ErrorCodes.GENERAL.UNEXPECTED_ERROR.code,
+    });
+  }
+};
+
 export {
   findByEmail,
   findByStripeCustomerId,
@@ -586,4 +611,5 @@ export {
   updateUser,
   updateEmailPending,
   createNewVerificationToken,
+  findEmailAlreadyUsed,
 };

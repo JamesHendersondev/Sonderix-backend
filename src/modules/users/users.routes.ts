@@ -390,7 +390,7 @@ router.post(
   '/me/email',
   authMiddleware,
   validate(updateEmailSchema),
-  usersController.updatePassword
+  usersController.requestEmailChange
 );
 
 export default router;

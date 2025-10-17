@@ -111,11 +111,7 @@ const requestEmailChange: TypedRequestHandler<
     const { userId } = req.user;
     const { currentPassword, newEmail } = req.body;
 
-    const userService = await usersService.requestEmailChange(
-      userId,
-      newEmail,
-      currentPassword
-    );
+    await usersService.requestEmailChange(userId, newEmail, currentPassword);
 
     res
       .status(200)

@@ -239,6 +239,18 @@ const requestEmailChange = async (
       });
     }
 
+    const idUserWithEmail =
+      await usersRepository.findEmailAlreadyUsed(newEmail);
+
+    if (idUserWithEmail) {
+      throw new AppError({
+        message: ErrorCodes.USER.USER_ALREADY_EXISTS.message,
+        statusCode: ErrorCodes.USER.USER_ALREADY_EXISTS.statusCode,
+        isOperational: true,
+        code: ErrorCodes.USER.USER_ALREADY_EXISTS.code,
+      });
+    }
+
     await usersRepository.updateEmailPending(user.id, newEmail);
 
     const token = tokenUtils.generateToken();
