@@ -245,6 +245,40 @@ registry.register(
   })
 );
 
+const updateEmailSchema = z.object({
+  body: z.object({
+    newEmail: z.preprocess(
+      (val) => {
+        if (Array.isArray(val)) return val[0];
+        if (val == null) return '';
+        return String(val);
+      },
+      z.string().email({ message: 'Invalid email address' })
+    ),
+    currentPassword: z.preprocess(
+      (val) => {
+        if (Array.isArray(val)) return val[0];
+        if (val == null) return '';
+        return String(val);
+      },
+      z
+        .string()
+        .min(12, { message: 'Password must be at least 12 characters' })
+        .regex(passwordRegex, {
+          message:
+            'Password must include characters from at least three of these categories: lowercase letters, uppercase letters, numbers, special characters',
+        })
+    ),
+  }),
+});
+
+registry.register(
+  'UpdatePasswordInput',
+  updateEmailSchema.shape.body.openapi({
+    description: 'Email Change with Password.',
+  })
+);
+
 type BaseUpdateUserType = z.infer<typeof updateUserSchema>;
 
 export type updateUserSchemaType = {

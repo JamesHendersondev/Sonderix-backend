@@ -35,6 +35,7 @@ model User {
   email            String    @unique
   avatarUrl        String?
   hashedPassword   String
+  unconfirmedEmail String?
   emailVerified    DateTime?
   role             Role      @default(MEMBER)
   createdAt        DateTime  @default(now())
