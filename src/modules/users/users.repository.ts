@@ -498,6 +498,38 @@ const updateEmailPending = async (
   }
 };
 
+const createNewVerificationToken = async (
+  userId: string,
+  hashedToken: string,
+  expires: Date,
+  purpose: VerificationTokenPurpose
+): Promise<void> => {
+  try {
+    await prisma.verificationToken.create({
+      data: {
+        identifier: userId,
+        hashedToken,
+        expires,
+        purpose,
+      },
+    });
+  } catch (err: unknown) {
+    if (err instanceof AppError) {
+      throw err;
+    }
+    const original = err instanceof Error ? err : new Error(String(err));
+    throw new AppError({
+      message: ErrorCodes.GENERAL.UNEXPECTED_ERROR.message,
+      statusCode: ErrorCodes.GENERAL.UNEXPECTED_ERROR.statusCode,
+      isOperational: false,
+      originalError: original,
+      isUnExpectedError: true,
+      operation: 'Creating New Verification Token',
+      code: ErrorCodes.GENERAL.UNEXPECTED_ERROR.code,
+    });
+  }
+};
+
 export {
   findByEmail,
   findByStripeCustomerId,
@@ -511,4 +543,5 @@ export {
   isUserVerified,
   updateUser,
   updateEmailPending,
+  createNewVerificationToken,
 };

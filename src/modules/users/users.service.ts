@@ -16,6 +16,8 @@ import {
 } from '@/shared/utils/storage/providers/cloudinary';
 import type { ConfirmAvatarUploadSchemaType } from './users.dto';
 import * as authRepository from '@/modules/auth/auth.repository';
+import * as tokenUtils from '@/shared/utils/verification-token';
+import emailQueue from '@/lib/queue';
 
 type ConfirmAvatarUploadPayload = ConfirmAvatarUploadSchemaType['body'];
 
@@ -238,6 +240,23 @@ const requestEmailChange = async (
     }
 
     await usersRepository.updateEmailPending(user.id, newEmail);
+
+    const token = tokenUtils.generateToken();
+    const hashedToken = tokenUtils.hashToken(token);
+    const verificationExpires = new Date(Date.now() + 1000 * 60 * 60 * 24);
+
+    await usersRepository.createNewVerificationToken(
+      user.id,
+      hashedToken,
+      verificationExpires,
+      'EMAIL_VERIFICATION'
+    );
+
+    await emailQueue.add('send-verification-email', {
+      email: newEmail,
+      name: user.name,
+      token: token,
+    });
   } catch (err: unknown) {
     if (err instanceof AppError) {
       throw err;
