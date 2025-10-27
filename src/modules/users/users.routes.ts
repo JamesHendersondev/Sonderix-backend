@@ -1,6 +1,7 @@
-import express from 'express';
-import authMiddleware from '@/shared/middleware/auth.middleware';
 import * as usersController from '@/modules/users/users.controller';
+import authMiddleware from '@/shared/middleware/auth.middleware';
+import validate from '@/shared/middleware/validate.middleware';
+import express from 'express';
 import {
   confirmAvatarUploadSchema,
   generateAvatarUploadUrlSchema,
@@ -8,7 +9,6 @@ import {
   updatePasswordSchema,
   updateUserSchema,
 } from './users.dto';
-import validate from '@/shared/middleware/validate.middleware';
 
 const router = express.Router();
 
@@ -379,7 +379,8 @@ router.patch(
  *             schema:
  *               $ref: '#/components/schemas/ErrorResponse'
  *       '409':
- *         description: User given New Email address already In use:
+ *         description: "User given New Email address already In use"
+ *         content:
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/ErrorResponse'
