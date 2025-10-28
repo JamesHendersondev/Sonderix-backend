@@ -1,18 +1,12 @@
 import prisma from '@/lib/prisma';
-import AppError from '@/shared/utils/api-error';
-import {
-  Prisma,
-  Session,
-  User,
-  VerificationTokenPurpose,
-} from '@prisma/client';
 import {
   SanitizedUser,
   VerificationEmailInput,
 } from '@/modules/auth/auth.types';
-import { isBefore } from 'date-fns';
 import ErrorCodes from '@/shared/constants/error-codes';
-import { clearSession } from '../auth/auth.cache';
+import AppError from '@/shared/utils/api-error';
+import { Prisma, User, VerificationTokenPurpose } from '@prisma/client';
+import { isBefore } from 'date-fns';
 
 const sanitizeUser = (user: User): SanitizedUser => ({
   id: user.id,
@@ -358,7 +352,7 @@ const findAndDeleteToken = async (
       });
     }
 
-    if (purpose.includes('EMAIL_VERIFICATION')) {
+    if (verificationToken.purpose === 'EMAIL_VERIFICATION') {
       await prisma.user.update({
         where: { id: verificationToken.identifier },
         data: {
@@ -367,7 +361,7 @@ const findAndDeleteToken = async (
       });
     }
 
-    if (purpose.includes('EMAIL_CHANGE_VERIFICATION')) {
+    if (verificationToken.purpose === 'EMAIL_CHANGE_VERIFICATION') {
       const user = await prisma.user.findUnique({
         where: {
           id: verificationToken.identifier,
@@ -598,18 +592,18 @@ const findEmailAlreadyUsed = async (email: string): Promise<boolean> => {
 };
 
 export {
-  findByEmail,
-  findByStripeCustomerId,
-  findById,
+  createNewVerificationToken,
   createUser,
   createUserWithVerificationToken,
-  updateStripeCustomerId,
-  updateUserPassword,
   createVerificationToken,
   findAndDeleteToken,
-  isUserVerified,
-  updateUser,
-  updateEmailPending,
-  createNewVerificationToken,
+  findByEmail,
+  findById,
+  findByStripeCustomerId,
   findEmailAlreadyUsed,
+  isUserVerified,
+  updateEmailPending,
+  updateStripeCustomerId,
+  updateUser,
+  updateUserPassword,
 };

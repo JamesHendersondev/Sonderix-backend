@@ -1,14 +1,14 @@
+import prisma from '@/lib/prisma';
+import emailQueue from '@/lib/queue';
+import { passwordRegex } from '@/modules/account/account.dto';
+import { RegisterUserInputType } from '@/modules/auth/auth.dto';
+import type { SanitizedUser } from '@/modules/auth/auth.types';
+import ErrorCodes from '@/shared/constants/error-codes';
+import { faker } from '@faker-js/faker';
+import { subMinutes } from 'date-fns';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import app from '../../src/app';
-import { RegisterUserInputType } from '@/modules/auth/auth.dto';
-import type { SanitizedUser } from '@/modules/auth/auth.types';
-import { faker } from '@faker-js/faker';
-import emailQueue from '@/lib/queue';
-import prisma from '@/lib/prisma';
-import { subMinutes } from 'date-fns';
-import ErrorCodes from '@/shared/constants/error-codes';
-import { passwordRegex } from '@/modules/account/account.dto';
 
 const genPassword = (): string => {
   const pwd = faker.internet.password({
