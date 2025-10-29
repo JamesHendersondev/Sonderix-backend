@@ -43,7 +43,7 @@ const resetPassword = async (
     'PASSWORD_RESET',
   ]);
   const hashedPassword = await passwordUtils.hashPassword(newPassword);
-  await userRepository.updateUserPassword(user.userID, hashedPassword);
+  await userRepository.updateUserPassword(user.userId, hashedPassword);
 };
 
 export { PasswordResetVerification, resetPassword };
