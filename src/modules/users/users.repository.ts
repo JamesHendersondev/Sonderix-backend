@@ -372,7 +372,11 @@ const createVerificationToken = async (
 const findAndDeleteToken = async (
   hashedToken: string,
   purpose: VerificationTokenPurpose[]
-): Promise<{ userID: string; email: string }> => {
+): Promise<{
+  userId: string;
+  purpose: VerificationTokenPurpose;
+  unconfirmedEmail?: string | null;
+}> => {
   try {
     const verificationToken = await prisma.verificationToken.findFirst({
       where: {
@@ -414,65 +418,14 @@ const findAndDeleteToken = async (
         code: ErrorCodes.AUTH.VERIFICATION_TOKEN_EXPIRED.code,
       });
     }
-
-    if (verificationToken.purpose === 'EMAIL_VERIFICATION') {
-      await prisma.user.update({
-        where: { id: verificationToken.identifier },
-        data: {
-          emailVerified: new Date(),
-        },
-      });
-    }
-
-    if (verificationToken.purpose === 'EMAIL_CHANGE_VERIFICATION') {
-      const user = await prisma.user.findUnique({
-        where: {
-          id: verificationToken.identifier,
-        },
-      });
-
-      if (!user) {
-        throw new AppError({
-          message: ErrorCodes.AUTH.PASSWORD_RESET_SENT.message,
-          statusCode: ErrorCodes.AUTH.PASSWORD_RESET_SENT.statusCode,
-          isOperational: true,
-          code: ErrorCodes.AUTH.PASSWORD_RESET_SENT.code,
-        });
-      }
-
-      if (!user.unconfirmedEmail) {
-        throw new AppError({
-          message: ErrorCodes.USER.NEW_EMAIL_NOT_FOUND.message,
-          statusCode: ErrorCodes.USER.NEW_EMAIL_NOT_FOUND.statusCode,
-          isOperational: true,
-          code: ErrorCodes.USER.NEW_EMAIL_NOT_FOUND.code,
-        });
-      }
-
-      await prisma.user.update({
-        where: {
-          id: user.id,
-        },
-        data: {
-          email: user.unconfirmedEmail,
-          unconfirmedEmail: null,
-        },
-      });
-    }
-
     await prisma.verificationToken.deleteMany({
-      where: {
-        identifier: verificationToken.identifier,
-        purpose: {
-          in: purpose,
-        },
-        hashedToken,
-      },
+      where: { hashedToken, purpose: { in: purpose } },
     });
 
     return {
-      userID: verificationToken.user.id,
-      email: verificationToken.user.email,
+      userId: verificationToken.identifier,
+      purpose: verificationToken.purpose,
+      unconfirmedEmail: verificationToken.user.unconfirmedEmail,
     };
   } catch (err: unknown) {
     if (err instanceof AppError) {
@@ -597,6 +550,65 @@ const updateEmailPending = async (
   }
 };
 
+const updateEmail = async (
+  id: string,
+  newEmail: string
+): Promise<SanitizedUser> => {
+  try {
+    const updatedUser = await prisma.user.update({
+      where: {
+        id,
+      },
+      data: {
+        email: newEmail,
+      },
+    });
+
+    return updatedUser;
+  } catch (err: unknown) {
+    if (err instanceof AppError) {
+      throw err;
+    }
+    const original = err instanceof Error ? err : new Error(String(err));
+    throw new AppError({
+      message: ErrorCodes.GENERAL.UNEXPECTED_ERROR.message,
+      statusCode: ErrorCodes.GENERAL.UNEXPECTED_ERROR.statusCode,
+      isOperational: false,
+      originalError: original,
+      isUnExpectedError: true,
+      operation: 'Updating User Email',
+      code: ErrorCodes.GENERAL.UNEXPECTED_ERROR.code,
+    });
+  }
+};
+
+const updateVerificationState = async (id: string): Promise<SanitizedUser> => {
+  try {
+    const updatedUser = await prisma.user.update({
+      where: { id },
+      data: {
+        emailVerified: new Date(),
+      },
+    });
+
+    return updatedUser;
+  } catch (err: unknown) {
+    if (err instanceof AppError) {
+      throw err;
+    }
+    const original = err instanceof Error ? err : new Error(String(err));
+    throw new AppError({
+      message: ErrorCodes.GENERAL.UNEXPECTED_ERROR.message,
+      statusCode: ErrorCodes.GENERAL.UNEXPECTED_ERROR.statusCode,
+      isOperational: false,
+      originalError: original,
+      isUnExpectedError: true,
+      operation: 'Updating User Email Verification Status',
+      code: ErrorCodes.GENERAL.UNEXPECTED_ERROR.code,
+    });
+  }
+};
+
 const createNewVerificationToken = async (
   userId: string,
   hashedToken: string,
@@ -665,8 +677,10 @@ export {
   findByStripeCustomerId,
   findEmailAlreadyUsed,
   isUserVerified,
+  updateEmail,
   updateEmailPending,
   updateStripeCustomerId,
   updateUser,
   updateUserPassword,
+  updateVerificationState,
 };

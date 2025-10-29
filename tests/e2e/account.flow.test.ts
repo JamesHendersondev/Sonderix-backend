@@ -47,6 +47,10 @@ describe('Test Suite for Password Reset | /forgot-password, /reset-password', ()
       .post('/reset-password')
       .send({ token, password: newPassword });
 
+    console.log('\x1b[1;32m' + '='.repeat(50) + '\x1b[0m');
+    console.log(resResetPassword.body);
+    console.log('\x1b[1;31m' + '-'.repeat(50) + '\x1b[0m');
+
     expect(resResetPassword.status).toBe(200);
     expect(resResetPassword.body.message).toBe(
       'Your password has been reset successfully. Please log in again.'

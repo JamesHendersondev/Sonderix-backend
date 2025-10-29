@@ -1,17 +1,17 @@
 import emailQueue from '@/lib/queue';
-import * as userRepository from '@/modules/users/users.repository';
-import * as passwordUtils from '@/shared/utils/password';
-import AppError from '@/shared/utils/api-error';
+import * as authCache from '@/modules/auth/auth.cache';
 import { RegisterUserData, SanitizedUser } from '@/modules/auth/auth.types';
-import * as tokenUtils from '@/shared/utils/verification-token';
-import ErrorCodes from '@/shared/constants/error-codes';
-import * as jwtUtils from '@/shared/utils/jwt';
 import * as tfaModel from '@/modules/tfa/tfa.repository';
+import * as userRepository from '@/modules/users/users.repository';
+import ErrorCodes from '@/shared/constants/error-codes';
+import AppError from '@/shared/utils/api-error';
 import * as cryptoModel from '@/shared/utils/crypto';
+import * as jwtUtils from '@/shared/utils/jwt';
+import * as passwordUtils from '@/shared/utils/password';
+import * as tokenUtils from '@/shared/utils/verification-token';
+import { addSeconds, isAfter, isBefore } from 'date-fns';
 import { verifyTotpToken } from '../tfa/tfa.util';
 import * as authRepository from './auth.repository';
-import { addSeconds, isAfter, isBefore } from 'date-fns';
-import * as authCache from '@/modules/auth/auth.cache';
 
 const registerUser = async (data: RegisterUserData): Promise<SanitizedUser> => {
   if (await userRepository.findByEmail(data.email)) {
@@ -147,10 +147,28 @@ const loginOut = async (userId: string, sessionId: string): Promise<void> => {
 
 const verifyEmail = async (token: string): Promise<void> => {
   const hashedToken = tokenUtils.hashToken(token);
-  await userRepository.findAndDeleteToken(hashedToken, [
-    'EMAIL_VERIFICATION',
-    'EMAIL_CHANGE_VERIFICATION',
-  ]);
+  const { userId, purpose, unconfirmedEmail } =
+    await userRepository.findAndDeleteToken(hashedToken, [
+      'EMAIL_VERIFICATION',
+      'EMAIL_CHANGE_VERIFICATION',
+    ]);
+
+  if (purpose === 'EMAIL_CHANGE_VERIFICATION') {
+    if (!unconfirmedEmail) {
+      throw new AppError({
+        message: ErrorCodes.USER.NEW_EMAIL_NOT_FOUND.message,
+        statusCode: ErrorCodes.USER.NEW_EMAIL_NOT_FOUND.statusCode,
+        code: ErrorCodes.USER.NEW_EMAIL_NOT_FOUND.code,
+        isOperational: true,
+      });
+    }
+
+    await userRepository.updateEmail(userId, unconfirmedEmail);
+  }
+
+  if (purpose === 'EMAIL_VERIFICATION') {
+    await userRepository.updateVerificationState(userId);
+  }
 };
 
 const resendVerificationEmail = async (email: string): Promise<void> => {
@@ -423,11 +441,11 @@ const sessionRefresh = async (
 };
 
 export {
-  registerUser,
-  verifyEmail,
-  resendVerificationEmail,
-  loginUser,
   loginOut,
-  verifyTfaLogin,
+  loginUser,
+  registerUser,
+  resendVerificationEmail,
   sessionRefresh,
+  verifyEmail,
+  verifyTfaLogin,
 };
