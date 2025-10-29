@@ -1,23 +1,22 @@
+import emailQueue from '@/lib/queue';
+import * as usersRepository from '@/modules/users/users.repository';
 import ErrorCodes from '@/shared/constants/error-codes';
 import AppError from '@/shared/utils/api-error';
-import * as usersRepository from '@/modules/users/users.repository';
-import { SanitizedUser } from '../auth/auth.types';
 import * as passwordUtils from '@/shared/utils/password';
 import {
+  ALLOWED_CLOUDINARY_FORMATS,
   generateAvatarUploadUrl,
   MAX_AVATAR_SIZE_BYTES,
-  ALLOWED_CLOUDINARY_FORMATS,
 } from '@/shared/utils/storage';
 import {
   deleteAsset,
   GenerateSignedUploadType,
-  verifyUploadResponse,
   getAssetDetails,
+  verifyUploadResponse,
 } from '@/shared/utils/storage/providers/cloudinary';
-import type { ConfirmAvatarUploadSchemaType } from './users.dto';
-import * as authRepository from '@/modules/auth/auth.repository';
 import * as tokenUtils from '@/shared/utils/verification-token';
-import emailQueue from '@/lib/queue';
+import { SanitizedUser } from '../auth/auth.types';
+import type { ConfirmAvatarUploadSchemaType } from './users.dto';
 
 type ConfirmAvatarUploadPayload = ConfirmAvatarUploadSchemaType['body'];
 
@@ -189,8 +188,11 @@ const updatePassword = async (
 
     const newHashedPassword = await passwordUtils.hashPassword(newPassword);
 
-    await usersRepository.updateUserPassword(userID, newHashedPassword);
-    await authRepository.deleteAllUserSessionsExceptCurrent(userID, sessionId);
+    await usersRepository.updateUserPassword(
+      userID,
+      newHashedPassword,
+      sessionId
+    );
   } catch (err: unknown) {
     if (err instanceof AppError) {
       throw err;
@@ -287,10 +289,10 @@ const requestEmailChange = async (
 };
 
 export {
-  getUserProfile,
-  updateUserProfile,
   confirmAvatarUpload,
   generateAvatarUploadUrlService,
-  updatePassword,
+  getUserProfile,
   requestEmailChange,
+  updatePassword,
+  updateUserProfile,
 };

@@ -5,7 +5,12 @@ import {
 } from '@/modules/auth/auth.types';
 import ErrorCodes from '@/shared/constants/error-codes';
 import AppError from '@/shared/utils/api-error';
-import { Prisma, User, VerificationTokenPurpose } from '@prisma/client';
+import {
+  Prisma,
+  Session,
+  User,
+  VerificationTokenPurpose,
+} from '@prisma/client';
 import { isBefore } from 'date-fns';
 
 const sanitizeUser = (user: User): SanitizedUser => ({
@@ -226,17 +231,55 @@ const createUserWithVerificationToken = async (
 
 const updateUserPassword = async (
   userID: string,
-  hashedPassword: string
+  hashedPassword: string,
+  sessionId?: string
 ): Promise<void> => {
   try {
-    await prisma.user.update({
-      where: {
-        id: userID,
-      },
-      data: {
-        hashedPassword,
-      },
-    });
+    if (sessionId) {
+      const allSessions = await prisma.session.findMany({
+        where: {
+          userId: userID,
+        },
+      });
+
+      const allSessionWithoutCurrent = allSessions
+        .filter((session) => session.id !== sessionId)
+        .map((session: Session) => session.id);
+
+      await prisma.$transaction([
+        prisma.user.update({
+          where: {
+            id: userID,
+          },
+          data: {
+            hashedPassword,
+          },
+        }),
+        prisma.session.deleteMany({
+          where: {
+            id: {
+              in: allSessionWithoutCurrent,
+            },
+          },
+        }),
+      ]);
+    } else {
+      await prisma.$transaction([
+        prisma.user.update({
+          where: {
+            id: userID,
+          },
+          data: {
+            hashedPassword,
+          },
+        }),
+        prisma.session.deleteMany({
+          where: {
+            userId: userID,
+          },
+        }),
+      ]);
+    }
   } catch (err: unknown) {
     if (err instanceof AppError) {
       throw err;

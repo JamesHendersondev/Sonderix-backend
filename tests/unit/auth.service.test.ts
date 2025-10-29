@@ -1,7 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Prisma, User as PrismaUser, Role, Session } from '@prisma/client';
 import type { Job } from 'bullmq';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import ErrorCodes from '../../src/shared/constants/error-codes';
-import type { Prisma, Role, Session, User as PrismaUser } from '@prisma/client';
 
 process.env.SKIP_DB_CLEANUP = 'true';
 
@@ -60,18 +60,18 @@ vi.mock('../../src/lib/queue', () => ({
   },
 }));
 
-import * as authService from '../../src/modules/auth/auth.service';
-import * as userRepository from '../../src/modules/users/users.repository';
-import * as passwordUtils from '../../src/shared/utils/password';
-import * as tokenUtils from '../../src/shared/utils/verification-token';
-import * as authRepository from '../../src/modules/auth/auth.repository';
-import * as tfaRepository from '../../src/modules/tfa/tfa.repository';
-import * as cryptoUtils from '../../src/shared/utils/crypto';
-import * as tfaUtil from '../../src/modules/tfa/tfa.util';
-import * as jwtUtils from '../../src/shared/utils/jwt';
-import emailQueue from '../../src/lib/queue';
 import { SanitizedUser } from '@/modules/auth/auth.types';
 import type { AccessTokenPayload } from '@/shared/utils/jwt';
+import emailQueue from '../../src/lib/queue';
+import * as authRepository from '../../src/modules/auth/auth.repository';
+import * as authService from '../../src/modules/auth/auth.service';
+import * as tfaRepository from '../../src/modules/tfa/tfa.repository';
+import * as tfaUtil from '../../src/modules/tfa/tfa.util';
+import * as userRepository from '../../src/modules/users/users.repository';
+import * as cryptoUtils from '../../src/shared/utils/crypto';
+import * as jwtUtils from '../../src/shared/utils/jwt';
+import * as passwordUtils from '../../src/shared/utils/password';
+import * as tokenUtils from '../../src/shared/utils/verification-token';
 
 const mockedUserRepository = vi.mocked(userRepository);
 const mockedPasswordUtils = vi.mocked(passwordUtils);
@@ -90,6 +90,7 @@ const queueJobMock = {
 
 const buildUser = (overrides: Partial<PrismaUser> = {}): PrismaUser => {
   const now = new Date();
+
   const base: PrismaUser = {
     id: 'user-id',
     email: 'user@example.com',
@@ -101,6 +102,7 @@ const buildUser = (overrides: Partial<PrismaUser> = {}): PrismaUser => {
     createdAt: now,
     updatedAt: now,
     stripeCustomerId: null,
+    unconfirmedEmail: null,
   };
 
   return { ...base, ...overrides };
@@ -217,6 +219,7 @@ describe('auth.service registerUser', () => {
       updatedAt: new Date('2024-01-01T00:00:00Z'),
       stripeCustomerId: null,
       avatarUrl: null,
+      unconfirmedEmail: null,
     };
 
     mockedUserRepository.findByEmail.mockResolvedValue(existingUser);
