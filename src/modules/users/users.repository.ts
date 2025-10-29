@@ -12,6 +12,7 @@ import {
   VerificationTokenPurpose,
 } from '@prisma/client';
 import { isBefore } from 'date-fns';
+import { clearSession } from '../auth/auth.cache';
 
 const sanitizeUser = (user: User): SanitizedUser => ({
   id: user.id,
@@ -229,19 +230,53 @@ const createUserWithVerificationToken = async (
   }
 };
 
+/*
+    if (sessions.length > 0) {
+      await Promise.all(
+        sessions.map(async ({ id }) => {
+          await clearSession(id);
+        })
+      );
+    }
+      */
 const updateUserPassword = async (
   userID: string,
   hashedPassword: string,
   sessionId?: string
 ): Promise<void> => {
   try {
-    if (sessionId) {
-      const allSessions = await prisma.session.findMany({
-        where: {
-          userId: userID,
-        },
-      });
+    const allSessions = await prisma.session.findMany({
+      where: {
+        userId: userID,
+      },
+    });
 
+    if (!sessionId) {
+      await prisma.$transaction([
+        prisma.user.update({
+          where: {
+            id: userID,
+          },
+          data: {
+            hashedPassword,
+          },
+        }),
+        prisma.session.deleteMany({
+          where: {
+            userId: userID,
+          },
+        }),
+      ]);
+
+      if (allSessions.length > 0) {
+        await Promise.all(
+          allSessions.map(async ({ id }) => {
+            await clearSession(id);
+          })
+        );
+      }
+      return;
+    } else {
       const allSessionWithoutCurrent = allSessions
         .filter((session) => session.id !== sessionId)
         .map((session: Session) => session.id);
@@ -263,22 +298,7 @@ const updateUserPassword = async (
           },
         }),
       ]);
-    } else {
-      await prisma.$transaction([
-        prisma.user.update({
-          where: {
-            id: userID,
-          },
-          data: {
-            hashedPassword,
-          },
-        }),
-        prisma.session.deleteMany({
-          where: {
-            userId: userID,
-          },
-        }),
-      ]);
+      return;
     }
   } catch (err: unknown) {
     if (err instanceof AppError) {

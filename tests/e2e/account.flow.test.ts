@@ -1,10 +1,10 @@
+import emailQueue from '@/lib/queue';
+import type { SanitizedUser } from '@/modules/auth/auth.types';
+import ErrorCodes from '@/shared/constants/error-codes';
 import request from 'supertest';
+import createTestAccount, { genPassword } from 'tests/helpers/auth.helper';
 import { describe, expect, it } from 'vitest';
 import app from '../../src/app';
-import type { SanitizedUser } from '@/modules/auth/auth.types';
-import createTestAccount, { genPassword } from 'tests/helpers/auth.helper';
-import ErrorCodes from '@/shared/constants/error-codes';
-import emailQueue from '@/lib/queue';
 
 describe('Test Suite for Password Reset | /forgot-password, /reset-password', () => {
   it('should send the password reset email when request is made', async () => {
@@ -103,6 +103,10 @@ describe('Test Suite for Password Reset | /forgot-password, /reset-password', ()
       .get('/me')
       .set('Accept', 'application/json')
       .set('authorization', `Bearer ${userData.accessToken}`);
+
+    console.log('\x1b[1;32m' + '='.repeat(50) + '\x1b[0m');
+    console.log(testOldAccessToken.body);
+    console.log('\x1b[1;31m' + '-'.repeat(50) + '\x1b[0m');
 
     expect(testOldAccessToken.status).toBe(
       ErrorCodes.AUTH.SESSION_NOT_FOUND.statusCode
