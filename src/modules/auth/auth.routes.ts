@@ -459,7 +459,7 @@ router.delete('/sessions/:sessionId', authMiddleware, controller.revokeSession);
 /**
  * @openapi
  * /sessions/others:
- *   get:
+ *   delete:
  *     tags:
  *       - Auth
  *     summary: get all session related to user without current user session
@@ -469,7 +469,7 @@ router.delete('/sessions/:sessionId', authMiddleware, controller.revokeSession);
  *       '200':
  *         description: all session without current session
  */
-router.get(
+router.delete(
   '/sessions/others',
   authMiddleware,
   controller.revokeAllOtherSessions

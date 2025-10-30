@@ -460,11 +460,15 @@ const listUserSessions = async (
 
   if (session && session.length > 0) {
     session.forEach(async (session: Session) => {
-      const result: UAParser.IResult | null = (() => {
+      const result: string | null = (() => {
         if (session.userAgent) {
           const parser = new UAParser(session.userAgent);
           const result = parser.getResult();
-          return result;
+
+          const browserName = result.browser.name || 'Unknown Browser';
+          const osName = result.os.name || 'Unknown OS';
+
+          return `${browserName} on ${osName}`;
         }
         return null;
       })();
@@ -472,7 +476,7 @@ const listUserSessions = async (
       newSession.push({
         id: session.id,
         ipAddress: session.ipAddress,
-        device: result?.device ? JSON.stringify(result.device) : null,
+        device: result,
         lastUsedAt: session.last_used_at,
         isCurrent: currentSessionId === session.id ? true : false,
       });
