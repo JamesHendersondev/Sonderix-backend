@@ -213,13 +213,68 @@ const getCsrfToken = async (
   }
 };
 
+const listSessions = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  try {
+    const { userId, sessionID } = req.user;
+    const sessions = await authService.listUserSessions(userId, sessionID);
+    res.status(200).json({ sessions });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const revokeSession = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  try {
+    const { userId } = req.user;
+    const { sessionId } = req.params;
+
+    if (!sessionId) {
+      throw new AppError({
+        message: ErrorCodes.AUTH.SESSION_ID_REQUIRED.message,
+        statusCode: ErrorCodes.AUTH.SESSION_ID_REQUIRED.statusCode,
+        isOperational: false,
+        code: ErrorCodes.AUTH.SESSION_ID_REQUIRED.code,
+      });
+    }
+    authService.revokeSession(sessionId, userId);
+    res.status(204);
+  } catch (error) {
+    next(error);
+  }
+};
+
+const revokeAllOtherSessions = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  try {
+    const { userId, sessionID } = req.user;
+    authService.revokeAllOtherSessions(userId, sessionID);
+    res.status(204);
+  } catch (error) {
+    next(error);
+  }
+};
+
 export {
   getCsrfToken,
+  listSessions,
   login,
   logout,
   refreshSession,
   register,
   reSendEmailVerify,
+  revokeAllOtherSessions,
+  revokeSession,
   verify2fa,
   verifyEmail,
 };
