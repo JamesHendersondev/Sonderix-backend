@@ -116,6 +116,7 @@
     "stripe": "^18.5.0",
     "swagger-jsdoc": "^6.2.8",
     "swagger-ui-express": "^5.0.1",
+    "ua-parser-js": "^2.0.6",
     "zod": "^4.0.5"
   }
 }

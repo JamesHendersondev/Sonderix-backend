@@ -1,8 +1,8 @@
-import validate from '@/shared/middleware/validate.middleware';
-import * as validateSchema from '@/modules/auth/auth.dto';
 import * as controller from '@/modules/auth/auth.controller';
-import express from 'express';
+import * as validateSchema from '@/modules/auth/auth.dto';
 import authMiddleware from '@/shared/middleware/auth.middleware';
+import validate from '@/shared/middleware/validate.middleware';
+import express from 'express';
 
 const router = express.Router();
 

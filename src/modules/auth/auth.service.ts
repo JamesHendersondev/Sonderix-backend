@@ -9,7 +9,9 @@ import * as cryptoModel from '@/shared/utils/crypto';
 import * as jwtUtils from '@/shared/utils/jwt';
 import * as passwordUtils from '@/shared/utils/password';
 import * as tokenUtils from '@/shared/utils/verification-token';
+import { Session } from '@prisma/client';
 import { addSeconds, isAfter, isBefore } from 'date-fns';
+import { UAParser } from 'ua-parser-js';
 import { verifyTotpToken } from '../tfa/tfa.util';
 import * as authRepository from './auth.repository';
 
@@ -440,11 +442,70 @@ const sessionRefresh = async (
   }
 };
 
+type parsedUserSessions = {
+  id: string;
+  ipAddress: string | null;
+  device: string | null;
+  lastUsedAt: Date;
+  isCurrent: boolean;
+};
+
+const listUserSessions = async (
+  userId: string,
+  currentSessionId: string
+): Promise<parsedUserSessions[] | []> => {
+  const session = await authRepository.findSessionsByUserId(userId);
+
+  const newSession: parsedUserSessions[] = [];
+
+  if (session && session.length > 0) {
+    session.forEach(async (session: Session) => {
+      const result: UAParser.IResult | null = (() => {
+        if (session.userAgent) {
+          const parser = new UAParser(session.userAgent);
+          const result = parser.getResult();
+          return result;
+        }
+        return null;
+      })();
+
+      newSession.push({
+        id: session.id,
+        ipAddress: session.ipAddress,
+        device: result?.device ? JSON.stringify(result.device) : null,
+        lastUsedAt: session.last_used_at,
+        isCurrent: currentSessionId === session.id ? true : false,
+      });
+    });
+  }
+  return newSession;
+};
+
+const revokeSession = async (
+  sessionIdToRevoke: string,
+  requestingUserId: string
+): Promise<void> => {
+  authRepository.deleteSessionByIdAndUserId(
+    sessionIdToRevoke,
+    requestingUserId
+  );
+};
+
+const revokeAllOtherSessions = async (
+  userId: string,
+  currentSessionId: string
+): Promise<void> => {
+  authRepository.deleteAllUserSessionsExceptCurrent(userId, currentSessionId);
+};
+
 export {
+  listUserSessions,
   loginOut,
   loginUser,
   registerUser,
   resendVerificationEmail,
+  revokeAllOtherSessions,
+  revokeSession,
   sessionRefresh,
   verifyEmail,
   verifyTfaLogin,

@@ -46,6 +46,12 @@ const ErrorCodes = {
    * Errors related to user authentication and authorization
    */
   AUTH: {
+    SESSION_ID_REQUIRED: {
+      code: 'SESSION_ID_REQUIRED',
+      statusCode: 400,
+      message: 'Session ID is required in the request parameters.',
+    },
+
     AUTHENTICATOR_NOT_FOUND: {
       code: 'AUTHENTICATOR_NOT_FOUND',
       statusCode: 404,

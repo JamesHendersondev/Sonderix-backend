@@ -1,17 +1,17 @@
-import * as authService from '@/modules/auth/auth.service';
-import { SanitizedUser } from '@/modules/auth/auth.types';
-import { TypedRequestHandler } from '@/shared/types/express.types';
+import { env } from '@/config/env';
 import {
-  RegisterUserInputType,
-  VerifyEmailInputType,
   LoginInputType,
+  RegisterUserInputType,
   resendEmailInputType,
   verify2faType,
+  VerifyEmailInputType,
 } from '@/modules/auth/auth.dto';
-import { env } from '@/config/env';
-import { NextFunction, Request, Response } from 'express';
-import AppError from '@/shared/utils/api-error';
+import * as authService from '@/modules/auth/auth.service';
+import { SanitizedUser } from '@/modules/auth/auth.types';
 import ErrorCodes from '@/shared/constants/error-codes';
+import { TypedRequestHandler } from '@/shared/types/express.types';
+import AppError from '@/shared/utils/api-error';
+import { NextFunction, Request, Response } from 'express';
 
 const clearRefreshTokenCookie = (res: Response) => {
   res.cookie(env.COOKIE_REFRESH_NAME, '', {
@@ -214,12 +214,12 @@ const getCsrfToken = async (
 };
 
 export {
-  register,
-  verifyEmail,
+  getCsrfToken,
   login,
   logout,
+  refreshSession,
+  register,
   reSendEmailVerify,
   verify2fa,
-  refreshSession,
-  getCsrfToken,
+  verifyEmail,
 };
