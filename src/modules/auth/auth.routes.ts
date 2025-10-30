@@ -395,4 +395,12 @@ router.get('/csrf-token', authMiddleware, controller.getCsrfToken);
  */
 router.post('/logout', authMiddleware, controller.logout);
 
+router.get('/sessions', authMiddleware, controller.listSessions);
+router.delete('/sessions/:sessionId', authMiddleware, controller.revokeSession);
+router.get(
+  '/sessions/others',
+  authMiddleware,
+  controller.revokeAllOtherSessions
+);
+
 export default router;
