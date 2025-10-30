@@ -395,8 +395,80 @@ router.get('/csrf-token', authMiddleware, controller.getCsrfToken);
  */
 router.post('/logout', authMiddleware, controller.logout);
 
+/**
+ * @openapi
+ * /sessions:
+ *   get:
+ *     tags:
+ *       - Auth
+ *     summary: get all sessions data related to user
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       '200':
+ *         description: All sessions successfully retrieved
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               required:
+ *                 - sessions
+ *               properties:
+ *                 sessions:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     required:
+ *                       - id
+ *                       - lastUsedAt
+ *                       - isCurrent
+ *                     properties:
+ *                       id:
+ *                         type: string
+ *                       ipAddress:
+ *                         type: string
+ *                         nullable: true
+ *                       device:
+ *                         type: string
+ *                         nullable: true
+ *                       lastUsedAt:
+ *                         type: string
+ *                         format: date-time
+ *                       isCurrent:
+ *                         type: boolean
+ */
+
 router.get('/sessions', authMiddleware, controller.listSessions);
+
+/**
+ * @openapi
+ * /sessions/:sessionId:
+ *   delete:
+ *     tags:
+ *       - Auth
+ *     summary: delete the Specific session that are related to user.
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       '200':
+ *         description: given specific session has been deleted.
+ */
+
 router.delete('/sessions/:sessionId', authMiddleware, controller.revokeSession);
+
+/**
+ * @openapi
+ * /sessions/others:
+ *   get:
+ *     tags:
+ *       - Auth
+ *     summary: get all session related to user without current user session
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       '200':
+ *         description: all session without current session
+ */
 router.get(
   '/sessions/others',
   authMiddleware,
