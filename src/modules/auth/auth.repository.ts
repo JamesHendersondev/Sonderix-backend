@@ -340,7 +340,6 @@ const deleteAllUserSessionsExceptCurrent = async (
     const allSessionWithoutCurrent = allSessions.filter(
       (session) => session.id !== currentSessionId
     );
-
     if (allSessionWithoutCurrent.length != 0) {
       allSessionWithoutCurrent.forEach(async (session: Session) => {
         await prisma.$transaction([

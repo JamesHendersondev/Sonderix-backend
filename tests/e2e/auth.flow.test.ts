@@ -534,13 +534,59 @@ describe('Session', () => {
       sid: string;
     };
 
-    console.log('\x1b[1;32m' + '='.repeat(50) + '\x1b[0m');
-    console.log(session.body.sessions);
-    console.log('\x1b[1;31m' + '-'.repeat(50) + '\x1b[0m');
-
     expect(session.status).toBe(200);
     expect(session.body.sessions).toBeDefined();
     expect(session.body.sessions.length).toBe(1);
+    expect(
+      session.body.sessions.filter(
+        (s: { isCurrent: boolean }) => s.isCurrent
+      )[0].id
+    ).toEqual(decodeJwt.sid);
+  });
+
+  it('Verify the "panic button" functionality.', async () => {
+    const user = await createTestAccount();
+
+    const res_login = await request(app).post('/login').send({
+      email: user.email,
+      password: user.password,
+    });
+
+    if (!res_login.body.data) {
+      console.error('Error: Login User', res_login.body);
+      throw new Error('Invalid register response');
+    }
+
+    const res_login_2 = await request(app).post('/login').send({
+      email: user.email,
+      password: user.password,
+    });
+
+    if (!res_login_2.body.data) {
+      console.error('Error: Login User', res_login_2.body);
+      throw new Error('Invalid register response');
+    }
+
+    const sessionsDel = await request(app)
+      .post(`/sessions/others`)
+      .set('authorization', `Bearer ${user.accessToken}`)
+      .set('X-CSRF-Token', user.csrfToken)
+      .set('Cookie', user.csrfCookie);
+
+    expect(sessionsDel.status).toBe(204);
+
+    const session = await request(app)
+      .get('/sessions')
+      .set('authorization', `Bearer ${user.accessToken}`)
+      .set('X-CSRF-Token', user.csrfToken)
+      .set('Cookie', user.csrfCookie);
+
+    const decodeJwt = jwt.decode(user.accessToken)! as jwt.JwtPayload & {
+      sid: string;
+    };
+
+    expect(session.status).toBe(200);
+    expect(session.body.sessions).toBeDefined();
     expect(session.body.sessions.length).toBe(1);
     expect(
       session.body.sessions.filter(

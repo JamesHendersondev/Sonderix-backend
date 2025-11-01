@@ -259,8 +259,9 @@ const revokeAllOtherSessions = async (
 ) => {
   try {
     const { userId, sessionID } = req.user;
+
     authService.revokeAllOtherSessions(userId, sessionID);
-    res.status(204);
+    res.status(204).send();
   } catch (error) {
     next(error);
   }
