@@ -1,10 +1,10 @@
-import { faker } from '@faker-js/faker';
-import request, { Response } from 'supertest';
-import { RegisterUserInputType } from '@/modules/auth/auth.dto';
-import app from '../../src/app';
 import prisma from '@/lib/prisma';
-import { Role, Session, User } from '@prisma/client';
 import { passwordRegex } from '@/modules/account/account.dto';
+import { RegisterUserInputType } from '@/modules/auth/auth.dto';
+import { faker } from '@faker-js/faker';
+import { Role, Session, User } from '@prisma/client';
+import request, { Response } from 'supertest';
+import app from '../../src/app';
 
 // Password Utils
 
@@ -162,4 +162,4 @@ const createTestAccount = async (
 };
 
 export default createTestAccount;
-export { genPassword, findUserSession };
+export { findUserSession, genPassword };

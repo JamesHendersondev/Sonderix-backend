@@ -648,7 +648,7 @@ const findEmailAlreadyUsed = async (email: string): Promise<boolean> => {
         email,
       },
     });
-    return !!user;
+    return !user;
   } catch (err: unknown) {
     if (err instanceof AppError) {
       throw err;
