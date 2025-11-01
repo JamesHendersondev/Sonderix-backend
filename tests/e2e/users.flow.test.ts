@@ -426,4 +426,24 @@ describe('Session Testing', () => {
     expect(res_newLogin.body.data).toBeDefined();
     expect(res_newLogin.body.message).toBe('User Login Successfully');
   });
+
+  it('Ensure the system rejects a password change attempt if the current password is wrong.', async () => {
+    const user = await createTestAccount();
+
+    const newPassword = genPassword();
+
+    const res = await request(app)
+      .patch('/me/password')
+      .set('authorization', `Bearer ${user.accessToken}`)
+      .set('X-CSRF-Token', user.csrfToken)
+      .set('Cookie', user.csrfCookie)
+      .send({
+        currentPassword: newPassword,
+        newPassword: newPassword,
+      });
+
+    expect(res.status).toBe(ErrorCodes.AUTH.INVALID_PASSWORD.statusCode);
+    expect(res.body.code).toBe(ErrorCodes.AUTH.INVALID_PASSWORD.code);
+    expect(res.body.message).toBe(ErrorCodes.AUTH.INVALID_PASSWORD.message);
+  });
 });
