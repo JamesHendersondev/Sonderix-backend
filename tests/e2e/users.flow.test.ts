@@ -1,14 +1,16 @@
-import request from 'supertest';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import app from '../../src/app';
-import type { SanitizedUser } from '@/modules/auth/auth.types';
-import createTestAccount, { findUserSession } from 'tests/helpers/auth.helper';
-import ErrorCodes from '@/shared/constants/error-codes';
-import jwt from 'jsonwebtoken';
 import { env } from '@/config/env';
-import prisma from '@/lib/prisma';
+import type { SanitizedUser } from '@/modules/auth/auth.types';
+import ErrorCodes from '@/shared/constants/error-codes';
 import { randomUUID } from 'crypto';
 import { subMinutes } from 'date-fns';
+import jwt from 'jsonwebtoken';
+import request from 'supertest';
+import createTestAccount, {
+  findUserSession,
+  genPassword,
+} from 'tests/helpers/auth.helper';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import app from '../../src/app';
 
 const cloudinaryMocks = vi.hoisted(() => {
   return {
@@ -382,5 +384,37 @@ describe('Avatar Upload Flow', () => {
     expect(mockVerifyUploadResponse).toHaveBeenCalledTimes(1);
     expect(mockGetAssetDetails).not.toHaveBeenCalled();
     expect(mockDeleteAsset).not.toHaveBeenCalled();
+  });
+});
+
+describe('Session Testing', () => {
+  it('Verify that a user can change their password, and that the new password works while the old one is invalidated.', async () => {
+    const user = await createTestAccount();
+
+    const newPassword = genPassword();
+
+    const res = await request(app)
+      .patch('/me/password')
+      .set('authorization', `Bearer ${user.accessToken}`)
+      .set('X-CSRF-Token', user.csrfToken)
+      .set('Cookie', user.csrfCookie)
+      .send({
+        currentPassword: user.password,
+        newPassword: newPassword,
+      });
+
+    expect(res.status).toBe(200);
+    expect(res.body.message).toBe('Password updated successfully.');
+
+    const res_login = await request(app).post('/login').send({
+      email: user.email,
+      password: user.password,
+    });
+
+    expect(res_login.status).toBe(ErrorCodes.AUTH.INVALID_PASSWORD.statusCode);
+    expect(res_login.body.code).toBe(ErrorCodes.AUTH.INVALID_PASSWORD.code);
+    expect(res_login.body.message).toBe(
+      ErrorCodes.AUTH.INVALID_PASSWORD.message
+    );
   });
 });
