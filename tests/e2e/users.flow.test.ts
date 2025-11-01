@@ -446,4 +446,59 @@ describe('Session Testing', () => {
     expect(res.body.code).toBe(ErrorCodes.AUTH.INVALID_PASSWORD.code);
     expect(res.body.message).toBe(ErrorCodes.AUTH.INVALID_PASSWORD.message);
   });
+
+  it('Prove that changing a password revokes all other active sessions.', async () => {
+    const user = await createTestAccount();
+
+    const tokenDevice1 = user.accessToken;
+
+    const res_login = await request(app).post('/login').send({
+      email: user.email,
+      password: user.password,
+    });
+
+    expect(res_login.status).toBe(200);
+    expect(res_login.body.data).toBeDefined();
+    expect(res_login.body.message).toBe('User Login Successfully');
+
+    const tokenDevice2 = res_login.body.data.accessToken;
+
+    const newPassword = genPassword();
+
+    const res = await request(app)
+      .patch('/me/password')
+      .set('authorization', `Bearer ${tokenDevice1}`)
+      .set('X-CSRF-Token', user.csrfToken)
+      .set('Cookie', user.csrfCookie)
+      .send({
+        currentPassword: user.password,
+        newPassword: newPassword,
+      });
+
+    expect(res.status).toBe(200);
+    expect(res.body.message).toBe('Password updated successfully.');
+
+    const res_device_1 = await request(app)
+      .get('/me')
+      .set('authorization', `Bearer ${tokenDevice1}`)
+      .set('X-CSRF-Token', user.csrfToken)
+      .set('Cookie', user.csrfCookie);
+
+    expect(res_device_1.status).toBe(200);
+    expect(res_device_1.body.message).toBe('User data retrieved successfully');
+
+    const res_device_2 = await request(app)
+      .get('/me')
+      .set('authorization', `Bearer ${tokenDevice2}`)
+      .set('X-CSRF-Token', user.csrfToken)
+      .set('Cookie', user.csrfCookie);
+
+    expect(res_device_2.status).toBe(
+      ErrorCodes.AUTH.SESSION_NOT_FOUND.statusCode
+    );
+    expect(res_device_2.body.code).toBe(ErrorCodes.AUTH.SESSION_NOT_FOUND.code);
+    expect(res_device_2.body.message).toBe(
+      ErrorCodes.AUTH.SESSION_NOT_FOUND.message
+    );
+  });
 });
