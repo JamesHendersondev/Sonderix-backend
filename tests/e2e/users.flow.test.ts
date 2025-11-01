@@ -1,6 +1,8 @@
 import { env } from '@/config/env';
+import emailQueue from '@/lib/queue';
 import type { SanitizedUser } from '@/modules/auth/auth.types';
 import ErrorCodes from '@/shared/constants/error-codes';
+import { faker } from '@faker-js/faker';
 import { randomUUID } from 'crypto';
 import { subMinutes } from 'date-fns';
 import jwt from 'jsonwebtoken';
@@ -500,5 +502,39 @@ describe('Session Testing', () => {
     expect(res_device_2.body.message).toBe(
       ErrorCodes.AUTH.SESSION_NOT_FOUND.message
     );
+  });
+  it('Verify the entire two-phase email change flow from request to confirmation', async () => {
+    const user = await createTestAccount();
+
+    const new_Email = `${faker.internet.email()}`;
+
+    const res = await request(app)
+      .post('/me/email')
+      .set('authorization', `Bearer ${user.accessToken}`)
+      .set('X-CSRF-Token', user.csrfToken)
+      .set('Cookie', user.csrfCookie)
+      .send({ newEmail: new_Email, currentPassword: user.password });
+
+    expect(res.status).toBe(200);
+    expect(res.body.message).toBe('Verification email sent to new address.');
+
+    const token: string = (await emailQueue.getJobs(['waiting'])).find(
+      (job) => job.data.email === new_Email
+    )?.data.token;
+
+    const res_verify = await request(app).get('/verify-email').query({
+      token,
+    });
+    expect(res_verify.status).toBe(200);
+    expect(res_verify.body.message).toBe('User verified successfully');
+
+    const res_newLogin = await request(app).post('/login').send({
+      email: new_Email,
+      password: user.password,
+    });
+
+    expect(res_newLogin.status).toBe(200);
+    expect(res_newLogin.body.data).toBeDefined();
+    expect(res_newLogin.body.message).toBe('User Login Successfully');
   });
 });
