@@ -245,7 +245,8 @@ const revokeSession = async (
       });
     }
     authService.revokeSession(sessionId, userId);
-    res.status(204);
+
+    res.status(204).send();
   } catch (error) {
     next(error);
   }

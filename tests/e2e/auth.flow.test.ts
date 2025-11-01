@@ -8,7 +8,7 @@ import { faker } from '@faker-js/faker';
 import { subMinutes } from 'date-fns';
 import jwt from 'jsonwebtoken';
 import request from 'supertest';
-import createTestAccount from 'tests/helpers/auth.helper';
+import createTestAccount, { findUserSession } from 'tests/helpers/auth.helper';
 import { describe, expect, it } from 'vitest';
 import app from '../../src/app';
 
@@ -494,7 +494,54 @@ describe('Session', () => {
     expect(session.status).toBe(200);
     expect(session.body.sessions).toBeDefined();
     expect(session.body.sessions.length).toBe(2);
-    expect(session.body.sessions.length).toBe(2);
+    expect(
+      session.body.sessions.filter(
+        (s: { isCurrent: boolean }) => s.isCurrent
+      )[0].id
+    ).toEqual(decodeJwt.sid);
+  });
+
+  it('Verify a user can revoke one of their other sessions.', async () => {
+    const user = await createTestAccount();
+
+    const res_login = await request(app).post('/login').send({
+      email: user.email,
+      password: user.password,
+    });
+
+    if (!res_login.body.data) {
+      console.error('Error: Login User', res_login.body);
+      throw new Error('Invalid register response');
+    }
+
+    const sessionId = await findUserSession(user.email);
+
+    const sessionDel = await request(app)
+      .delete(`/sessions/${sessionId.id}`)
+      .set('authorization', `Bearer ${user.accessToken}`)
+      .set('X-CSRF-Token', user.csrfToken)
+      .set('Cookie', user.csrfCookie);
+
+    expect(sessionDel.status).toBe(204);
+
+    const session = await request(app)
+      .get('/sessions')
+      .set('authorization', `Bearer ${user.accessToken}`)
+      .set('X-CSRF-Token', user.csrfToken)
+      .set('Cookie', user.csrfCookie);
+
+    const decodeJwt = jwt.decode(user.accessToken)! as jwt.JwtPayload & {
+      sid: string;
+    };
+
+    console.log('\x1b[1;32m' + '='.repeat(50) + '\x1b[0m');
+    console.log(session.body.sessions);
+    console.log('\x1b[1;31m' + '-'.repeat(50) + '\x1b[0m');
+
+    expect(session.status).toBe(200);
+    expect(session.body.sessions).toBeDefined();
+    expect(session.body.sessions.length).toBe(1);
+    expect(session.body.sessions.length).toBe(1);
     expect(
       session.body.sessions.filter(
         (s: { isCurrent: boolean }) => s.isCurrent
