@@ -6,7 +6,9 @@ import type { SanitizedUser } from '@/modules/auth/auth.types';
 import ErrorCodes from '@/shared/constants/error-codes';
 import { faker } from '@faker-js/faker';
 import { subMinutes } from 'date-fns';
+import jwt from 'jsonwebtoken';
 import request from 'supertest';
+import createTestAccount from 'tests/helpers/auth.helper';
 import { describe, expect, it } from 'vitest';
 import app from '../../src/app';
 
@@ -462,5 +464,41 @@ describe('Resend Verification | POST /resend-verification', () => {
       ErrorCodes.USER.USER_NOT_FOUND.message
     );
     expect(resendEmail.body.code).toBe(ErrorCodes.USER.USER_NOT_FOUND.code);
+  });
+});
+
+describe('Session', () => {
+  it('List and Identify Current Session', async () => {
+    const user = await createTestAccount();
+
+    const res_login = await request(app).post('/login').send({
+      email: user.email,
+      password: user.password,
+    });
+
+    if (!res_login.body.data) {
+      console.error('Error: Login User', res_login.body);
+      throw new Error('Invalid register response');
+    }
+
+    const session = await request(app)
+      .get('/sessions')
+      .set('authorization', `Bearer ${user.accessToken}`)
+      .set('X-CSRF-Token', user.csrfToken)
+      .set('Cookie', user.csrfCookie);
+
+    const decodeJwt = jwt.decode(user.accessToken)! as jwt.JwtPayload & {
+      sid: string;
+    };
+
+    expect(session.status).toBe(200);
+    expect(session.body.sessions).toBeDefined();
+    expect(session.body.sessions.length).toBe(2);
+    expect(session.body.sessions.length).toBe(2);
+    expect(
+      session.body.sessions.filter(
+        (s: { isCurrent: boolean }) => s.isCurrent
+      )[0].id
+    ).toEqual(decodeJwt.sid);
   });
 });
