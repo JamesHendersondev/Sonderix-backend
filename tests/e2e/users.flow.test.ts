@@ -416,5 +416,14 @@ describe('Session Testing', () => {
     expect(res_login.body.message).toBe(
       ErrorCodes.AUTH.INVALID_PASSWORD.message
     );
+
+    const res_newLogin = await request(app).post('/login').send({
+      email: user.email,
+      password: newPassword,
+    });
+
+    expect(res_newLogin.status).toBe(200);
+    expect(res_newLogin.body.data).toBeDefined();
+    expect(res_newLogin.body.message).toBe('User Login Successfully');
   });
 });
