@@ -537,4 +537,20 @@ describe('Session Testing', () => {
     expect(res_newLogin.body.data).toBeDefined();
     expect(res_newLogin.body.message).toBe('User Login Successfully');
   });
+
+  it('Ensure a user cannot claim an email address already registered to another user.', async () => {
+    const user_A = await createTestAccount();
+    const user_B = await createTestAccount();
+
+    const res = await request(app)
+      .post('/me/email')
+      .set('authorization', `Bearer ${user_A.accessToken}`)
+      .set('X-CSRF-Token', user_A.csrfToken)
+      .set('Cookie', user_A.csrfCookie)
+      .send({ newEmail: user_B.email, currentPassword: user_A.password });
+
+    expect(res.status).toBe(ErrorCodes.USER.USER_ALREADY_EXISTS.statusCode);
+    expect(res.body.message).toBe(ErrorCodes.USER.USER_ALREADY_EXISTS.message);
+    expect(res.body.code).toBe(ErrorCodes.USER.USER_ALREADY_EXISTS.code);
+  });
 });

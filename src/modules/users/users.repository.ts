@@ -641,14 +641,13 @@ const createNewVerificationToken = async (
   }
 };
 
-const findEmailAlreadyUsed = async (email: string): Promise<boolean> => {
+const findEmailAlreadyUsed = async (email: string): Promise<User | null> => {
   try {
-    const user = await prisma.user.findMany({
+    return await prisma.user.findUnique({
       where: {
         email,
       },
     });
-    return !user;
   } catch (err: unknown) {
     if (err instanceof AppError) {
       throw err;
