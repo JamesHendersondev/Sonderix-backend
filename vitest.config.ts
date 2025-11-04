@@ -13,7 +13,7 @@ export default defineConfig({
     },
     include: ['tests/**/*.test.ts'],
     globalSetup: ['./tests/setup.ts'],
-    setupFiles: ['./tests/teardown.ts'],
+    setupFiles: ['./tests/setup-env.ts', './tests/teardown.ts'],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json', 'html'],
