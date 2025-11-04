@@ -75,10 +75,26 @@ const loadEnvFile = (
   const envFilePath = path.resolve(envPath, envFileName);
 
   if (!fs.existsSync(envFilePath)) {
-    throw new Error(
-      `Environment file not found: ${envFilePath}\n` +
-        `Please create a ${envFileName} file in your project root.`
-    );
+    if (env === 'development' || env === 'production') {
+      throw new Error(
+        `Environment file not found: ${envFilePath}\n` +
+          `Please create a ${envFileName} file in your project root.`
+      );
+    }
+
+    if (env === 'test') {
+      console.warn(
+        `⚠️  Warning: Environment file not found: ${envFilePath}\n` +
+          `   Continuing without ${envFileName}. Using existing environment variables.`
+      );
+
+      if (!process.env.NODE_ENV) {
+        process.env.NODE_ENV = env;
+      }
+
+      envLoaded = true;
+      return { parsed: {} };
+    }
   }
 
   const result = dotenv.config({
