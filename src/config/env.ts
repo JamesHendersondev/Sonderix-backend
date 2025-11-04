@@ -17,7 +17,7 @@ if (isTestEnv) {
 
 const envSchema = z.object({
   // Application Environment
-  NODE_ENV: z.enum(['development', 'production', 'test']).optional(),
+  NODE_ENV: z.enum(['development', 'production', 'test']),
   PORT: z.coerce
     .number()
     .int()
