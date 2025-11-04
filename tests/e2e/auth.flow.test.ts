@@ -524,6 +524,19 @@ describe('Session', () => {
 
     expect(sessionDel.status).toBe(204);
 
+    //---------GITHUB ACTION ERROR FIX---------
+
+    console.log(
+      '\x1b[1;32m' + '='.repeat(process.stdout.columns || 80) + '\x1b[0m'
+    );
+    console.log('Location: sessionDelTest');
+    console.log(sessionDel.body);
+    console.log(
+      '\x1b[1;31m' + '-'.repeat(process.stdout.columns || 80) + '\x1b[0m'
+    );
+
+    //-----------------------------------------
+
     const session = await request(app)
       .get('/sessions')
       .set('authorization', `Bearer ${user.accessToken}`)
@@ -533,6 +546,23 @@ describe('Session', () => {
     const decodeJwt = jwt.decode(user.accessToken)! as jwt.JwtPayload & {
       sid: string;
     };
+
+    //---------GITHUB ACTION ERROR FIX---------
+
+    console.log(
+      '\x1b[1;32m' + '='.repeat(process.stdout.columns || 80) + '\x1b[0m'
+    );
+    console.log('Location: sessionsGetTest');
+    console.log(session.body);
+    console.log({
+      decodeJwt: decodeJwt,
+      sessionLength: session.body.sessions.length,
+    });
+    console.log(
+      '\x1b[1;31m' + '-'.repeat(process.stdout.columns || 80) + '\x1b[0m'
+    );
+
+    //-----------------------------------------
 
     expect(session.status).toBe(200);
     expect(session.body.sessions).toBeDefined();
