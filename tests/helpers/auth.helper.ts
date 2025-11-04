@@ -4,7 +4,7 @@ import { RegisterUserInputType } from '@/modules/auth/auth.dto';
 import { faker } from '@faker-js/faker';
 import { Role, Session, User } from '@prisma/client';
 import request, { Response } from 'supertest';
-import app from '../../src/app';
+import app from '@/app';
 
 // Password Utils
 

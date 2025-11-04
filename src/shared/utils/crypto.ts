@@ -1,7 +1,7 @@
 import { env } from '@/config/env';
 import crypto from 'crypto';
-import ErrorCodes from '../constants/error-codes';
-import AppError from './api-error';
+import ErrorCodes from '@/shared/constants/error-codes';
+import AppError from '@/shared/utils/api-error';
 
 const IV_LENGTH = 16;
 const REFRESH_TOKEN_PEPPER = env.REFRESH_TOKEN_PEPPER;

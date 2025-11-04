@@ -12,8 +12,8 @@ import * as tokenUtils from '@/shared/utils/verification-token';
 import { Session } from '@prisma/client';
 import { addSeconds, isAfter, isBefore } from 'date-fns';
 import { UAParser } from 'ua-parser-js';
-import { verifyTotpToken } from '../tfa/tfa.util';
-import * as authRepository from './auth.repository';
+import { verifyTotpToken } from '@/modules/tfa/tfa.util';
+import * as authRepository from '@/modules/auth/auth.repository';
 
 const registerUser = async (data: RegisterUserData): Promise<SanitizedUser> => {
   if (await userRepository.findByEmail(data.email)) {

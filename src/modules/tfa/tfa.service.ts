@@ -6,13 +6,13 @@ import ErrorCodes from '@/shared/constants/error-codes';
 import AppError from '@/shared/utils/api-error';
 import { decrypt, encrypt, generateRecoveryCodes } from '@/shared/utils/crypto';
 import { hashPassword } from '@/shared/utils/password';
-import { findById } from '../users/users.repository';
+import { findById } from '@/modules/users/users.repository';
 import {
   generateOtpAuthUrl,
   generateTotpSecret,
   verifyTotpToken,
-} from './tfa.util';
-import * as tfaRepository from './tfa.repository';
+} from '@/modules/tfa/tfa.util';
+import * as tfaRepository from '@/modules/tfa/tfa.repository';
 
 const initiateTfaSetup = async (
   userID: string

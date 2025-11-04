@@ -4,9 +4,9 @@ import Stripe from 'stripe';
 import { env } from '@/config/env';
 import ErrorCodes from '@/shared/constants/error-codes';
 import AppError from '@/shared/utils/api-error';
-import * as billingService from './billing.service';
+import * as billingService from '@/modules/billing/billing.service';
 import { TypedRequestHandler } from '@/shared/types/express.types';
-import { createCheckoutSessionSchemaType } from './billing.dto';
+import { createCheckoutSessionSchemaType } from '@/modules/billing/billing.dto';
 
 const handleStripeWebhook: RequestHandler = async (req, res, next) => {
   try {

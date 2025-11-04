@@ -1,16 +1,16 @@
 import type { Prisma, User as PrismaUser, Role, Session } from '@prisma/client';
 import type { Job } from 'bullmq';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import ErrorCodes from '../../src/shared/constants/error-codes';
+import ErrorCodes from '@/shared/constants/error-codes';
 
 process.env.SKIP_DB_CLEANUP = 'true';
 
-vi.mock('../../src/modules/users/users.repository', () => ({
+vi.mock('@/modules/users/users.repository', () => ({
   findByEmail: vi.fn(),
   createUserWithVerificationToken: vi.fn(),
 }));
 
-vi.mock('../../src/modules/auth/auth.repository', () => ({
+vi.mock('@/modules/auth/auth.repository', () => ({
   findSessionBySessionId: vi.fn(),
   deleteSession: vi.fn(),
   createSession: vi.fn(),
@@ -18,31 +18,31 @@ vi.mock('../../src/modules/auth/auth.repository', () => ({
   updateSession: vi.fn(),
 }));
 
-vi.mock('../../src/modules/tfa/tfa.repository', () => ({
+vi.mock('@/modules/tfa/tfa.repository', () => ({
   findAuthenticatorByUserId: vi.fn(),
 }));
 
-vi.mock('../../src/shared/utils/password', () => ({
+vi.mock('@/shared/utils/password', () => ({
   hashPassword: vi.fn(),
   comparePassword: vi.fn(),
 }));
 
-vi.mock('../../src/shared/utils/verification-token', () => ({
+vi.mock('@/shared/utils/verification-token', () => ({
   generateToken: vi.fn(),
   hashToken: vi.fn(),
 }));
 
-vi.mock('../../src/shared/utils/crypto', () => ({
+vi.mock('@/shared/utils/crypto', () => ({
   decrypt: vi.fn(),
   generateRefreshToken: vi.fn(),
   hmacHash: vi.fn(),
 }));
 
-vi.mock('../../src/modules/tfa/tfa.util', () => ({
+vi.mock('@/modules/tfa/tfa.util', () => ({
   verifyTotpToken: vi.fn(),
 }));
 
-vi.mock('../../src/shared/utils/jwt', () => ({
+vi.mock('@/shared/utils/jwt', () => ({
   verifyAccessToken: vi.fn(),
   signAccessToken: vi.fn(),
 }));
@@ -53,7 +53,7 @@ type QueueAddMock = (
   opts?: unknown
 ) => Promise<Job<unknown, unknown, string>>;
 
-vi.mock('../../src/lib/queue', () => ({
+vi.mock('@/lib/queue', () => ({
   __esModule: true,
   default: {
     add: vi.fn<QueueAddMock>(),
@@ -62,16 +62,16 @@ vi.mock('../../src/lib/queue', () => ({
 
 import { SanitizedUser } from '@/modules/auth/auth.types';
 import type { AccessTokenPayload } from '@/shared/utils/jwt';
-import emailQueue from '../../src/lib/queue';
-import * as authRepository from '../../src/modules/auth/auth.repository';
-import * as authService from '../../src/modules/auth/auth.service';
-import * as tfaRepository from '../../src/modules/tfa/tfa.repository';
-import * as tfaUtil from '../../src/modules/tfa/tfa.util';
-import * as userRepository from '../../src/modules/users/users.repository';
-import * as cryptoUtils from '../../src/shared/utils/crypto';
-import * as jwtUtils from '../../src/shared/utils/jwt';
-import * as passwordUtils from '../../src/shared/utils/password';
-import * as tokenUtils from '../../src/shared/utils/verification-token';
+import emailQueue from '@/lib/queue';
+import * as authRepository from '@/modules/auth/auth.repository';
+import * as authService from '@/modules/auth/auth.service';
+import * as tfaRepository from '@/modules/tfa/tfa.repository';
+import * as tfaUtil from '@/modules/tfa/tfa.util';
+import * as userRepository from '@/modules/users/users.repository';
+import * as cryptoUtils from '@/shared/utils/crypto';
+import * as jwtUtils from '@/shared/utils/jwt';
+import * as passwordUtils from '@/shared/utils/password';
+import * as tokenUtils from '@/shared/utils/verification-token';
 
 const mockedUserRepository = vi.mocked(userRepository);
 const mockedPasswordUtils = vi.mocked(passwordUtils);

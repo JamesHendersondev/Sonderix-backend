@@ -1,6 +1,6 @@
 import { registry } from '@/lib/openapi-registry';
 import { z } from 'zod';
-import { passwordRegex } from '../account/account.dto';
+import { passwordRegex } from '@/modules/account/account.dto';
 
 /**
  * @openapi

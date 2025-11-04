@@ -19,10 +19,10 @@ const setup = async (): Promise<() => Promise<void>> => {
     { default: redis },
     { default: app },
   ] = await Promise.all([
-    import('../src/lib/prisma'),
-    import('../src/lib/queue'),
-    import('../src/lib/redis'),
-    import('../src/app'),
+    import('@/lib/prisma'),
+    import('@/lib/queue'),
+    import('@/lib/redis'),
+    import('@/app'),
   ]);
 
   Reflect.set(globalThis, 'app', app);

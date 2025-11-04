@@ -4,7 +4,7 @@ import ErrorCodes from '@/shared/constants/error-codes';
 import AppError from '@/shared/utils/api-error';
 import { Prisma, Session } from '@prisma/client';
 import { isBefore, min } from 'date-fns';
-import { clearSessionCache } from './auth.cache';
+import { clearSessionCache } from '@/modules/auth/auth.cache';
 
 const verifyVerificationToken = async (hashedToken: string): Promise<void> => {
   try {

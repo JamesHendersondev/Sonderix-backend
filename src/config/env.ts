@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { loadEnvFile } from './envLoader';
+import { loadEnvFile } from '@/config/envLoader';
 
 loadEnvFile();
 

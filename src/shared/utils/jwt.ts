@@ -1,7 +1,7 @@
 import jwt, { SignOptions } from 'jsonwebtoken';
 import AppError from '@/shared/utils/api-error';
 import { env } from '@/config/env';
-import ErrorCodes from '../constants/error-codes';
+import ErrorCodes from '@/shared/constants/error-codes';
 import { Role } from '@prisma/client';
 import { randomUUID } from 'crypto';
 

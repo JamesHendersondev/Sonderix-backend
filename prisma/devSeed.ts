@@ -8,8 +8,8 @@ import {
 
 loadEnvFile();
 
-import { logger } from '../src/lib/logger';
-import { hashPassword } from '../src/shared/utils/password';
+import { logger } from '@/lib/logger';
+import { hashPassword } from '@/shared/utils/password';
 import { loadEnvFile } from 'process';
 
 const prisma = new PrismaClient();

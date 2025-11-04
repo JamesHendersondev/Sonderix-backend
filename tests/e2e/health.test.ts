@@ -1,7 +1,7 @@
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import app from '../../src/app';
-import type { DependencyCheck } from '../../src/modules/health/health.controller';
+import app from '@/app';
+import type { DependencyCheck } from '@/modules/health/health.controller';
 
 type HealthRepositoryModule =
   typeof import('@/modules/health/health.repository');

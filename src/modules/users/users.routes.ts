@@ -8,7 +8,7 @@ import {
   updateEmailSchema,
   updatePasswordSchema,
   updateUserSchema,
-} from './users.dto';
+} from '@/modules/users/users.dto';
 
 const router = express.Router();
 
