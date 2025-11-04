@@ -4,7 +4,7 @@ import ErrorCodes from '@/shared/constants/error-codes';
 import AppError from '@/shared/utils/api-error';
 import { Prisma, Session } from '@prisma/client';
 import { isBefore, min } from 'date-fns';
-import { clearSession } from './auth.cache';
+import { clearSessionCache } from './auth.cache';
 
 const verifyVerificationToken = async (hashedToken: string): Promise<void> => {
   try {
@@ -216,7 +216,7 @@ const deleteSession = async (sessionId: string): Promise<void> => {
         id: sessionId,
       },
     });
-    await clearSession(sessionId);
+    await clearSessionCache(sessionId);
   } catch (err: unknown) {
     if (err instanceof AppError) {
       throw err;
@@ -254,7 +254,7 @@ const deleteAllUserSession = async (userId: string): Promise<void> => {
     if (sessions.length > 0) {
       await Promise.all(
         sessions.map(async ({ id }) => {
-          await clearSession(id);
+          await clearSessionCache(id);
         })
       );
     }
@@ -354,7 +354,7 @@ const deleteAllUserSessionsExceptCurrent = async (
     });
 
     const clearPromises = sessionIdsToDelete.map((sessionId) =>
-      clearSession(sessionId).catch((err: Error) => {
+      clearSessionCache(sessionId).catch((err: Error) => {
         console.error(`Failed to clear session ${sessionId}:`, err);
       })
     );
@@ -417,7 +417,7 @@ const deleteSessionByIdAndUserId = async (
         id: sessionId,
       },
     });
-    await clearSession(sessionId);
+    await clearSessionCache(sessionId);
   } catch (err: unknown) {
     if (err instanceof AppError) {
       throw err;

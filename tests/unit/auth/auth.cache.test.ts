@@ -1,5 +1,5 @@
-import { describe, expect, it, vi, beforeEach } from 'vitest';
 import type { Session } from '@prisma/client';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const redisMock = vi.hoisted(() => ({
   get: vi.fn(),
@@ -90,10 +90,10 @@ describe('Test Suite for Auth Cache', () => {
     expect(result).toEqual(freshSession);
   });
 
-  it('clearSession should delete the correct key from Redis', async () => {
+  it('clearSessionCache should delete the correct key from Redis', async () => {
     const sessionId = 'some-id';
 
-    await authCache.clearSession(sessionId);
+    await authCache.clearSessionCache(sessionId);
 
     expect(redisMock.del).toHaveBeenCalledTimes(1);
     expect(redisMock.del).toHaveBeenCalledWith(`session:${sessionId}`);

@@ -23,9 +23,9 @@ const findSessionById = async (sessionId: string): Promise<Session | null> => {
   }
 };
 
-const clearSession = async (sessionId: string): Promise<void> => {
+const clearSessionCache = async (sessionId: string): Promise<void> => {
   const key = `session:${sessionId}`;
   await redis.del(key);
 };
 
-export { findSessionById, clearSession };
+export { clearSessionCache, findSessionById };

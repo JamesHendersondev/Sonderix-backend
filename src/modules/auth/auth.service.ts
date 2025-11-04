@@ -144,7 +144,7 @@ const loginOut = async (userId: string, sessionId: string): Promise<void> => {
     });
   }
   await authRepository.deleteSession(session.id);
-  await authCache.clearSession(session.id);
+  await authCache.clearSessionCache(session.id);
 };
 
 const verifyEmail = async (token: string): Promise<void> => {

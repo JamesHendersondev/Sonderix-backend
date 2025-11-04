@@ -12,7 +12,7 @@ import {
   VerificationTokenPurpose,
 } from '@prisma/client';
 import { isBefore } from 'date-fns';
-import { clearSession } from '../auth/auth.cache';
+import { clearSessionCache } from '../auth/auth.cache';
 
 const sanitizeUser = (user: User): SanitizedUser => ({
   id: user.id,
@@ -230,15 +230,6 @@ const createUserWithVerificationToken = async (
   }
 };
 
-/*
-    if (sessions.length > 0) {
-      await Promise.all(
-        sessions.map(async ({ id }) => {
-          await clearSession(id);
-        })
-      );
-    }
-      */
 const updateUserPassword = async (
   userID: string,
   hashedPassword: string,
@@ -271,7 +262,7 @@ const updateUserPassword = async (
       if (allSessions.length > 0) {
         await Promise.all(
           allSessions.map(async ({ id }) => {
-            await clearSession(id);
+            await clearSessionCache(id);
           })
         );
       }
