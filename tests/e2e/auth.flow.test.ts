@@ -567,24 +567,6 @@ describe('Session', () => {
       throw new Error('Invalid register response');
     }
 
-    //----------GITHUB-CLI-DEBUG----------------
-
-    const sessionTest = await request(app)
-      .get('/sessions')
-      .set('authorization', `Bearer ${user.accessToken}`)
-      .set('X-CSRF-Token', user.csrfToken)
-      .set('Cookie', user.csrfCookie);
-
-    console.log(
-      '\x1b[1;32m' + '='.repeat(process.stdout.columns || 80) + '\x1b[0m'
-    );
-    console.log('TotaL:');
-    console.log(sessionTest.body);
-    console.log(
-      '\x1b[1;31m' + '-'.repeat(process.stdout.columns || 80) + '\x1b[0m'
-    );
-    //------------------------------------------
-
     const sessionsDel = await request(app)
       .post(`/sessions/others`)
       .set('authorization', `Bearer ${user.accessToken}`)
@@ -602,18 +584,6 @@ describe('Session', () => {
     const decodeJwt = jwt.decode(user.accessToken)! as jwt.JwtPayload & {
       sid: string;
     };
-
-    //----------GITHUB-CLI-DEBUG----------------
-
-    console.log(
-      '\x1b[1;32m' + '='.repeat(process.stdout.columns || 80) + '\x1b[0m'
-    );
-    console.log('After:');
-    console.log(session.body);
-    console.log(
-      '\x1b[1;31m' + '-'.repeat(process.stdout.columns || 80) + '\x1b[0m'
-    );
-    //------------------------------------------
 
     expect(session.status).toBe(200);
     expect(session.body.sessions).toBeDefined();

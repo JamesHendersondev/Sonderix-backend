@@ -337,21 +337,21 @@ const deleteAllUserSessionsExceptCurrent = async (
       },
     });
 
-    const allSessionWithoutCurrent = allSessions.filter(
-      (session) => session.id !== currentSessionId
+    const allSessionWithoutCurrent = Array.from(
+      new Set(
+        allSessions
+          .filter((session) => session.id !== currentSessionId)
+          .map((session) => session.id)
+      )
     );
-    if (allSessionWithoutCurrent.length != 0) {
-      allSessionWithoutCurrent.forEach(async (session: Session) => {
-        await prisma.$transaction([
-          prisma.session.deleteMany({
-            where: {
-              id: session.id,
-            },
-          }),
-        ]);
-        await clearSession(session.id);
-      });
-    }
+
+    await prisma.session.deleteMany({
+      where: {
+        id: {
+          in: allSessionWithoutCurrent,
+        },
+      },
+    });
   } catch (err: unknown) {
     if (err instanceof AppError) {
       throw err;
