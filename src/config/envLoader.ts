@@ -10,6 +10,8 @@ interface EnvLoaderOptions {
   override?: boolean;
 }
 
+let envLoaded = false;
+
 const detectEnvironment = (): Environment => {
   const nodeEnv = process.env.NODE_ENV?.toLowerCase();
 
@@ -24,14 +26,16 @@ const detectEnvironment = (): Environment => {
     case 'prod':
       return 'production';
     default:
-      console.warn(
-        `NODE_ENV not set or unrecognized (${nodeEnv}). Defaulting to 'development' environment.`
-      );
       return 'development';
   }
 };
 
 const getCurrentEnvironment = (): Environment => {
+  if (!envLoaded) {
+    console.warn(
+      'Warning: getCurrentEnvironment() called before loadEnvFile(). Please call loadEnvFile() first to ensure environment is properly configured.'
+    );
+  }
   return detectEnvironment();
 };
 
@@ -55,25 +59,13 @@ const loadEnvFile = (
   const {
     env = detectEnvironment(),
     envPath = process.cwd(),
-    override = options.env !== undefined,
+    override = true,
   } = options;
 
   if (options.env) {
-    const targetNodeEnv = options.env;
-    const currentNodeEnv = process.env.NODE_ENV?.toLowerCase();
-
-    const normalizedCurrentEnv =
-      currentNodeEnv === 'development' || currentNodeEnv === 'dev'
-        ? 'development'
-        : currentNodeEnv === 'testing'
-          ? 'test'
-          : currentNodeEnv === 'prod'
-            ? 'production'
-            : currentNodeEnv;
-
-    if (normalizedCurrentEnv !== targetNodeEnv) {
-      process.env.NODE_ENV = targetNodeEnv;
-    }
+    process.env.NODE_ENV = options.env;
+  } else if (!process.env.NODE_ENV) {
+    process.env.NODE_ENV = env;
   }
 
   const envFileMap: Record<Environment, string> = {
@@ -101,6 +93,8 @@ const loadEnvFile = (
   if (result.error) {
     throw new Error(`Failed to load environment file: ${result.error.message}`);
   }
+
+  envLoaded = true;
 
   return result;
 };
