@@ -1,8 +1,8 @@
-import validate from '@/shared/middleware/validate.middleware';
-import * as validateSchema from '@/modules/auth/auth.dto';
 import * as controller from '@/modules/auth/auth.controller';
-import express from 'express';
+import * as validateSchema from '@/modules/auth/auth.dto';
 import authMiddleware from '@/shared/middleware/auth.middleware';
+import validate from '@/shared/middleware/validate.middleware';
+import express from 'express';
 
 const router = express.Router();
 
@@ -394,5 +394,85 @@ router.get('/csrf-token', authMiddleware, controller.getCsrfToken);
  *               $ref: '#/components/schemas/ErrorResponse'
  */
 router.post('/logout', authMiddleware, controller.logout);
+
+/**
+ * @openapi
+ * /sessions:
+ *   get:
+ *     tags:
+ *       - Auth
+ *     summary: get all sessions data related to user
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       '200':
+ *         description: All sessions successfully retrieved
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               required:
+ *                 - sessions
+ *               properties:
+ *                 sessions:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     required:
+ *                       - id
+ *                       - lastUsedAt
+ *                       - isCurrent
+ *                     properties:
+ *                       id:
+ *                         type: string
+ *                       ipAddress:
+ *                         type: string
+ *                         nullable: true
+ *                       device:
+ *                         type: string
+ *                         nullable: true
+ *                       lastUsedAt:
+ *                         type: string
+ *                         format: date-time
+ *                       isCurrent:
+ *                         type: boolean
+ */
+
+router.get('/sessions', authMiddleware, controller.listSessions);
+
+/**
+ * @openapi
+ * /sessions/:sessionId:
+ *   delete:
+ *     tags:
+ *       - Auth
+ *     summary: delete the Specific session that are related to user.
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       '200':
+ *         description: given specific session has been deleted.
+ */
+
+router.delete('/sessions/:sessionId', authMiddleware, controller.revokeSession);
+
+/**
+ * @openapi
+ * /sessions/others:
+ *   post:
+ *     tags:
+ *       - Auth
+ *     summary: delete all session related to user without current user session
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       '204':
+ *         description: all session without current session
+ */
+router.post(
+  '/sessions/others',
+  authMiddleware,
+  controller.revokeAllOtherSessions
+);
 
 export default router;

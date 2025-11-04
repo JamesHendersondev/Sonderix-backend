@@ -46,6 +46,12 @@ const ErrorCodes = {
    * Errors related to user authentication and authorization
    */
   AUTH: {
+    SESSION_ID_REQUIRED: {
+      code: 'SESSION_ID_REQUIRED',
+      statusCode: 400,
+      message: 'Session ID is required in the request parameters.',
+    },
+
     AUTHENTICATOR_NOT_FOUND: {
       code: 'AUTHENTICATOR_NOT_FOUND',
       statusCode: 404,
@@ -147,6 +153,11 @@ const ErrorCodes = {
       code: 'USER_ALREADY_EXISTS',
       statusCode: 409,
       message: 'A user with this identifier already exists.',
+    },
+    NEW_EMAIL_NOT_FOUND: {
+      code: 'NEW_EMAIL_NOT_FOUND',
+      statusCode: 404,
+      message: 'The new email provided for update was not found.',
     },
   },
 

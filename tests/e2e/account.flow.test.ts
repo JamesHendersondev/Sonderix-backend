@@ -1,10 +1,10 @@
+import emailQueue from '@/lib/queue';
+import type { SanitizedUser } from '@/modules/auth/auth.types';
+import ErrorCodes from '@/shared/constants/error-codes';
 import request from 'supertest';
+import createTestAccount, { genPassword } from 'tests/helpers/auth.helper';
 import { describe, expect, it } from 'vitest';
 import app from '../../src/app';
-import type { SanitizedUser } from '@/modules/auth/auth.types';
-import createTestAccount, { genPassword } from 'tests/helpers/auth.helper';
-import ErrorCodes from '@/shared/constants/error-codes';
-import emailQueue from '@/lib/queue';
 
 describe('Test Suite for Password Reset | /forgot-password, /reset-password', () => {
   it('should send the password reset email when request is made', async () => {

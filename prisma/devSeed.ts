@@ -1,4 +1,3 @@
-import 'dotenv/config';
 import {
   Plan,
   PrismaClient,
@@ -6,6 +5,7 @@ import {
   SubscriptionStatus,
   VerificationTokenPurpose,
 } from '@prisma/client';
+import 'dotenv/config';
 
 import { logger } from '../src/lib/logger';
 import { hashPassword } from '../src/shared/utils/password';
@@ -484,13 +484,19 @@ async function main(): Promise<void> {
           : undefined,
         sessions: seed.sessions?.length
           ? {
-              create: seed.sessions.map((session) => ({
-                ipAddress: session.ipAddress ?? null,
-                userAgent: session.userAgent ?? null,
-                expires: session.expires,
-              })),
+              create: await Promise.all(
+                seed.sessions.map(async (session) => ({
+                  ipAddress: session.ipAddress ?? null,
+                  userAgent: session.userAgent ?? null,
+                  expires: session.expires,
+                  token_hash: await hashPassword(
+                    `${seed.email}-${session.expires.getTime()}`
+                  ),
+                }))
+              ),
             }
           : undefined,
+
         verificationToken: verificationTokenData.length
           ? {
               create: verificationTokenData.map((token) => ({

@@ -1,14 +1,14 @@
-import pino, { type LoggerOptions } from 'pino';
 import '@/config/env';
-import pinoHttp from 'pino-http';
-import { Request, Response } from 'express';
 import { env } from '@/config/env';
+import { Request, Response } from 'express';
+import pino, { type LoggerOptions } from 'pino';
+import pinoHttp from 'pino-http';
 
 const options: LoggerOptions = {
   level: env.LOG_LEVEL || 'info',
 };
 
-if (env.NODE_ENV === 'development') {
+if (env.NODE_ENV === 'development' || env.NODE_ENV === 'test') {
   options.transport = {
     target: 'pino-pretty',
     options: {
@@ -45,4 +45,4 @@ const httpLogger = pinoHttp({
   },
 });
 
-export { logger, httpLogger };
+export { httpLogger, logger };

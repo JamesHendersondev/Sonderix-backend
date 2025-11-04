@@ -1,6 +1,7 @@
 import { registry } from '@/lib/openapi-registry';
 import { z } from 'zod';
 import { exampleRegisterUserPayload } from '@/shared/examples/user.examples';
+import { passwordRegex } from '../account/account.dto';
 
 /**
  * @openapi
@@ -93,9 +94,6 @@ import { exampleRegisterUserPayload } from '@/shared/examples/user.examples';
   - Numbers 0 through 9
   - Special symbols e g !@#$%^&*()
 */
-
-const passwordRegex =
-  /^(?=.{12,}$)(?:(?=.*\p{Ll})(?=.*\p{Lu})(?=.*\p{N})|(?=.*\p{Ll})(?=.*\p{Lu})(?=.*[\p{P}\p{S}])|(?=.*\p{Ll})(?=.*\p{N})(?=.*[\p{P}\p{S}])|(?=.*\p{Lu})(?=.*\p{N})(?=.*[\p{P}\p{S}])).+$/u;
 
 const registerUserSchema = z.object({
   body: z.object({

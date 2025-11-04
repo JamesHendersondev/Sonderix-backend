@@ -1,18 +1,21 @@
+import emailQueue from '@/lib/queue';
+import * as usersRepository from '@/modules/users/users.repository';
 import ErrorCodes from '@/shared/constants/error-codes';
 import AppError from '@/shared/utils/api-error';
-import * as usersRepository from '@/modules/users/users.repository';
-import { SanitizedUser } from '../auth/auth.types';
+import * as passwordUtils from '@/shared/utils/password';
 import {
+  ALLOWED_CLOUDINARY_FORMATS,
   generateAvatarUploadUrl,
   MAX_AVATAR_SIZE_BYTES,
-  ALLOWED_CLOUDINARY_FORMATS,
 } from '@/shared/utils/storage';
 import {
   deleteAsset,
   GenerateSignedUploadType,
-  verifyUploadResponse,
   getAssetDetails,
+  verifyUploadResponse,
 } from '@/shared/utils/storage/providers/cloudinary';
+import * as tokenUtils from '@/shared/utils/verification-token';
+import { SanitizedUser } from '../auth/auth.types';
 import type { ConfirmAvatarUploadSchemaType } from './users.dto';
 
 type ConfirmAvatarUploadPayload = ConfirmAvatarUploadSchemaType['body'];
@@ -151,9 +154,145 @@ const confirmAvatarUpload = async (
   return updatedUser;
 };
 
+const updatePassword = async (
+  userID: string,
+  sessionId: string,
+  currentPassword: string,
+  newPassword: string
+): Promise<void> => {
+  try {
+    const user = await usersRepository.findById(userID);
+
+    if (!user) {
+      throw new AppError({
+        message: ErrorCodes.USER.USER_NOT_FOUND.message,
+        statusCode: ErrorCodes.USER.USER_NOT_FOUND.statusCode,
+        isOperational: true,
+        code: ErrorCodes.USER.USER_NOT_FOUND.code,
+      });
+    }
+
+    const isValidPassword = await passwordUtils.comparePassword(
+      currentPassword,
+      user.hashedPassword
+    );
+
+    if (!isValidPassword) {
+      throw new AppError({
+        message: ErrorCodes.AUTH.INVALID_PASSWORD.message,
+        statusCode: ErrorCodes.AUTH.INVALID_PASSWORD.statusCode,
+        isOperational: true,
+        code: ErrorCodes.AUTH.INVALID_PASSWORD.code,
+      });
+    }
+
+    const newHashedPassword = await passwordUtils.hashPassword(newPassword);
+
+    await usersRepository.updateUserPassword(
+      userID,
+      newHashedPassword,
+      sessionId
+    );
+  } catch (err: unknown) {
+    if (err instanceof AppError) {
+      throw err;
+    }
+    const original = err instanceof Error ? err : new Error(String(err));
+    throw new AppError({
+      message: ErrorCodes.GENERAL.UNEXPECTED_ERROR.message,
+      statusCode: ErrorCodes.GENERAL.UNEXPECTED_ERROR.statusCode,
+      isOperational: false,
+      originalError: original,
+      isUnExpectedError: true,
+      code: ErrorCodes.GENERAL.UNEXPECTED_ERROR.code,
+      operation: 'Get User Profile',
+    });
+  }
+};
+
+const requestEmailChange = async (
+  userID: string,
+  newEmail: string,
+  currentPassword: string
+): Promise<void> => {
+  try {
+    const user = await usersRepository.findById(userID);
+
+    if (!user) {
+      throw new AppError({
+        message: ErrorCodes.USER.USER_NOT_FOUND.message,
+        statusCode: ErrorCodes.USER.USER_NOT_FOUND.statusCode,
+        isOperational: true,
+        code: ErrorCodes.USER.USER_NOT_FOUND.code,
+      });
+    }
+
+    const isValidPassword = await passwordUtils.comparePassword(
+      currentPassword,
+      user.hashedPassword
+    );
+
+    if (!isValidPassword) {
+      throw new AppError({
+        message: ErrorCodes.AUTH.INVALID_PASSWORD.message,
+        statusCode: ErrorCodes.AUTH.INVALID_PASSWORD.statusCode,
+        isOperational: true,
+        code: ErrorCodes.AUTH.INVALID_PASSWORD.code,
+      });
+    }
+
+    const idUserWithEmail =
+      await usersRepository.findEmailAlreadyUsed(newEmail);
+
+    if (idUserWithEmail) {
+      throw new AppError({
+        message: ErrorCodes.USER.USER_ALREADY_EXISTS.message,
+        statusCode: ErrorCodes.USER.USER_ALREADY_EXISTS.statusCode,
+        isOperational: true,
+        code: ErrorCodes.USER.USER_ALREADY_EXISTS.code,
+      });
+    }
+
+    await usersRepository.updateEmailPending(user.id, newEmail);
+
+    const token = tokenUtils.generateToken();
+    const hashedToken = tokenUtils.hashToken(token);
+    const verificationExpires = new Date(Date.now() + 1000 * 60 * 60 * 24);
+
+    await usersRepository.createNewVerificationToken(
+      user.id,
+      hashedToken,
+      verificationExpires,
+      'EMAIL_CHANGE_VERIFICATION'
+    );
+
+    await emailQueue.add('send-verification-email', {
+      email: newEmail,
+      name: user.name,
+      token: token,
+    });
+  } catch (err: unknown) {
+    if (err instanceof AppError) {
+      throw err;
+    }
+    const original = err instanceof Error ? err : new Error(String(err));
+    throw new AppError({
+      message: ErrorCodes.GENERAL.UNEXPECTED_ERROR.message,
+      statusCode: ErrorCodes.GENERAL.UNEXPECTED_ERROR.statusCode,
+      isOperational: false,
+      originalError: original,
+      isUnExpectedError: true,
+      code: ErrorCodes.GENERAL.UNEXPECTED_ERROR.code,
+      operation: 'Get User Profile',
+    });
+  }
+};
+
 export {
-  getUserProfile,
-  updateUserProfile,
   confirmAvatarUpload,
   generateAvatarUploadUrlService,
+  getUserProfile,
+  requestEmailChange,
+  updatePassword,
+  updateUserProfile,
 };

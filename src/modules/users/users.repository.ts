@@ -1,12 +1,18 @@
 import prisma from '@/lib/prisma';
-import AppError from '@/shared/utils/api-error';
-import { Prisma, User, VerificationTokenPurpose } from '@prisma/client';
 import {
   SanitizedUser,
   VerificationEmailInput,
 } from '@/modules/auth/auth.types';
-import { isBefore } from 'date-fns';
 import ErrorCodes from '@/shared/constants/error-codes';
+import AppError from '@/shared/utils/api-error';
+import {
+  Prisma,
+  Session,
+  User,
+  VerificationTokenPurpose,
+} from '@prisma/client';
+import { isBefore } from 'date-fns';
+import { clearSessionCache } from '../auth/auth.cache';
 
 const sanitizeUser = (user: User): SanitizedUser => ({
   id: user.id,
@@ -226,17 +232,65 @@ const createUserWithVerificationToken = async (
 
 const updateUserPassword = async (
   userID: string,
-  hashedPassword: string
+  hashedPassword: string,
+  sessionId?: string
 ): Promise<void> => {
   try {
-    await prisma.user.update({
+    const allSessions = await prisma.session.findMany({
       where: {
-        id: userID,
-      },
-      data: {
-        hashedPassword,
+        userId: userID,
       },
     });
+
+    if (!sessionId) {
+      await prisma.$transaction([
+        prisma.user.update({
+          where: {
+            id: userID,
+          },
+          data: {
+            hashedPassword,
+          },
+        }),
+        prisma.session.deleteMany({
+          where: {
+            userId: userID,
+          },
+        }),
+      ]);
+
+      if (allSessions.length > 0) {
+        await Promise.all(
+          allSessions.map(async ({ id }) => {
+            await clearSessionCache(id);
+          })
+        );
+      }
+      return;
+    } else {
+      const allSessionWithoutCurrent = allSessions
+        .filter((session) => session.id !== sessionId)
+        .map((session: Session) => session.id);
+
+      await prisma.$transaction([
+        prisma.user.update({
+          where: {
+            id: userID,
+          },
+          data: {
+            hashedPassword,
+          },
+        }),
+        prisma.session.deleteMany({
+          where: {
+            id: {
+              in: allSessionWithoutCurrent,
+            },
+          },
+        }),
+      ]);
+      return;
+    }
   } catch (err: unknown) {
     if (err instanceof AppError) {
       throw err;
@@ -308,12 +362,18 @@ const createVerificationToken = async (
 
 const findAndDeleteToken = async (
   hashedToken: string,
-  purpose: VerificationTokenPurpose
-): Promise<{ userID: string; email: string }> => {
+  purpose: VerificationTokenPurpose[]
+): Promise<{
+  userId: string;
+  purpose: VerificationTokenPurpose;
+  unconfirmedEmail?: string | null;
+}> => {
   try {
     const verificationToken = await prisma.verificationToken.findFirst({
       where: {
-        purpose,
+        purpose: {
+          in: purpose,
+        },
         hashedToken,
       },
       include: {
@@ -335,7 +395,9 @@ const findAndDeleteToken = async (
       await prisma.verificationToken.deleteMany({
         where: {
           identifier: verificationToken.identifier,
-          purpose,
+          purpose: {
+            in: purpose,
+          },
           hashedToken,
         },
       });
@@ -347,27 +409,14 @@ const findAndDeleteToken = async (
         code: ErrorCodes.AUTH.VERIFICATION_TOKEN_EXPIRED.code,
       });
     }
-
-    if (purpose === 'EMAIL_VERIFICATION') {
-      await prisma.user.update({
-        where: { id: verificationToken.identifier },
-        data: {
-          emailVerified: new Date(),
-        },
-      });
-    }
-
     await prisma.verificationToken.deleteMany({
-      where: {
-        identifier: verificationToken.identifier,
-        purpose,
-        hashedToken,
-      },
+      where: { hashedToken, purpose: { in: purpose } },
     });
 
     return {
-      userID: verificationToken.user.id,
-      email: verificationToken.user.email,
+      userId: verificationToken.identifier,
+      purpose: verificationToken.purpose,
+      unconfirmedEmail: verificationToken.user.unconfirmedEmail,
     };
   } catch (err: unknown) {
     if (err instanceof AppError) {
@@ -460,16 +509,168 @@ const updateUser = async (
   }
 };
 
+const updateEmailPending = async (
+  id: string,
+  email: string
+): Promise<SanitizedUser> => {
+  try {
+    const updatedUser = await prisma.user.update({
+      where: {
+        id,
+      },
+      data: {
+        unconfirmedEmail: email,
+      },
+    });
+
+    return updatedUser;
+  } catch (err: unknown) {
+    if (err instanceof AppError) {
+      throw err;
+    }
+    const original = err instanceof Error ? err : new Error(String(err));
+    throw new AppError({
+      message: ErrorCodes.GENERAL.UNEXPECTED_ERROR.message,
+      statusCode: ErrorCodes.GENERAL.UNEXPECTED_ERROR.statusCode,
+      isOperational: false,
+      originalError: original,
+      isUnExpectedError: true,
+      operation: 'Updating User Email at Pending State',
+      code: ErrorCodes.GENERAL.UNEXPECTED_ERROR.code,
+    });
+  }
+};
+
+const updateEmail = async (
+  id: string,
+  newEmail: string
+): Promise<SanitizedUser> => {
+  try {
+    const updatedUser = await prisma.user.update({
+      where: {
+        id,
+      },
+      data: {
+        email: newEmail,
+      },
+    });
+
+    return updatedUser;
+  } catch (err: unknown) {
+    if (err instanceof AppError) {
+      throw err;
+    }
+    const original = err instanceof Error ? err : new Error(String(err));
+    throw new AppError({
+      message: ErrorCodes.GENERAL.UNEXPECTED_ERROR.message,
+      statusCode: ErrorCodes.GENERAL.UNEXPECTED_ERROR.statusCode,
+      isOperational: false,
+      originalError: original,
+      isUnExpectedError: true,
+      operation: 'Updating User Email',
+      code: ErrorCodes.GENERAL.UNEXPECTED_ERROR.code,
+    });
+  }
+};
+
+const updateVerificationState = async (id: string): Promise<SanitizedUser> => {
+  try {
+    const updatedUser = await prisma.user.update({
+      where: { id },
+      data: {
+        emailVerified: new Date(),
+      },
+    });
+
+    return updatedUser;
+  } catch (err: unknown) {
+    if (err instanceof AppError) {
+      throw err;
+    }
+    const original = err instanceof Error ? err : new Error(String(err));
+    throw new AppError({
+      message: ErrorCodes.GENERAL.UNEXPECTED_ERROR.message,
+      statusCode: ErrorCodes.GENERAL.UNEXPECTED_ERROR.statusCode,
+      isOperational: false,
+      originalError: original,
+      isUnExpectedError: true,
+      operation: 'Updating User Email Verification Status',
+      code: ErrorCodes.GENERAL.UNEXPECTED_ERROR.code,
+    });
+  }
+};
+
+const createNewVerificationToken = async (
+  userId: string,
+  hashedToken: string,
+  expires: Date,
+  purpose: VerificationTokenPurpose
+): Promise<void> => {
+  try {
+    await prisma.verificationToken.create({
+      data: {
+        identifier: userId,
+        hashedToken,
+        expires,
+        purpose,
+      },
+    });
+  } catch (err: unknown) {
+    if (err instanceof AppError) {
+      throw err;
+    }
+    const original = err instanceof Error ? err : new Error(String(err));
+    throw new AppError({
+      message: ErrorCodes.GENERAL.UNEXPECTED_ERROR.message,
+      statusCode: ErrorCodes.GENERAL.UNEXPECTED_ERROR.statusCode,
+      isOperational: false,
+      originalError: original,
+      isUnExpectedError: true,
+      operation: 'Creating New Verification Token',
+      code: ErrorCodes.GENERAL.UNEXPECTED_ERROR.code,
+    });
+  }
+};
+
+const findEmailAlreadyUsed = async (email: string): Promise<User | null> => {
+  try {
+    return await prisma.user.findUnique({
+      where: {
+        email,
+      },
+    });
+  } catch (err: unknown) {
+    if (err instanceof AppError) {
+      throw err;
+    }
+    const original = err instanceof Error ? err : new Error(String(err));
+    throw new AppError({
+      message: ErrorCodes.GENERAL.UNEXPECTED_ERROR.message,
+      statusCode: ErrorCodes.GENERAL.UNEXPECTED_ERROR.statusCode,
+      isOperational: false,
+      originalError: original,
+      isUnExpectedError: true,
+      operation: 'finding email Already used or not',
+      code: ErrorCodes.GENERAL.UNEXPECTED_ERROR.code,
+    });
+  }
+};
+
 export {
-  findByEmail,
-  findByStripeCustomerId,
-  findById,
+  createNewVerificationToken,
   createUser,
   createUserWithVerificationToken,
-  updateStripeCustomerId,
-  updateUserPassword,
   createVerificationToken,
   findAndDeleteToken,
+  findByEmail,
+  findById,
+  findByStripeCustomerId,
+  findEmailAlreadyUsed,
   isUserVerified,
+  updateEmail,
+  updateEmailPending,
+  updateStripeCustomerId,
   updateUser,
+  updateUserPassword,
+  updateVerificationState,
 };

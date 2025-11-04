@@ -1,10 +1,10 @@
+import { env } from '@/config/env';
 import prisma from '@/lib/prisma';
+import ErrorCodes from '@/shared/constants/error-codes';
 import AppError from '@/shared/utils/api-error';
 import { Prisma, Session } from '@prisma/client';
 import { isBefore, min } from 'date-fns';
-import ErrorCodes from '@/shared/constants/error-codes';
-import { env } from '@/config/env';
-import { clearSession } from './auth.cache';
+import { clearSessionCache } from './auth.cache';
 
 const verifyVerificationToken = async (hashedToken: string): Promise<void> => {
   try {
@@ -216,7 +216,7 @@ const deleteSession = async (sessionId: string): Promise<void> => {
         id: sessionId,
       },
     });
-    await clearSession(sessionId);
+    await clearSessionCache(sessionId);
   } catch (err: unknown) {
     if (err instanceof AppError) {
       throw err;
@@ -254,7 +254,7 @@ const deleteAllUserSession = async (userId: string): Promise<void> => {
     if (sessions.length > 0) {
       await Promise.all(
         sessions.map(async ({ id }) => {
-          await clearSession(id);
+          await clearSessionCache(id);
         })
       );
     }
@@ -326,14 +326,125 @@ const updateSession = async (
     });
   }
 };
+const deleteAllUserSessionsExceptCurrent = async (
+  userId: string,
+  currentSessionId: string
+): Promise<void> => {
+  try {
+    const allSessions = await prisma.session.findMany({
+      where: {
+        userId,
+      },
+    });
+
+    const sessionIdsToDelete = Array.from(
+      new Set(
+        allSessions
+          .filter((session) => session.id !== currentSessionId)
+          .map((session) => session.id)
+      )
+    );
+
+    await prisma.session.deleteMany({
+      where: {
+        id: {
+          in: sessionIdsToDelete,
+        },
+      },
+    });
+
+    const clearPromises = sessionIdsToDelete.map((sessionId) =>
+      clearSessionCache(sessionId).catch((err: Error) => {
+        console.error(`Failed to clear session ${sessionId}:`, err);
+      })
+    );
+
+    await Promise.all(clearPromises);
+  } catch (err: unknown) {
+    if (err instanceof AppError) {
+      throw err;
+    }
+    const original = err instanceof Error ? err : new Error(String(err));
+    throw new AppError({
+      message: ErrorCodes.GENERAL.UNEXPECTED_ERROR.message,
+      statusCode: ErrorCodes.GENERAL.UNEXPECTED_ERROR.statusCode,
+      isOperational: false,
+      originalError: original,
+      isUnExpectedError: true,
+      operation: 'finding all sessions.',
+      code: ErrorCodes.GENERAL.UNEXPECTED_ERROR.code,
+    });
+  }
+};
+
+const findSessionsByUserId = async (
+  userId: string
+): Promise<Session[] | null> => {
+  try {
+    return await prisma.session.findMany({
+      where: {
+        userId,
+      },
+      orderBy: {
+        last_used_at: 'desc',
+      },
+    });
+  } catch (err: unknown) {
+    if (err instanceof AppError) {
+      throw err;
+    }
+    const original = err instanceof Error ? err : new Error(String(err));
+    throw new AppError({
+      message: ErrorCodes.GENERAL.UNEXPECTED_ERROR.message,
+      statusCode: ErrorCodes.GENERAL.UNEXPECTED_ERROR.statusCode,
+      isOperational: false,
+      originalError: original,
+      isUnExpectedError: true,
+      operation: 'finding all sessions.',
+      code: ErrorCodes.GENERAL.UNEXPECTED_ERROR.code,
+    });
+  }
+};
+
+const deleteSessionByIdAndUserId = async (
+  sessionId: string,
+  userId: string
+): Promise<void> => {
+  try {
+    await prisma.session.deleteMany({
+      where: {
+        userId,
+        id: sessionId,
+      },
+    });
+    await clearSessionCache(sessionId);
+  } catch (err: unknown) {
+    if (err instanceof AppError) {
+      throw err;
+    }
+    const original = err instanceof Error ? err : new Error(String(err));
+    throw new AppError({
+      message: ErrorCodes.GENERAL.UNEXPECTED_ERROR.message,
+      statusCode: ErrorCodes.GENERAL.UNEXPECTED_ERROR.statusCode,
+      isOperational: false,
+      originalError: original,
+      isUnExpectedError: true,
+      operation: 'finding all sessions.',
+      code: ErrorCodes.GENERAL.UNEXPECTED_ERROR.code,
+    });
+  }
+};
 
 export {
-  verifyVerificationToken,
   createSession,
-  findSessionByToken,
-  deleteSession,
-  updateSession,
-  findSessionByUserId,
   deleteAllUserSession,
+  deleteAllUserSessionsExceptCurrent,
+  deleteSession,
+  deleteSessionByIdAndUserId,
   findSessionBySessionId,
+  findSessionByToken,
+  findSessionByUserId,
+  findSessionsByUserId,
+  updateSession,
+  verifyVerificationToken,
 };

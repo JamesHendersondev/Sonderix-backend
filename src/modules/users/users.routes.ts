@@ -1,12 +1,14 @@
-import express from 'express';
-import authMiddleware from '@/shared/middleware/auth.middleware';
 import * as usersController from '@/modules/users/users.controller';
+import authMiddleware from '@/shared/middleware/auth.middleware';
+import validate from '@/shared/middleware/validate.middleware';
+import express from 'express';
 import {
   confirmAvatarUploadSchema,
   generateAvatarUploadUrlSchema,
+  updateEmailSchema,
+  updatePasswordSchema,
   updateUserSchema,
 } from './users.dto';
-import validate from '@/shared/middleware/validate.middleware';
 
 const router = express.Router();
 
@@ -281,6 +283,114 @@ router.post(
   authMiddleware,
   validate(confirmAvatarUploadSchema),
   usersController.confirmAvatarUpload
+);
+
+/**
+ * @openapi
+ * /me/password:
+ *   patch:
+ *     tags:
+ *       - Users
+ *     summary: Reset user Password if User logged in and Know he's Current Password
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/UpdatePasswordInput'
+ *     responses:
+ *       '200':
+ *         description: Password updated successfully.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               required:
+ *                 - message
+ *               properties:
+ *                 message:
+ *                   type: string
+ *       '400':
+ *         description: Request failed validation (e.g., new password does not meet complexity requirements).
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ *       '401':
+ *         description: Access token is missing, invalid, or the provided `currentPassword` is incorrect.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ *       '404':
+ *         description: User associated with the access token could not be found.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ */
+
+router.patch(
+  '/me/password',
+  authMiddleware,
+  validate(updatePasswordSchema),
+  usersController.updatePassword
+);
+
+/**
+ * @openapi
+ * /me/password:
+ *   post:
+ *     tags:
+ *       - Users
+ *     summary: Change User Email Address
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/UpdateEmailSchema'
+ *     responses:
+ *       '200':
+ *         description: Verification email sent to new address.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               required:
+ *                 - message
+ *               properties:
+ *                 message:
+ *                   type: string
+ *       '400':
+ *         description: Request failed validation
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ *       '401':
+ *         description: Access token is missing, invalid, or the provided `currentPassword` is incorrect.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ *       '409':
+ *         description: "User given New Email address already In use"
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ */
+
+router.post(
+  '/me/email',
+  authMiddleware,
+  validate(updateEmailSchema),
+  usersController.requestEmailChange
 );
 
 export default router;

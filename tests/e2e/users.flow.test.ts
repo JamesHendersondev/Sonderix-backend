@@ -1,14 +1,18 @@
-import request from 'supertest';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import app from '../../src/app';
-import type { SanitizedUser } from '@/modules/auth/auth.types';
-import createTestAccount, { findUserSession } from 'tests/helpers/auth.helper';
-import ErrorCodes from '@/shared/constants/error-codes';
-import jwt from 'jsonwebtoken';
 import { env } from '@/config/env';
-import prisma from '@/lib/prisma';
+import emailQueue from '@/lib/queue';
+import type { SanitizedUser } from '@/modules/auth/auth.types';
+import ErrorCodes from '@/shared/constants/error-codes';
+import { faker } from '@faker-js/faker';
 import { randomUUID } from 'crypto';
 import { subMinutes } from 'date-fns';
+import jwt from 'jsonwebtoken';
+import request from 'supertest';
+import createTestAccount, {
+  findUserSession,
+  genPassword,
+} from 'tests/helpers/auth.helper';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import app from '../../src/app';
 
 const cloudinaryMocks = vi.hoisted(() => {
   return {
@@ -382,5 +386,171 @@ describe('Avatar Upload Flow', () => {
     expect(mockVerifyUploadResponse).toHaveBeenCalledTimes(1);
     expect(mockGetAssetDetails).not.toHaveBeenCalled();
     expect(mockDeleteAsset).not.toHaveBeenCalled();
+  });
+});
+
+describe('Session Testing', () => {
+  it('Verify that a user can change their password, and that the new password works while the old one is invalidated.', async () => {
+    const user = await createTestAccount();
+
+    const newPassword = genPassword();
+
+    const res = await request(app)
+      .patch('/me/password')
+      .set('authorization', `Bearer ${user.accessToken}`)
+      .set('X-CSRF-Token', user.csrfToken)
+      .set('Cookie', user.csrfCookie)
+      .send({
+        currentPassword: user.password,
+        newPassword: newPassword,
+      });
+
+    expect(res.status).toBe(200);
+    expect(res.body.message).toBe('Password updated successfully.');
+
+    const res_login = await request(app).post('/login').send({
+      email: user.email,
+      password: user.password,
+    });
+
+    expect(res_login.status).toBe(ErrorCodes.AUTH.INVALID_PASSWORD.statusCode);
+    expect(res_login.body.code).toBe(ErrorCodes.AUTH.INVALID_PASSWORD.code);
+    expect(res_login.body.message).toBe(
+      ErrorCodes.AUTH.INVALID_PASSWORD.message
+    );
+
+    const res_newLogin = await request(app).post('/login').send({
+      email: user.email,
+      password: newPassword,
+    });
+
+    expect(res_newLogin.status).toBe(200);
+    expect(res_newLogin.body.data).toBeDefined();
+    expect(res_newLogin.body.message).toBe('User Login Successfully');
+  });
+
+  it('Ensure the system rejects a password change attempt if the current password is wrong.', async () => {
+    const user = await createTestAccount();
+
+    const newPassword = genPassword();
+
+    const res = await request(app)
+      .patch('/me/password')
+      .set('authorization', `Bearer ${user.accessToken}`)
+      .set('X-CSRF-Token', user.csrfToken)
+      .set('Cookie', user.csrfCookie)
+      .send({
+        currentPassword: newPassword,
+        newPassword: newPassword,
+      });
+
+    expect(res.status).toBe(ErrorCodes.AUTH.INVALID_PASSWORD.statusCode);
+    expect(res.body.code).toBe(ErrorCodes.AUTH.INVALID_PASSWORD.code);
+    expect(res.body.message).toBe(ErrorCodes.AUTH.INVALID_PASSWORD.message);
+  });
+
+  it('Prove that changing a password revokes all other active sessions.', async () => {
+    const user = await createTestAccount();
+
+    const tokenDevice1 = user.accessToken;
+
+    const res_login = await request(app).post('/login').send({
+      email: user.email,
+      password: user.password,
+    });
+
+    expect(res_login.status).toBe(200);
+    expect(res_login.body.data).toBeDefined();
+    expect(res_login.body.message).toBe('User Login Successfully');
+
+    const tokenDevice2 = res_login.body.data.accessToken;
+
+    const newPassword = genPassword();
+
+    const res = await request(app)
+      .patch('/me/password')
+      .set('authorization', `Bearer ${tokenDevice1}`)
+      .set('X-CSRF-Token', user.csrfToken)
+      .set('Cookie', user.csrfCookie)
+      .send({
+        currentPassword: user.password,
+        newPassword: newPassword,
+      });
+
+    expect(res.status).toBe(200);
+    expect(res.body.message).toBe('Password updated successfully.');
+
+    const res_device_1 = await request(app)
+      .get('/me')
+      .set('authorization', `Bearer ${tokenDevice1}`)
+      .set('X-CSRF-Token', user.csrfToken)
+      .set('Cookie', user.csrfCookie);
+
+    expect(res_device_1.status).toBe(200);
+    expect(res_device_1.body.message).toBe('User data retrieved successfully');
+
+    const res_device_2 = await request(app)
+      .get('/me')
+      .set('authorization', `Bearer ${tokenDevice2}`)
+      .set('X-CSRF-Token', user.csrfToken)
+      .set('Cookie', user.csrfCookie);
+
+    expect(res_device_2.status).toBe(
+      ErrorCodes.AUTH.SESSION_NOT_FOUND.statusCode
+    );
+    expect(res_device_2.body.code).toBe(ErrorCodes.AUTH.SESSION_NOT_FOUND.code);
+    expect(res_device_2.body.message).toBe(
+      ErrorCodes.AUTH.SESSION_NOT_FOUND.message
+    );
+  });
+  it('Verify the entire two-phase email change flow from request to confirmation', async () => {
+    const user = await createTestAccount();
+
+    const new_Email = `${faker.internet.email()}`;
+
+    const res = await request(app)
+      .post('/me/email')
+      .set('authorization', `Bearer ${user.accessToken}`)
+      .set('X-CSRF-Token', user.csrfToken)
+      .set('Cookie', user.csrfCookie)
+      .send({ newEmail: new_Email, currentPassword: user.password });
+
+    expect(res.status).toBe(200);
+    expect(res.body.message).toBe('Verification email sent to new address.');
+
+    const token: string = (await emailQueue.getJobs(['waiting'])).find(
+      (job) => job.data.email === new_Email
+    )?.data.token;
+
+    const res_verify = await request(app).get('/verify-email').query({
+      token,
+    });
+    expect(res_verify.status).toBe(200);
+    expect(res_verify.body.message).toBe('User verified successfully');
+
+    const res_newLogin = await request(app).post('/login').send({
+      email: new_Email,
+      password: user.password,
+    });
+
+    expect(res_newLogin.status).toBe(200);
+    expect(res_newLogin.body.data).toBeDefined();
+    expect(res_newLogin.body.message).toBe('User Login Successfully');
+  });
+
+  it('Ensure a user cannot claim an email address already registered to another user.', async () => {
+    const user_A = await createTestAccount();
+    const user_B = await createTestAccount();
+
+    const res = await request(app)
+      .post('/me/email')
+      .set('authorization', `Bearer ${user_A.accessToken}`)
+      .set('X-CSRF-Token', user_A.csrfToken)
+      .set('Cookie', user_A.csrfCookie)
+      .send({ newEmail: user_B.email, currentPassword: user_A.password });
+
+    expect(res.status).toBe(ErrorCodes.USER.USER_ALREADY_EXISTS.statusCode);
+    expect(res.body.message).toBe(ErrorCodes.USER.USER_ALREADY_EXISTS.message);
+    expect(res.body.code).toBe(ErrorCodes.USER.USER_ALREADY_EXISTS.code);
   });
 });

@@ -1,10 +1,9 @@
 import emailQueue from '@/lib/queue';
 import * as userRepository from '@/modules/users/users.repository';
-import * as passwordUtils from '@/shared/utils/password';
-import AppError from '@/shared/utils/api-error';
-import * as tokenUtils from '@/shared/utils/verification-token';
 import ErrorCodes from '@/shared/constants/error-codes';
-import { deleteAllUserSession } from '../auth/auth.repository';
+import AppError from '@/shared/utils/api-error';
+import * as passwordUtils from '@/shared/utils/password';
+import * as tokenUtils from '@/shared/utils/verification-token';
 
 const PasswordResetVerification = async (email: string): Promise<void> => {
   const user = await userRepository.findByEmail(email);
@@ -40,13 +39,11 @@ const resetPassword = async (
   newPassword: string
 ): Promise<void> => {
   const hashedToken = tokenUtils.hashToken(verificationToken);
-  const user = await userRepository.findAndDeleteToken(
-    hashedToken,
-    'PASSWORD_RESET'
-  );
+  const user = await userRepository.findAndDeleteToken(hashedToken, [
+    'PASSWORD_RESET',
+  ]);
   const hashedPassword = await passwordUtils.hashPassword(newPassword);
-  await userRepository.updateUserPassword(user.userID, hashedPassword);
-  await deleteAllUserSession(user.userID);
+  await userRepository.updateUserPassword(user.userId, hashedPassword);
 };
 
 export { PasswordResetVerification, resetPassword };

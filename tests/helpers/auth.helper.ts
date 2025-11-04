@@ -1,14 +1,12 @@
-import { faker } from '@faker-js/faker';
-import request, { Response } from 'supertest';
-import { RegisterUserInputType } from '@/modules/auth/auth.dto';
-import app from '../../src/app';
 import prisma from '@/lib/prisma';
+import { passwordRegex } from '@/modules/account/account.dto';
+import { RegisterUserInputType } from '@/modules/auth/auth.dto';
+import { faker } from '@faker-js/faker';
 import { Role, Session, User } from '@prisma/client';
+import request, { Response } from 'supertest';
+import app from '../../src/app';
 
 // Password Utils
-
-const passwordRegex =
-  /^(?=.{12,}$)(?:(?=.*\p{Ll})(?=.*\p{Lu})(?=.*\p{N})|(?=.*\p{Ll})(?=.*\p{Lu})(?=.*[\p{P}\p{S}])|(?=.*\p{Ll})(?=.*\p{N})(?=.*[\p{P}\p{S}])|(?=.*\p{Lu})(?=.*\p{N})(?=.*[\p{P}\p{S}])).+$/u;
 
 const genPassword = (): string => {
   let pwd = '';
@@ -164,4 +162,4 @@ const createTestAccount = async (
 };
 
 export default createTestAccount;
-export { genPassword, findUserSession };
+export { findUserSession, genPassword };

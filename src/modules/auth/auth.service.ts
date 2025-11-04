@@ -1,17 +1,19 @@
 import emailQueue from '@/lib/queue';
-import * as userRepository from '@/modules/users/users.repository';
-import * as passwordUtils from '@/shared/utils/password';
-import AppError from '@/shared/utils/api-error';
+import * as authCache from '@/modules/auth/auth.cache';
 import { RegisterUserData, SanitizedUser } from '@/modules/auth/auth.types';
-import * as tokenUtils from '@/shared/utils/verification-token';
-import ErrorCodes from '@/shared/constants/error-codes';
-import * as jwtUtils from '@/shared/utils/jwt';
 import * as tfaModel from '@/modules/tfa/tfa.repository';
+import * as userRepository from '@/modules/users/users.repository';
+import ErrorCodes from '@/shared/constants/error-codes';
+import AppError from '@/shared/utils/api-error';
 import * as cryptoModel from '@/shared/utils/crypto';
+import * as jwtUtils from '@/shared/utils/jwt';
+import * as passwordUtils from '@/shared/utils/password';
+import * as tokenUtils from '@/shared/utils/verification-token';
+import { Session } from '@prisma/client';
+import { addSeconds, isAfter, isBefore } from 'date-fns';
+import { UAParser } from 'ua-parser-js';
 import { verifyTotpToken } from '../tfa/tfa.util';
 import * as authRepository from './auth.repository';
-import { addSeconds, isAfter, isBefore } from 'date-fns';
-import * as authCache from '@/modules/auth/auth.cache';
 
 const registerUser = async (data: RegisterUserData): Promise<SanitizedUser> => {
   if (await userRepository.findByEmail(data.email)) {
@@ -142,12 +144,33 @@ const loginOut = async (userId: string, sessionId: string): Promise<void> => {
     });
   }
   await authRepository.deleteSession(session.id);
-  await authCache.clearSession(session.id);
+  await authCache.clearSessionCache(session.id);
 };
 
 const verifyEmail = async (token: string): Promise<void> => {
   const hashedToken = tokenUtils.hashToken(token);
-  await userRepository.findAndDeleteToken(hashedToken, 'EMAIL_VERIFICATION');
+  const { userId, purpose, unconfirmedEmail } =
+    await userRepository.findAndDeleteToken(hashedToken, [
+      'EMAIL_VERIFICATION',
+      'EMAIL_CHANGE_VERIFICATION',
+    ]);
+
+  if (purpose === 'EMAIL_CHANGE_VERIFICATION') {
+    if (!unconfirmedEmail) {
+      throw new AppError({
+        message: ErrorCodes.USER.NEW_EMAIL_NOT_FOUND.message,
+        statusCode: ErrorCodes.USER.NEW_EMAIL_NOT_FOUND.statusCode,
+        code: ErrorCodes.USER.NEW_EMAIL_NOT_FOUND.code,
+        isOperational: true,
+      });
+    }
+
+    await userRepository.updateEmail(userId, unconfirmedEmail);
+  }
+
+  if (purpose === 'EMAIL_VERIFICATION') {
+    await userRepository.updateVerificationState(userId);
+  }
 };
 
 const resendVerificationEmail = async (email: string): Promise<void> => {
@@ -419,12 +442,75 @@ const sessionRefresh = async (
   }
 };
 
+type parsedUserSessions = {
+  id: string;
+  ipAddress: string | null;
+  device: string | null;
+  lastUsedAt: Date;
+  isCurrent: boolean;
+};
+
+const listUserSessions = async (
+  userId: string,
+  currentSessionId: string
+): Promise<parsedUserSessions[] | []> => {
+  const session = await authRepository.findSessionsByUserId(userId);
+
+  const newSession: parsedUserSessions[] = [];
+
+  if (session && session.length > 0) {
+    session.forEach(async (session: Session) => {
+      const result: string | null = (() => {
+        if (session.userAgent) {
+          const parser = new UAParser(session.userAgent);
+          const result = parser.getResult();
+
+          const browserName = result.browser.name || 'Unknown Browser';
+          const osName = result.os.name || 'Unknown OS';
+
+          return `${browserName} on ${osName}`;
+        }
+        return null;
+      })();
+
+      newSession.push({
+        id: session.id,
+        ipAddress: session.ipAddress,
+        device: result,
+        lastUsedAt: session.last_used_at,
+        isCurrent: currentSessionId === session.id ? true : false,
+      });
+    });
+  }
+  return newSession;
+};
+
+const revokeSession = async (
+  sessionIdToRevoke: string,
+  requestingUserId: string
+): Promise<void> => {
+  authRepository.deleteSessionByIdAndUserId(
+    sessionIdToRevoke,
+    requestingUserId
+  );
+};
+
+const revokeAllOtherSessions = async (
+  userId: string,
+  currentSessionId: string
+): Promise<void> => {
+  authRepository.deleteAllUserSessionsExceptCurrent(userId, currentSessionId);
+};
+
 export {
-  registerUser,
-  verifyEmail,
-  resendVerificationEmail,
-  loginUser,
+  listUserSessions,
   loginOut,
-  verifyTfaLogin,
+  loginUser,
+  registerUser,
+  resendVerificationEmail,
+  revokeAllOtherSessions,
+  revokeSession,
   sessionRefresh,
+  verifyEmail,
+  verifyTfaLogin,
 };
