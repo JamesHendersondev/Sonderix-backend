@@ -603,6 +603,18 @@ describe('Session', () => {
       sid: string;
     };
 
+    //----------GITHUB-CLI-DEBUG----------------
+
+    console.log(
+      '\x1b[1;32m' + '='.repeat(process.stdout.columns || 80) + '\x1b[0m'
+    );
+    console.log('After:');
+    console.log(session.body);
+    console.log(
+      '\x1b[1;31m' + '-'.repeat(process.stdout.columns || 80) + '\x1b[0m'
+    );
+    //------------------------------------------
+
     expect(session.status).toBe(200);
     expect(session.body.sessions).toBeDefined();
     expect(session.body.sessions.length).toBe(1);
