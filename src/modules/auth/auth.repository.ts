@@ -337,7 +337,7 @@ const deleteAllUserSessionsExceptCurrent = async (
       },
     });
 
-    const allSessionWithoutCurrent = Array.from(
+    const sessionIdsToDelete = Array.from(
       new Set(
         allSessions
           .filter((session) => session.id !== currentSessionId)
@@ -348,10 +348,18 @@ const deleteAllUserSessionsExceptCurrent = async (
     await prisma.session.deleteMany({
       where: {
         id: {
-          in: allSessionWithoutCurrent,
+          in: sessionIdsToDelete,
         },
       },
     });
+
+    const clearPromises = sessionIdsToDelete.map((sessionId) =>
+      clearSession(sessionId).catch((err: Error) => {
+        console.error(`Failed to clear session ${sessionId}:`, err);
+      })
+    );
+
+    await Promise.all(clearPromises);
   } catch (err: unknown) {
     if (err instanceof AppError) {
       throw err;
