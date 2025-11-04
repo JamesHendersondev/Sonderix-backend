@@ -1,7 +1,7 @@
-import { config } from 'dotenv';
 import { z } from 'zod';
+import { loadEnvFile } from '@/config/envLoader';
 
-config({ quiet: true });
+loadEnvFile();
 
 const isTestEnv = process.env.NODE_ENV === 'test';
 

@@ -1,11 +1,6 @@
 import { execSync } from 'node:child_process';
-import { resolve } from 'node:path';
-import { config } from 'dotenv';
 
-export default async function setup(): Promise<() => Promise<void>> {
-  config({ path: resolve(__dirname, '../.env.test'), override: true });
-  process.env.NODE_ENV = 'test';
-
+const setup = async (): Promise<() => Promise<void>> => {
   try {
     execSync('npx prisma migrate deploy', {
       stdio: 'inherit',
@@ -24,10 +19,10 @@ export default async function setup(): Promise<() => Promise<void>> {
     { default: redis },
     { default: app },
   ] = await Promise.all([
-    import('../src/lib/prisma'),
-    import('../src/lib/queue'),
-    import('../src/lib/redis'),
-    import('../src/app'),
+    import('@/lib/prisma'),
+    import('@/lib/queue'),
+    import('@/lib/redis'),
+    import('@/app'),
   ]);
 
   Reflect.set(globalThis, 'app', app);
@@ -37,4 +32,5 @@ export default async function setup(): Promise<() => Promise<void>> {
     if (!['end', 'close'].includes(redis.status)) await redis.quit();
     await prisma.$disconnect();
   };
-}
+};
+export default setup;

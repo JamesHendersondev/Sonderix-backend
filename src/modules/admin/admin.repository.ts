@@ -1,5 +1,8 @@
 import ErrorCodes from '@/shared/constants/error-codes';
-import { QueryOptions, RepositoryUserResult } from './admin.types';
+import {
+  QueryOptions,
+  RepositoryUserResult,
+} from '@/modules/admin/admin.types';
 import AppError from '@/shared/utils/api-error';
 import prisma from '@/lib/prisma';
 import { Prisma as prismaTypes } from '@prisma/client';

@@ -4,7 +4,7 @@ import ErrorCodes from '@/shared/constants/error-codes';
 import request from 'supertest';
 import createTestAccount, { genPassword } from 'tests/helpers/auth.helper';
 import { describe, expect, it } from 'vitest';
-import app from '../../src/app';
+import app from '@/app';
 
 describe('Test Suite for Password Reset | /forgot-password, /reset-password', () => {
   it('should send the password reset email when request is made', async () => {

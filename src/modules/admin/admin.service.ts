@@ -1,5 +1,5 @@
-import { fetchUsers } from './admin.repository';
-import { ListUsersResponse, QueryOptions } from './admin.types';
+import { fetchUsers } from '@/modules/admin/admin.repository';
+import { ListUsersResponse, QueryOptions } from '@/modules/admin/admin.types';
 
 const listUsers = async (
   query: QueryOptions = {}

@@ -2,7 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import { ZodError, ZodObject } from 'zod';
 import { ParsedQs } from 'qs';
 import AppError from '@/shared/utils/api-error';
-import ErrorCodes from '../constants/error-codes';
+import ErrorCodes from '@/shared/constants/error-codes';
 
 const validate = (schema: ZodObject) => {
   return async (req: Request, res: Response, next: NextFunction) => {

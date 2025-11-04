@@ -6,7 +6,7 @@ import {
   updateUserSchemaType,
   updatePasswordSchemaType,
   updateEmailSchemaSchemaType,
-} from './users.dto';
+} from '@/modules/users/users.dto';
 import { TypedRequestHandler } from '@/shared/types/express.types';
 
 const getMe = async (req: Request, res: Response, next: NextFunction) => {

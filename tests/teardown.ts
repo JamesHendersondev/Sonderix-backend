@@ -1,5 +1,5 @@
 import redis from '@/lib/redis';
-import prisma from '../src/lib/prisma';
+import prisma from '@/lib/prisma';
 import { afterEach } from 'vitest';
 
 const tables = [

@@ -4,7 +4,7 @@ import { format } from 'date-fns';
 import AppError from '@/shared/utils/api-error';
 import { logger } from '@/lib/logger';
 import { env } from '@/config/env';
-import ErrorCodes from '../constants/error-codes';
+import ErrorCodes from '@/shared/constants/error-codes';
 import { invalidCsrfTokenError } from '@/shared/middleware/csrf.middleware';
 
 interface ErrorDetails {

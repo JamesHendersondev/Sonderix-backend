@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import prisma from '../../src/lib/prisma';
-import * as userRepository from '../../src/modules/users/users.repository';
-import { hashPassword, comparePassword } from '../../src/shared/utils/password';
+import prisma from '@/lib/prisma';
+import * as userRepository from '@/modules/users/users.repository';
+import { hashPassword, comparePassword } from '@/shared/utils/password';
 
 const tables = [
   '"VerificationToken"',

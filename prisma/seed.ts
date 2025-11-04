@@ -1,7 +1,9 @@
-import 'dotenv/config';
 import { PrismaClient, Role } from '@prisma/client';
 
-import { hashPassword } from '../src/shared/utils/password';
+loadEnvFile();
+
+import { hashPassword } from '@/shared/utils/password';
+import { loadEnvFile } from 'process';
 
 const prisma = new PrismaClient();
 

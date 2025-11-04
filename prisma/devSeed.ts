@@ -5,10 +5,12 @@ import {
   SubscriptionStatus,
   VerificationTokenPurpose,
 } from '@prisma/client';
-import 'dotenv/config';
 
-import { logger } from '../src/lib/logger';
-import { hashPassword } from '../src/shared/utils/password';
+loadEnvFile();
+
+import { logger } from '@/lib/logger';
+import { hashPassword } from '@/shared/utils/password';
+import { loadEnvFile } from 'process';
 
 const prisma = new PrismaClient();
 

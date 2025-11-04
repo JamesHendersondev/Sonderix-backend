@@ -1,9 +1,9 @@
 import ErrorCodes from '@/shared/constants/error-codes';
-import AppError from '../api-error';
+import AppError from '@/shared/utils/api-error';
 import {
   generateSignedUploadParams,
   GenerateSignedUploadType,
-} from './providers/cloudinary';
+} from '@/shared/utils/storage/providers/cloudinary';
 
 const MAX_AVATAR_SIZE_BYTES = 5 * 1024 * 1024;
 const ALLOWED_CLOUDINARY_FORMATS = ['png', 'jpg', 'jpeg'] as const;

@@ -12,7 +12,7 @@ import createTestAccount, {
   genPassword,
 } from 'tests/helpers/auth.helper';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import app from '../../src/app';
+import app from '@/app';
 
 const cloudinaryMocks = vi.hoisted(() => {
   return {

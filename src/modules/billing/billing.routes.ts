@@ -4,7 +4,7 @@ import * as billingController from '@/modules/billing/billing.controller';
 import authMiddleware from '@/shared/middleware/auth.middleware';
 import checkSubscription from '@/shared/middleware/subscription.middleware';
 import validate from '@/shared/middleware/validate.middleware';
-import { createCheckoutSessionSchema } from './billing.dto';
+import { createCheckoutSessionSchema } from '@/modules/billing/billing.dto';
 
 const router = express.Router();
 

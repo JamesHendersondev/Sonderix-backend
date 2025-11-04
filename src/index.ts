@@ -1,40 +1,47 @@
-import '@/config/env';
 import app from '@/app';
-import { logger } from '@/lib/logger';
-import { type Server } from 'http';
-import terminateAlert, { shutdown } from '@/utils/shutdown';
+import '@/config/env';
 import { env } from '@/config/env';
-import pingDb from './utils/pingDB';
-import { clearCache } from './utils/redisUtil';
+import { logger } from '@/lib/logger';
+import initialization from '@/utils/initialization';
+import terminateAlert, { shutdown } from '@/utils/shutdown';
+import { type Server } from 'http';
 
 const main = async () => {
-  await pingDb();
-  await clearCache();
+  try {
+    // Run initialization checks
+    await initialization();
 
-  const server: Server = app.listen(env.PORT, () => {
-    logger.info(`Server is running on http://localhost:${env.PORT}`);
-    logger.info(`Environment: ${env.NODE_ENV}`);
-  });
+    // Start the server after successful initialization
+    const server: Server = app.listen(env.PORT, () => {
+      console.log(`Server is running on http://localhost:${env.PORT}`);
+      console.log(`Environment: ${env.NODE_ENV}`);
+    });
 
-  process.on('unhandledRejection', (reason: unknown) => {
-    const error = reason instanceof Error ? reason : new Error(String(reason));
-    logger.fatal(
-      error,
-      'FATAL: Unhandled Rejection. Initiating graceful shutdown.'
-    );
-    shutdown(server);
-  });
+    // Error handlers
+    process.on('unhandledRejection', (reason: unknown) => {
+      const error =
+        reason instanceof Error ? reason : new Error(String(reason));
+      logger.fatal(
+        error,
+        'FATAL: Unhandled Rejection. Initiating graceful shutdown.'
+      );
+      shutdown(server);
+    });
 
-  process.on('uncaughtException', (error: Error) => {
-    logger.fatal(
-      error,
-      'FATAL: Uncaught Exception. Initiating graceful shutdown.'
-    );
-    shutdown(server);
-  });
+    process.on('uncaughtException', (error: Error) => {
+      logger.fatal(
+        error,
+        'FATAL: Uncaught Exception. Initiating graceful shutdown.'
+      );
+      shutdown(server);
+    });
 
-  if (env.NODE_ENV === 'production') {
-    terminateAlert(server);
+    if (env.NODE_ENV === 'production') {
+      terminateAlert(server);
+    }
+  } catch (error) {
+    logger.fatal(error, 'Initialization failed. Server will not start.');
+    process.exit(1);
   }
 };
 

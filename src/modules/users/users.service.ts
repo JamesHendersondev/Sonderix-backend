@@ -15,8 +15,8 @@ import {
   verifyUploadResponse,
 } from '@/shared/utils/storage/providers/cloudinary';
 import * as tokenUtils from '@/shared/utils/verification-token';
-import { SanitizedUser } from '../auth/auth.types';
-import type { ConfirmAvatarUploadSchemaType } from './users.dto';
+import { SanitizedUser } from '@/modules/auth/auth.types';
+import type { ConfirmAvatarUploadSchemaType } from '@/modules/users/users.dto';
 
 type ConfirmAvatarUploadPayload = ConfirmAvatarUploadSchemaType['body'];
 

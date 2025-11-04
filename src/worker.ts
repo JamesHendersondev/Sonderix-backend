@@ -7,7 +7,6 @@ import { logger } from '@/lib/logger';
 import { env } from '@/config/env';
 import { FRONTEND_ROUTES } from '@/config/frontend-urls';
 import { renderEmailTemplate } from '@/lib/email-template';
-import pingDb from './utils/pingDB';
 
 type EmailJobData = {
   email: string;
@@ -17,8 +16,6 @@ type EmailJobData = {
 
 const QUEUE_NAME = 'emailQueue';
 const SUPPORT_EMAIL = env.SMTP_FROM || 'support@sonderix.com';
-
-(async () => await pingDb())();
 
 const buildVerificationEmail = async ({
   email,

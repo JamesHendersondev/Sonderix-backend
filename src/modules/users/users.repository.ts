@@ -12,7 +12,7 @@ import {
   VerificationTokenPurpose,
 } from '@prisma/client';
 import { isBefore } from 'date-fns';
-import { clearSessionCache } from '../auth/auth.cache';
+import { clearSessionCache } from '@/modules/auth//auth.cache';
 
 const sanitizeUser = (user: User): SanitizedUser => ({
   id: user.id,
