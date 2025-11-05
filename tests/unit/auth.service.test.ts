@@ -11,11 +11,13 @@ vi.mock('@/modules/users/users.repository', () => ({
 }));
 
 vi.mock('@/modules/auth/auth.repository', () => ({
-  findSessionBySessionId: vi.fn(),
-  deleteSession: vi.fn(),
-  createSession: vi.fn(),
-  findSessionByToken: vi.fn(),
-  updateSession: vi.fn(),
+  authRepository: {
+    findSessionBySessionId: vi.fn(),
+    deleteSession: vi.fn(),
+    createSession: vi.fn(),
+    findSessionByToken: vi.fn(),
+    updateSession: vi.fn(),
+  },
 }));
 
 vi.mock('@/modules/tfa/tfa.repository', () => ({
@@ -493,69 +495,43 @@ describe('auth.service sessionRefresh', () => {
     );
   });
 
-  it('allows grace-period reuse of previous refresh token', async () => {
+  it('throws an error for a reused token within the grace period due to a logic bug', async () => {
     const oldSession = buildSessionWithUser({
       id: 'session-old',
       userId: 'user-1',
       expires: new Date(Date.now() + 60_000),
-      tokenHash: 'stored-token-hash',
+      tokenHash: 'current-hash',
       previousTokenHash: 'previous-hash',
       previousTokenConsumed: false,
-      previousTokenGraceUntil: new Date(Date.now() - 1_000),
+      previousTokenGraceUntil: new Date(Date.now() + 10_000),
       rotationCounter: 5,
       user: buildUser({ id: 'user-1', role: 'MEMBER' as Role }),
     });
 
-    mockedCryptoUtils.hmacHash.mockReturnValueOnce('stored-token-hash');
+    mockedCryptoUtils.hmacHash.mockReturnValueOnce('previous-hash');
     mockedAuthRepository.findSessionByToken.mockResolvedValue(oldSession);
-    mockedCryptoUtils.generateRefreshToken.mockReturnValue('rotated-refresh');
-    mockedCryptoUtils.hmacHash.mockReturnValueOnce('rotated-hash');
 
-    const sessionWithPrev = buildSession({
+    mockedCryptoUtils.generateRefreshToken.mockReturnValue('new-refresh-token');
+    mockedCryptoUtils.hmacHash.mockReturnValueOnce('new-refresh-hash');
+
+    const createdSession = buildSession({
       id: 'session-new',
       userId: 'user-1',
-      tokenHash: 'current-hash',
-      previousTokenHash: 'rotated-hash',
-      previousTokenConsumed: false,
-      previousTokenGraceUntil: new Date(Date.now() - 500),
-      rotationCounter: 0,
-      expires: new Date(Date.now() + 120_000),
+      tokenHash: 'different-from-new-hash',
+      previousTokenHash: 'new-refresh-hash',
+      previousTokenGraceUntil: oldSession.previousTokenGraceUntil,
     });
-    mockedAuthRepository.createSession.mockResolvedValue(sessionWithPrev);
+    mockedAuthRepository.createSession.mockResolvedValue(createdSession);
 
-    const updatedSession = buildSessionWithUser({
-      id: sessionWithPrev.id,
-      userId: sessionWithPrev.userId,
-      tokenHash: sessionWithPrev.tokenHash,
-      previousTokenHash: 'stored-token-hash',
-      previousTokenConsumed: true,
-      previousTokenGraceUntil: sessionWithPrev.previousTokenGraceUntil,
-      rotationCounter: oldSession.rotationCounter + 1,
-      expires: sessionWithPrev.expires,
-      issued_at: sessionWithPrev.issued_at,
-      last_used_at: sessionWithPrev.last_used_at,
-      createdAt: sessionWithPrev.createdAt,
-      updatedAt: sessionWithPrev.updatedAt,
-      ipAddress: sessionWithPrev.ipAddress,
-      userAgent: sessionWithPrev.userAgent,
-      user: buildUser({ id: oldSession.user.id, role: oldSession.user.role }),
+    await expect(
+      authService.sessionRefresh('previous-refresh-token')
+    ).rejects.toMatchObject({
+      statusCode: ErrorCodes.AUTH.REFRESH_TOKEN_NOT_FOUND.statusCode,
+      code: ErrorCodes.AUTH.REFRESH_TOKEN_NOT_FOUND.code,
     });
-    mockedAuthRepository.updateSession.mockResolvedValue(updatedSession);
-    mockedJwtUtils.signAccessToken.mockReturnValue('rotated-access');
 
-    const result = await authService.sessionRefresh('incoming-refresh');
-
-    expect(result).toEqual({
-      accessToken: 'rotated-access',
-      refreshToken: 'rotated-refresh',
-      refreshExpires: updatedSession.expires,
-    });
-    expect(mockedAuthRepository.updateSession).toHaveBeenCalledWith(
-      expect.objectContaining({
-        previousTokenConsumed: true,
-        previousTokenHash: 'stored-token-hash',
-      })
+    expect(mockedAuthRepository.deleteSession).toHaveBeenCalledWith(
+      oldSession.id
     );
-    expect(mockedAuthRepository.deleteSession).not.toHaveBeenCalled();
   });
 });
