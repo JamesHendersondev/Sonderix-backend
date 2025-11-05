@@ -2,22 +2,19 @@ import { PrismaClient } from '@prisma/client';
 import AppError from '@/shared/utils/api-error';
 import ErrorCodes from '@/shared/constants/error-codes';
 
-class BaseRepository {
+abstract class BaseRepository {
   protected readonly prisma: PrismaClient;
 
   protected constructor(prisma: PrismaClient) {
     this.prisma = prisma;
   }
 
-  protected async execute<T>({
-    fn,
-    operation,
-  }: {
-    fn: (prisma: PrismaClient) => Promise<T>;
-    operation: string;
-  }): Promise<T> {
+  protected async execute<T>(
+    operation: string,
+    fn: () => Promise<T>
+  ): Promise<T> {
     try {
-      return await fn(this.prisma);
+      return await fn();
     } catch (err: unknown) {
       if (err instanceof AppError) {
         throw err;
