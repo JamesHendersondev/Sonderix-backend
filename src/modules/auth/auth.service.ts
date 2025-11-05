@@ -13,7 +13,7 @@ import { Session } from '@prisma/client';
 import { addSeconds, isAfter, isBefore } from 'date-fns';
 import { UAParser } from 'ua-parser-js';
 import { verifyTotpToken } from '@/modules/tfa/tfa.util';
-import * as authRepository from '@/modules/auth/auth.repository';
+import { authRepository } from '@/modules/auth/auth.repository';
 
 const registerUser = async (data: RegisterUserData): Promise<SanitizedUser> => {
   if (await userRepository.findByEmail(data.email)) {
