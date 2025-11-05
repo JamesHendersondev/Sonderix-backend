@@ -50,26 +50,26 @@ model User {
 }
 
 model Session {
-  id                     String    @id @default(cuid())
-  userId                 String
-  token_hash             String    @unique
-  prev_token_hash        String?
-  prev_token_consumed    Boolean   @default(false)
-  prev_token_grace_until DateTime?
-  rotation_counter       Int       @default(0)
-  issued_at              DateTime  @default(now())
-  expires                DateTime
-  last_used_at           DateTime  @default(now())
-  ipAddress              String?
-  userAgent              String?
-  createdAt              DateTime  @default(now())
-  updatedAt              DateTime  @updatedAt
+  id                      String    @id @default(cuid())
+  userId                  String
+  tokenHash               String    @unique @map("token_hash")
+  previousTokenHash       String?   @map("prev_token_hash")
+  previousTokenConsumed   Boolean   @default(false) @map("prev_token_consumed")
+  previousTokenGraceUntil DateTime? @map("prev_token_grace_until")
+  rotationCounter         Int       @default(0) @map("rotation_counter")
+  issued_at               DateTime  @default(now())
+  expires                 DateTime
+  last_used_at            DateTime  @default(now())
+  ipAddress               String?
+  userAgent               String?
+  createdAt               DateTime  @default(now())
+  updatedAt               DateTime  @updatedAt
 
   user User @relation(fields: [userId], references: [id])
 
   @@index([userId])
   @@index([expires])
-  @@index([prev_token_hash])
+  @@index([previousTokenHash])
 }
 
 model Authenticator {

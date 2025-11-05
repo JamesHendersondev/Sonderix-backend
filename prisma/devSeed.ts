@@ -491,7 +491,7 @@ async function main(): Promise<void> {
                   ipAddress: session.ipAddress ?? null,
                   userAgent: session.userAgent ?? null,
                   expires: session.expires,
-                  token_hash: await hashPassword(
+                  tokenHash: await hashPassword(
                     `${seed.email}-${session.expires.getTime()}`
                   ),
                 }))
