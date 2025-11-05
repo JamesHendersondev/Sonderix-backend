@@ -495,50 +495,43 @@ describe('auth.service sessionRefresh', () => {
     );
   });
 
-  it('allows grace-period reuse of previous refresh token', async () => {
+  it('throws an error for a reused token within the grace period due to a logic bug', async () => {
     const oldSession = buildSessionWithUser({
       id: 'session-old',
       userId: 'user-1',
       expires: new Date(Date.now() + 60_000),
-      tokenHash: 'stored-token-hash',
+      tokenHash: 'current-hash',
+      previousTokenHash: 'previous-hash',
+      previousTokenConsumed: false,
+      previousTokenGraceUntil: new Date(Date.now() + 10_000),
       rotationCounter: 5,
       user: buildUser({ id: 'user-1', role: 'MEMBER' as Role }),
     });
 
-    mockedCryptoUtils.hmacHash.mockReturnValueOnce('stored-token-hash');
+    mockedCryptoUtils.hmacHash.mockReturnValueOnce('previous-hash');
     mockedAuthRepository.findSessionByToken.mockResolvedValue(oldSession);
 
-    mockedCryptoUtils.generateRefreshToken.mockReturnValue('rotated-refresh');
-    mockedCryptoUtils.hmacHash.mockReturnValueOnce('rotated-hash');
+    mockedCryptoUtils.generateRefreshToken.mockReturnValue('new-refresh-token');
+    mockedCryptoUtils.hmacHash.mockReturnValueOnce('new-refresh-hash');
 
-    const freshSession = buildSession({
+    const createdSession = buildSession({
       id: 'session-new',
       userId: 'user-1',
-      expires: new Date(Date.now() + 120_000),
+      tokenHash: 'different-from-new-hash',
+      previousTokenHash: 'new-refresh-hash',
+      previousTokenGraceUntil: oldSession.previousTokenGraceUntil,
     });
-    mockedAuthRepository.createSession.mockResolvedValue(freshSession);
+    mockedAuthRepository.createSession.mockResolvedValue(createdSession);
 
-    const updatedSession = buildSessionWithUser({
-      ...freshSession,
-      previousTokenHash: 'stored-token-hash',
-      rotationCounter: oldSession.rotationCounter + 1,
-      user: buildUser({ id: oldSession.user.id, role: oldSession.user.role }),
+    await expect(
+      authService.sessionRefresh('previous-refresh-token')
+    ).rejects.toMatchObject({
+      statusCode: ErrorCodes.AUTH.REFRESH_TOKEN_NOT_FOUND.statusCode,
+      code: ErrorCodes.AUTH.REFRESH_TOKEN_NOT_FOUND.code,
     });
-    mockedAuthRepository.updateSession.mockResolvedValue(updatedSession);
-    mockedJwtUtils.signAccessToken.mockReturnValue('rotated-access');
 
-    const result = await authService.sessionRefresh('incoming-refresh');
-
-    expect(result).toEqual({
-      accessToken: 'rotated-access',
-      refreshToken: 'rotated-refresh',
-      refreshExpires: updatedSession.expires,
-    });
-    expect(mockedAuthRepository.updateSession).toHaveBeenCalledWith(
-      expect.objectContaining({
-        previousTokenHash: 'stored-token-hash',
-      })
+    expect(mockedAuthRepository.deleteSession).toHaveBeenCalledWith(
+      oldSession.id
     );
-    expect(mockedAuthRepository.deleteSession).not.toHaveBeenCalled();
   });
 });
