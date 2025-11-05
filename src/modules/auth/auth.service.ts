@@ -366,14 +366,14 @@ const sessionRefresh = async (
     oldSession.user.role
   );
 
-  if (hashedRefreshToken === session.token_hash) {
+  if (hashedRefreshToken === session.tokenHash) {
     const newSessionData = {
       sessionId: session.id,
-      token_hash: hashedRefreshToken,
-      prev_token_hash: oldHashedRefreshToken,
-      prev_token_consumed: false,
-      prev_token_grace_until: addSeconds(new Date(), 10),
-      rotation_counter: oldSession.rotation_counter + 1,
+      tokenHash: hashedRefreshToken,
+      previousTokenHash: oldHashedRefreshToken,
+      previousTokenConsumed: false,
+      previousTokenGraceUntil: addSeconds(new Date(), 10),
+      rotationCounter: oldSession.rotationCounter + 1,
     };
 
     const newSession = await authRepository.updateSession(newSessionData);
@@ -393,17 +393,17 @@ const sessionRefresh = async (
       refreshExpires: newSession.expires,
     };
   } else if (
-    hashedRefreshToken === session.prev_token_hash &&
-    session.prev_token_grace_until
+    hashedRefreshToken === session.previousTokenHash &&
+    session.previousTokenGraceUntil
   ) {
-    if (isAfter(new Date(), session.prev_token_grace_until)) {
+    if (isAfter(new Date(), session.previousTokenGraceUntil)) {
       const newSessionData = {
         sessionId: session.id,
-        token_hash: hashedRefreshToken,
-        prev_token_hash: oldHashedRefreshToken,
-        prev_token_consumed: true,
-        prev_token_grace_until: addSeconds(new Date(), 10),
-        rotation_counter: oldSession.rotation_counter + 1,
+        tokenHash: hashedRefreshToken,
+        previousTokenHash: oldHashedRefreshToken,
+        previousTokenConsumed: true,
+        previousTokenGraceUntil: addSeconds(new Date(), 10),
+        rotationCounter: oldSession.rotationCounter + 1,
       };
 
       const newSession = await authRepository.updateSession(newSessionData);

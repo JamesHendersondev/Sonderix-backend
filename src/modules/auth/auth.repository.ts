@@ -88,7 +88,7 @@ const createSession = async (
     const res: Session = await prisma.session.create({
       data: {
         userId,
-        token_hash: hashedToken,
+        tokenHash: hashedToken,
         expires: min([
           new Date(now + Number(env.REFRESH_TOKEN_ABSOLUTE_TTL) * 1000),
           new Date(now + Number(env.REFRESH_TOKEN_IDLE_TTL) * 1000),
@@ -120,7 +120,10 @@ const findSessionByToken = async (
     const res: Prisma.SessionGetPayload<{ include: { user: true } }> | null =
       await prisma.session.findFirst({
         where: {
-          OR: [{ token_hash: refreshToken }, { prev_token_hash: refreshToken }],
+          OR: [
+            { tokenHash: refreshToken },
+            { previousTokenHash: refreshToken },
+          ],
         },
         include: {
           user: true,
@@ -277,11 +280,11 @@ const deleteAllUserSession = async (userId: string): Promise<void> => {
 
 type UpdateSession = {
   sessionId: string;
-  token_hash: string;
-  prev_token_hash: string;
-  prev_token_consumed?: boolean;
-  prev_token_grace_until?: Date;
-  rotation_counter: number;
+  tokenHash: string;
+  previousTokenHash: string;
+  previousTokenConsumed?: boolean;
+  previousTokenGraceUntil?: Date;
+  rotationCounter: number;
 };
 
 const updateSession = async (
@@ -294,15 +297,15 @@ const updateSession = async (
           id: data.sessionId,
         },
         data: {
-          token_hash: data.token_hash,
-          prev_token_hash: data.prev_token_hash,
-          prev_token_consumed: data.prev_token_consumed
-            ? data.prev_token_consumed
+          tokenHash: data.tokenHash,
+          previousTokenHash: data.previousTokenHash,
+          previousTokenConsumed: data.previousTokenConsumed
+            ? data.previousTokenConsumed
             : false,
-          prev_token_grace_until: data.prev_token_grace_until
-            ? data.prev_token_grace_until
+          previousTokenGraceUntil: data.previousTokenGraceUntil
+            ? data.previousTokenGraceUntil
             : null,
-          rotation_counter: data.rotation_counter,
+          rotationCounter: data.rotationCounter,
         },
         include: {
           user: true,
