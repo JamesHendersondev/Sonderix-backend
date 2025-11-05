@@ -6,7 +6,7 @@ import emailQueue from '@/lib/queue';
 import * as userRepository from '@/modules/users/users.repository';
 import * as passwordUtils from '@/shared/utils/password';
 import * as tokenUtils from '@/shared/utils/verification-token';
-import * as authRepository from '@/modules/auth/auth.repository';
+import { authRepository } from '@/modules/auth/auth.repository';
 import * as jwtUtils from '@/shared/utils/jwt';
 import * as tfaModel from '@/modules/tfa/tfa.repository';
 import * as cryptoModel from '@/shared/utils/crypto';
@@ -167,14 +167,14 @@ describe('Auth Service', () => {
     const session: Session = {
       id: 'session-123',
       userId: verifiedUser.id,
-      token_hash: 'stored-hash',
-      prev_token_hash: null,
-      prev_token_consumed: false,
-      prev_token_grace_until: null,
+      tokenHash: 'stored-hash',
+      previousTokenHash: null,
+      previousTokenConsumed: false,
+      previousTokenGraceUntil: null,
       expires: new Date('2025-01-01T00:00:00Z'),
       createdAt: new Date('2024-01-01T00:00:00Z'),
       updatedAt: new Date('2024-01-01T00:00:00Z'),
-      rotation_counter: 0,
+      rotationCounter: 0,
       issued_at: new Date('2024-01-01T00:00:00Z'),
       last_used_at: new Date('2024-01-02T00:00:00Z'),
       ipAddress: '127.0.0.1',
