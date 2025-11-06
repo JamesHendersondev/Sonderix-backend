@@ -34,6 +34,10 @@ type UpdateUserData = {
   avatarUrl?: string;
 };
 
+export type FindFullUserType =
+  | { userId: string; email?: string }
+  | { userId?: string; email: string };
+
 class UserRepository extends BaseRepository {
   public constructor() {
     super(prisma);
@@ -63,18 +67,6 @@ class UserRepository extends BaseRepository {
     }
   }
 
-  async findByEmail(email: string): Promise<User | null> {
-    return this.execute('Find User by Email', async () => {
-      const user = await this.prisma.user.findUnique({
-        where: { email },
-      });
-
-      if (!user) return null;
-
-      return user;
-    });
-  }
-
   async findByStripeCustomerId(stripeCustomerId: string): Promise<User | null> {
     return this.execute('Find User by Stripe Customer ID', async () => {
       const user = await this.prisma.user.findUnique({
@@ -99,20 +91,41 @@ class UserRepository extends BaseRepository {
     });
   }
 
-  async findById(userID: string): Promise<Prisma.UserGetPayload<{
-    include: { subscription: true };
+  async findFullUser(data: FindFullUserType): Promise<Prisma.UserGetPayload<{
+    include: {
+      subscription: true;
+      authenticator: true;
+      sessions: true;
+      verificationToken: true;
+    };
   }> | null> {
-    return this.execute('Find User by ID', async () => {
-      const user = await this.prisma.user.findUnique({
-        where: {
-          id: userID,
-        },
-        include: {
-          subscription: true,
-        },
-      });
-      if (!user) return null;
-      return user;
+    return this.execute('Find User Full Data by ID', async () => {
+      const { email, userId } = data;
+      if (email) {
+        return await this.prisma.user.findUnique({
+          where: {
+            email,
+          },
+          include: {
+            subscription: true,
+            authenticator: true,
+            sessions: true,
+            verificationToken: true,
+          },
+        });
+      } else {
+        return await this.prisma.user.findUnique({
+          where: {
+            id: userId,
+          },
+          include: {
+            subscription: true,
+            authenticator: true,
+            sessions: true,
+            verificationToken: true,
+          },
+        });
+      }
     });
   }
 
@@ -236,7 +249,7 @@ class UserRepository extends BaseRepository {
   async createVerificationToken(data: VerificationEmailInput): Promise<void> {
     return this.execute('Create Verification Token', async () => {
       if (!data.userID && data.email) {
-        const user = await this.findByEmail(data.email);
+        const user = await this.findFullUser({ email: data.email });
         if (!user) {
           throw new AppError({
             message: ErrorCodes.USER.USER_NOT_FOUND.message,

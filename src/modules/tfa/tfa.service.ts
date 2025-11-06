@@ -8,7 +8,6 @@ import {
   generateTotpSecret,
   verifyTotpToken,
 } from '@/modules/tfa/tfa.util';
-import { userRepository } from '@/modules/users/users.repository';
 import { userGuardService } from '../users/user-guard.service';
 
 const initiateTfaSetup = async (
@@ -16,12 +15,7 @@ const initiateTfaSetup = async (
 ): Promise<{ qrCodeURL: string; manualEntryCode: string }> => {
   const user = await userGuardService.requireUser(userID);
 
-  if (
-    await tfaRepository.isTwoFactorEnabled({
-      userID: user.id,
-      email: user.email,
-    })
-  ) {
+  if (user.authenticator) {
     throw new AppError({
       message: ErrorCodes.AUTH.AUTHENTICATOR_ALREADY_EXISTS.message,
       statusCode: ErrorCodes.AUTH.AUTHENTICATOR_ALREADY_EXISTS.statusCode,
