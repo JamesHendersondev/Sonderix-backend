@@ -212,7 +212,7 @@ const processWebhookEvent = async (event: Stripe.Event): Promise<void> => {
 };
 
 const createCheckoutSession = async (userId: string, plan: Plan) => {
-  const user = await userGuardService.requireUser(userId);
+  const user = await userGuardService.requireUser({ userId });
 
   let customerId: string;
 

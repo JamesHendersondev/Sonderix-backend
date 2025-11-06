@@ -21,18 +21,11 @@ import { userGuardService } from './user-guard.service';
 
 type ConfirmAvatarUploadPayload = ConfirmAvatarUploadSchemaType['body'];
 
-const getUserProfile = async (userID: string): Promise<SanitizedUser> => {
+const getUserProfile = async (userId: string): Promise<SanitizedUser> => {
   try {
-    const user = await userGuardService.requireUser(userID);
-
-    if (!user) {
-      throw new AppError({
-        message: ErrorCodes.USER.USER_NOT_FOUND.message,
-        statusCode: ErrorCodes.USER.USER_NOT_FOUND.statusCode,
-        isOperational: true,
-        code: ErrorCodes.USER.USER_NOT_FOUND.code,
-      });
-    }
+    const user = await userGuardService.requireUser({
+      userId,
+    });
 
     return {
       id: user.id,
@@ -156,22 +149,13 @@ const confirmAvatarUpload = async (
 };
 
 const updatePassword = async (
-  userID: string,
+  userId: string,
   sessionId: string,
   currentPassword: string,
   newPassword: string
 ): Promise<void> => {
   try {
-    const user = await userGuardService.requireUser(userID);
-
-    if (!user) {
-      throw new AppError({
-        message: ErrorCodes.USER.USER_NOT_FOUND.message,
-        statusCode: ErrorCodes.USER.USER_NOT_FOUND.statusCode,
-        isOperational: true,
-        code: ErrorCodes.USER.USER_NOT_FOUND.code,
-      });
-    }
+    const user = await userGuardService.requireUser({ userId });
 
     const isValidPassword = await passwordUtils.comparePassword(
       currentPassword,
@@ -190,7 +174,7 @@ const updatePassword = async (
     const newHashedPassword = await passwordUtils.hashPassword(newPassword);
 
     await userRepository.updateUserPassword(
-      userID,
+      userId,
       newHashedPassword,
       sessionId
     );
@@ -212,21 +196,12 @@ const updatePassword = async (
 };
 
 const requestEmailChange = async (
-  userID: string,
+  userId: string,
   newEmail: string,
   currentPassword: string
 ): Promise<void> => {
   try {
-    const user = await userGuardService.requireUser(userID);
-
-    if (!user) {
-      throw new AppError({
-        message: ErrorCodes.USER.USER_NOT_FOUND.message,
-        statusCode: ErrorCodes.USER.USER_NOT_FOUND.statusCode,
-        isOperational: true,
-        code: ErrorCodes.USER.USER_NOT_FOUND.code,
-      });
-    }
+    const user = await userGuardService.requireUser({ userId });
 
     const isValidPassword = await passwordUtils.comparePassword(
       currentPassword,

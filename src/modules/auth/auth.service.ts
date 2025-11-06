@@ -14,17 +14,11 @@ import { addSeconds, isAfter, isBefore } from 'date-fns';
 import { UAParser } from 'ua-parser-js';
 import { verifyTotpToken } from '@/modules/tfa/tfa.util';
 import { authRepository } from '@/modules/auth/auth.repository';
+import { userGuardService } from '../users/user-guard.service';
 
 const registerUser = async (data: RegisterUserData): Promise<SanitizedUser> => {
-  if (await userRepository.findByEmail(data.email)) {
-    throw new AppError({
-      message: ErrorCodes.USER.USER_ALREADY_EXISTS.message,
-      statusCode: ErrorCodes.USER.USER_ALREADY_EXISTS.statusCode,
-      isOperational: true,
-      isUnExpectedError: false,
-      code: ErrorCodes.USER.USER_ALREADY_EXISTS.code,
-    });
-  }
+  await userGuardService.requireUser({ email: data.email });
+
   const hashedPasswordUtil = await passwordUtils.hashPassword(data.password);
 
   const token = tokenUtils.generateToken();
@@ -67,16 +61,7 @@ const loginUser = async (
   email: string,
   password: string
 ): Promise<LoginSuccessResult> => {
-  const user = await userRepository.findByEmail(email);
-
-  if (!user) {
-    throw new AppError({
-      message: ErrorCodes.USER.USER_NOT_FOUND.message,
-      statusCode: ErrorCodes.USER.USER_NOT_FOUND.statusCode,
-      isOperational: true,
-      code: ErrorCodes.USER.USER_NOT_FOUND.code,
-    });
-  }
+  const user = await userGuardService.requireUser({ email: email });
 
   if (!user.emailVerified) {
     throw new AppError({
@@ -174,16 +159,7 @@ const verifyEmail = async (token: string): Promise<void> => {
 };
 
 const resendVerificationEmail = async (email: string): Promise<void> => {
-  const user = await userRepository.findByEmail(email);
-
-  if (!user) {
-    throw new AppError({
-      message: ErrorCodes.USER.USER_NOT_FOUND.message,
-      statusCode: ErrorCodes.USER.USER_NOT_FOUND.statusCode,
-      isOperational: true,
-      code: ErrorCodes.USER.USER_NOT_FOUND.code,
-    });
-  }
+  const user = await userGuardService.requireUser({ email: email });
 
   if (await userRepository.isUserVerified(user.id)) {
     throw new AppError({

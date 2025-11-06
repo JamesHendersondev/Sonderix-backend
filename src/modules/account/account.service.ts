@@ -1,21 +1,11 @@
 import emailQueue from '@/lib/queue';
 import { userRepository } from '@/modules/users/users.repository';
-import ErrorCodes from '@/shared/constants/error-codes';
-import AppError from '@/shared/utils/api-error';
 import * as passwordUtils from '@/shared/utils/password';
 import * as tokenUtils from '@/shared/utils/verification-token';
+import { userGuardService } from '../users/user-guard.service';
 
 const PasswordResetVerification = async (email: string): Promise<void> => {
-  const user = await userRepository.findByEmail(email);
-
-  if (!user) {
-    throw new AppError({
-      message: ErrorCodes.AUTH.PASSWORD_RESET_SENT.message,
-      statusCode: ErrorCodes.AUTH.PASSWORD_RESET_SENT.statusCode,
-      isOperational: true,
-      code: ErrorCodes.AUTH.PASSWORD_RESET_SENT.code,
-    });
-  }
+  const user = await userGuardService.requireUser({ email: email });
 
   const token = tokenUtils.generateToken();
   const hashedToken = tokenUtils.hashToken(token);

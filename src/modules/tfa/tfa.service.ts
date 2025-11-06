@@ -11,9 +11,9 @@ import {
 import { userGuardService } from '../users/user-guard.service';
 
 const initiateTfaSetup = async (
-  userID: string
+  userId: string
 ): Promise<{ qrCodeURL: string; manualEntryCode: string }> => {
-  const user = await userGuardService.requireUser(userID);
+  const user = await userGuardService.requireUser({ userId });
 
   if (user.authenticator) {
     throw new AppError({
