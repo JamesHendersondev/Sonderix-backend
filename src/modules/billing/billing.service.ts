@@ -2,7 +2,7 @@ import Stripe from 'stripe';
 import { Plan, SubscriptionStatus } from '@prisma/client';
 import { logger } from '@/lib/logger';
 import { userRepository } from '@/modules/users/users.repository';
-import * as billingRepository from '@/modules/billing/billing.repository';
+import { billingRepository } from '@/modules/billing/billing.repository';
 import ErrorCodes from '@/shared/constants/error-codes';
 import AppError from '@/shared/utils/api-error';
 import { stripe } from '@/config/stripe';

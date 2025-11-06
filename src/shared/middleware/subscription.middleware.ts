@@ -2,7 +2,7 @@ import { NextFunction, Request, Response } from 'express';
 import { Plan, SubscriptionStatus } from '@prisma/client';
 import ErrorCodes from '@/shared/constants/error-codes';
 import AppError from '@/shared/utils/api-error';
-import { findSubscriptionByUserId } from '@/modules/billing/billing.repository';
+import { billingRepository } from '@/modules/billing/billing.repository';
 
 const checkSubscription = (allowedPlans: Plan[]) => {
   return async (req: Request, res: Response, next: NextFunction) => {
@@ -17,7 +17,8 @@ const checkSubscription = (allowedPlans: Plan[]) => {
       });
     }
 
-    const subscription = await findSubscriptionByUserId(userId);
+    const subscription =
+      await billingRepository.findSubscriptionByUserId(userId);
 
     if (!subscription) {
       throw new AppError({
