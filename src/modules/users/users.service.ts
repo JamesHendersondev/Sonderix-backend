@@ -17,12 +17,13 @@ import {
 import * as tokenUtils from '@/shared/utils/verification-token';
 import { SanitizedUser } from '@/modules/auth/auth.types';
 import type { ConfirmAvatarUploadSchemaType } from '@/modules/users/users.dto';
+import { userGuardService } from './user-guard.service';
 
 type ConfirmAvatarUploadPayload = ConfirmAvatarUploadSchemaType['body'];
 
 const getUserProfile = async (userID: string): Promise<SanitizedUser> => {
   try {
-    const user = await userRepository.findById(userID);
+    const user = await userGuardService.requireUser(userID);
 
     if (!user) {
       throw new AppError({
@@ -161,7 +162,7 @@ const updatePassword = async (
   newPassword: string
 ): Promise<void> => {
   try {
-    const user = await userRepository.findById(userID);
+    const user = await userGuardService.requireUser(userID);
 
     if (!user) {
       throw new AppError({
@@ -216,7 +217,7 @@ const requestEmailChange = async (
   currentPassword: string
 ): Promise<void> => {
   try {
-    const user = await userRepository.findById(userID);
+    const user = await userGuardService.requireUser(userID);
 
     if (!user) {
       throw new AppError({

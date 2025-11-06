@@ -9,20 +9,12 @@ import {
   verifyTotpToken,
 } from '@/modules/tfa/tfa.util';
 import { userRepository } from '@/modules/users/users.repository';
+import { userGuardService } from '../users/user-guard.service';
 
 const initiateTfaSetup = async (
   userID: string
 ): Promise<{ qrCodeURL: string; manualEntryCode: string }> => {
-  const user = await userRepository.findById(userID);
-
-  if (!user) {
-    throw new AppError({
-      message: ErrorCodes.USER.USER_NOT_FOUND.message,
-      statusCode: ErrorCodes.USER.USER_NOT_FOUND.statusCode,
-      isOperational: true,
-      code: ErrorCodes.USER.USER_NOT_FOUND.code,
-    });
-  }
+  const user = await userGuardService.requireUser(userID);
 
   if (
     await tfaRepository.isTwoFactorEnabled({

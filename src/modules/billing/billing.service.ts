@@ -8,6 +8,7 @@ import AppError from '@/shared/utils/api-error';
 import { stripe } from '@/config/stripe';
 import { env } from '@/config/env';
 import { FRONTEND_ROUTES } from '@/config/frontend-urls';
+import { userGuardService } from '../users/user-guard.service';
 
 const PLAN_PRICE_IDS: Partial<Record<Plan, string>> = {
   [Plan.PRO]: env.STRIPE_PRO_PLAN_PRICE_ID,
@@ -211,18 +212,9 @@ const processWebhookEvent = async (event: Stripe.Event): Promise<void> => {
 };
 
 const createCheckoutSession = async (userId: string, plan: Plan) => {
-  const user = await userRepository.findById(userId);
+  const user = await userGuardService.requireUser(userId);
 
   let customerId: string;
-
-  if (!user) {
-    throw new AppError({
-      message: ErrorCodes.USER.USER_NOT_FOUND.message,
-      statusCode: ErrorCodes.USER.USER_NOT_FOUND.statusCode,
-      isOperational: true,
-      code: ErrorCodes.USER.USER_NOT_FOUND.code,
-    });
-  }
 
   if (
     user.subscription &&

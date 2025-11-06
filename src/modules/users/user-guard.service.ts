@@ -1,7 +1,7 @@
 import { userRepository } from '@/modules/users/users.repository';
 import ErrorCodes from '@/shared/constants/error-codes';
 import AppError from '@/shared/utils/api-error';
-import { User } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 
 type UserRepository = typeof userRepository;
 
@@ -12,7 +12,11 @@ class UserGuardService {
     this.userRepository = userRepository;
   }
 
-  async requireUser(userId: string): Promise<User> {
+  async requireUser(userId: string): Promise<
+    Prisma.UserGetPayload<{
+      include: { subscription: true };
+    }>
+  > {
     const user = await this.userRepository.findById(userId);
 
     if (!user) {
