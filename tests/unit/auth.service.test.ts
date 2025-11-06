@@ -1,9 +1,24 @@
-import type { Prisma, User as PrismaUser, Role, Session } from '@prisma/client';
+import type {
+  Authenticator,
+  Prisma,
+  User as PrismaUser,
+  Role,
+  Session,
+  Subscription,
+  VerificationToken,
+} from '@prisma/client';
 import type { Job } from 'bullmq';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import ErrorCodes from '@/shared/constants/error-codes';
 
 process.env.SKIP_DB_CLEANUP = 'true';
+
+type FullUser = {
+  subscription: Subscription | null;
+  authenticator: Authenticator | null;
+  sessions: Session[];
+  verificationToken: VerificationToken[];
+} & PrismaUser;
 
 vi.mock('@/modules/users/users.repository', () => ({
   userRepository: {
@@ -172,7 +187,6 @@ describe('auth.service registerUser', () => {
       avatarUrl: null,
     };
 
-    mockedUserRepository.findByEmail.mockResolvedValue(null);
     mockedPasswordUtils.hashPassword.mockResolvedValue('hashed-password');
     mockedUserRepository.createUserWithVerificationToken.mockResolvedValue(
       sanitizedUser
@@ -184,7 +198,7 @@ describe('auth.service registerUser', () => {
     const result = await authService.registerUser(input);
 
     expect(result).toEqual(sanitizedUser);
-    expect(mockedUserRepository.findByEmail).toHaveBeenCalledWith(input.email);
+    expect(mockedUserRepository.findFullUser).toHaveBeenCalledWith(input.email);
     expect(mockedPasswordUtils.hashPassword).toHaveBeenCalledWith(
       input.password
     );
@@ -217,7 +231,7 @@ describe('auth.service registerUser', () => {
       password: 'Str0ngPassword!',
     };
 
-    const existingUser: PrismaUser = {
+    const existingUser: FullUser = {
       id: 'existing-id',
       name: 'Existing User',
       email: input.email,
@@ -229,9 +243,14 @@ describe('auth.service registerUser', () => {
       stripeCustomerId: null,
       avatarUrl: null,
       unconfirmedEmail: null,
+
+      subscription: null,
+      authenticator: null,
+      sessions: [],
+      verificationToken: [],
     };
 
-    mockedUserRepository.findByEmail.mockResolvedValue(existingUser);
+    mockedUserRepository.findFullUser.mockResolvedValue(existingUser);
 
     await expect(authService.registerUser(input)).rejects.toMatchObject({
       statusCode: ErrorCodes.USER.USER_ALREADY_EXISTS.statusCode,
@@ -245,17 +264,23 @@ describe('auth.service registerUser', () => {
 });
 
 describe('auth.service loginUser', () => {
-  const verifiedUser = buildUser({
-    emailVerified: new Date(),
-    hashedPassword: 'hashed-password',
-  });
+  const verifiedUser: FullUser = {
+    ...buildUser({
+      emailVerified: new Date(),
+      hashedPassword: 'hashed-password',
+    }),
+    subscription: null,
+    authenticator: null,
+    sessions: [],
+    verificationToken: [],
+  };
 
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
   it('returns access and refresh tokens when authenticator is inactive', async () => {
-    mockedUserRepository.findByEmail.mockResolvedValue(verifiedUser);
+    mockedUserRepository.findFullUser.mockResolvedValue(verifiedUser);
     mockedPasswordUtils.comparePassword.mockResolvedValue(true);
     mockedTfaRepository.findAuthenticatorByUserId.mockResolvedValue({
       id: 'auth-1',
@@ -300,7 +325,7 @@ describe('auth.service loginUser', () => {
   });
 
   it('prompts for 2FA only when authenticator is active', async () => {
-    mockedUserRepository.findByEmail.mockResolvedValue(verifiedUser);
+    mockedUserRepository.findFullUser.mockResolvedValue(verifiedUser);
     mockedPasswordUtils.comparePassword.mockResolvedValue(true);
     mockedTfaRepository.findAuthenticatorByUserId.mockResolvedValue({
       id: 'auth-2',
