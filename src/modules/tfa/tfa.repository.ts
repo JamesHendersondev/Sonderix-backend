@@ -1,15 +1,19 @@
 import prisma from '@/lib/prisma';
+import { BaseRepository } from '@/shared/utils/base-repository';
 import { authRecord, CreateTotpAuth, EmailOrID } from '@/modules/tfa/tfa.types';
-import ErrorCodes from '@/shared/constants/error-codes';
 import AppError from '@/shared/utils/api-error';
-import { Authenticator } from '@prisma/client';
+import ErrorCodes from '@/shared/constants/error-codes';
 
-const isTwoFactorEnabled = async (data: EmailOrID): Promise<boolean> => {
-  try {
+class TfaRepository extends BaseRepository {
+  public constructor() {
+    super(prisma);
+  }
+
+  async isTwoFactorEnabled(data: EmailOrID): Promise<boolean> {
     const userID =
       data.userID ??
       (
-        await prisma.user.findUnique({
+        await this.prisma.user.findUnique({
           where: { email: data.email },
           select: { id: true },
         })
@@ -25,34 +29,15 @@ const isTwoFactorEnabled = async (data: EmailOrID): Promise<boolean> => {
       });
     }
 
-    const authenticator = await prisma.authenticator.findUnique({
+    const authenticator = await this.prisma.authenticator.findUnique({
       where: { userId: userID },
     });
 
     return Boolean(authenticator);
-  } catch (err: unknown) {
-    if (err instanceof AppError) {
-      throw err;
-    }
-
-    const original = err instanceof Error ? err : new Error(String(err));
-    throw new AppError({
-      message: ErrorCodes.GENERAL.UNEXPECTED_ERROR.message,
-      statusCode: ErrorCodes.GENERAL.UNEXPECTED_ERROR.statusCode,
-      isOperational: false,
-      originalError: original,
-      isUnExpectedError: true,
-      operation: 'Check the User is Two Factor Enabled',
-      code: ErrorCodes.GENERAL.UNEXPECTED_ERROR.code,
-    });
   }
-};
 
-const createTotpAuthenticator = async (
-  data: CreateTotpAuth
-): Promise<authRecord> => {
-  try {
-    const authRecord = await prisma.authenticator.upsert({
+  async createTotpAuthenticator(data: CreateTotpAuth): Promise<authRecord> {
+    return await this.prisma.authenticator.upsert({
       where: {
         userId: data.userID,
       },
@@ -66,89 +51,26 @@ const createTotpAuthenticator = async (
         active: false,
       },
     });
-    return authRecord;
-  } catch (err: unknown) {
-    if (err instanceof AppError) {
-      throw err;
-    }
+  }
 
-    const original = err instanceof Error ? err : new Error(String(err));
-    throw new AppError({
-      message: ErrorCodes.GENERAL.UNEXPECTED_ERROR.message,
-      statusCode: ErrorCodes.GENERAL.UNEXPECTED_ERROR.statusCode,
-      isOperational: false,
-      originalError: original,
-      isUnExpectedError: true,
-      operation: 'Create TOTP Authenticator Record On Database',
-      code: ErrorCodes.GENERAL.UNEXPECTED_ERROR.code,
+  async findAuthenticatorByUserId(userID: string): Promise<authRecord | null> {
+    return await this.prisma.authenticator.findUnique({
+      where: { userId: userID },
     });
   }
-};
 
-const findAuthenticatorByUserId = async (
-  userID: string
-): Promise<authRecord | null> => {
-  try {
-    const authRecord: authRecord | null = await prisma.authenticator.findUnique(
-      {
-        where: { userId: userID },
-      }
-    );
-
-    return authRecord;
-  } catch (err: unknown) {
-    if (err instanceof AppError) {
-      throw err;
-    }
-
-    const original = err instanceof Error ? err : new Error(String(err));
-    throw new AppError({
-      message: ErrorCodes.GENERAL.UNEXPECTED_ERROR.message,
-      statusCode: ErrorCodes.GENERAL.UNEXPECTED_ERROR.statusCode,
-      isOperational: false,
-      originalError: original,
-      isUnExpectedError: true,
-      operation: 'find Authenticator By UserId',
-      code: ErrorCodes.GENERAL.UNEXPECTED_ERROR.code,
-    });
-  }
-};
-
-const activateAuthenticator = async (
-  userID: string,
-  hashedRecoveryCodes: string[]
-): Promise<authRecord | null> => {
-  try {
-    const authRecord: authRecord | null = await prisma.authenticator.update({
+  async activateAuthenticator(
+    userID: string,
+    hashedRecoveryCodes: string[]
+  ): Promise<authRecord | null> {
+    return await prisma.authenticator.update({
       where: { userId: userID },
       data: {
         active: true,
         hashedRecoveryCodes: hashedRecoveryCodes,
       },
     });
-
-    return authRecord;
-  } catch (err: unknown) {
-    if (err instanceof AppError) {
-      throw err;
-    }
-
-    const original = err instanceof Error ? err : new Error(String(err));
-    throw new AppError({
-      message: ErrorCodes.GENERAL.UNEXPECTED_ERROR.message,
-      statusCode: ErrorCodes.GENERAL.UNEXPECTED_ERROR.statusCode,
-      isOperational: false,
-      originalError: original,
-      isUnExpectedError: true,
-      operation: 'activate Authenticator',
-      code: ErrorCodes.GENERAL.UNEXPECTED_ERROR.code,
-    });
   }
-};
+}
 
-export {
-  createTotpAuthenticator,
-  isTwoFactorEnabled,
-  findAuthenticatorByUserId,
-  activateAuthenticator,
-};
+export const tfaRepository = new TfaRepository();

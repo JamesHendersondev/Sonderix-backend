@@ -1,7 +1,4 @@
-import {
-  createTotpAuthenticator,
-  isTwoFactorEnabled,
-} from '@/modules/tfa/tfa.repository';
+import { tfaRepository } from '@/modules/tfa/tfa.repository';
 import ErrorCodes from '@/shared/constants/error-codes';
 import AppError from '@/shared/utils/api-error';
 import { decrypt, encrypt, generateRecoveryCodes } from '@/shared/utils/crypto';
@@ -11,7 +8,6 @@ import {
   generateTotpSecret,
   verifyTotpToken,
 } from '@/modules/tfa/tfa.util';
-import * as tfaRepository from '@/modules/tfa/tfa.repository';
 import { userRepository } from '@/modules/users/users.repository';
 
 const initiateTfaSetup = async (
@@ -28,7 +24,12 @@ const initiateTfaSetup = async (
     });
   }
 
-  if (await isTwoFactorEnabled({ userID: user.id, email: user.email })) {
+  if (
+    await tfaRepository.isTwoFactorEnabled({
+      userID: user.id,
+      email: user.email,
+    })
+  ) {
     throw new AppError({
       message: ErrorCodes.AUTH.AUTHENTICATOR_ALREADY_EXISTS.message,
       statusCode: ErrorCodes.AUTH.AUTHENTICATOR_ALREADY_EXISTS.statusCode,
@@ -42,7 +43,7 @@ const initiateTfaSetup = async (
   const qrCodeURL = generateOtpAuthUrl(user.email, secret);
   const encryptedSecret = encrypt(secret);
 
-  await createTotpAuthenticator({
+  await tfaRepository.createTotpAuthenticator({
     encryptedTotpSecret: encryptedSecret,
     userID: user.id,
   });

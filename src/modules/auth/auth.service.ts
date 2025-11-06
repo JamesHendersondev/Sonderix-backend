@@ -1,7 +1,7 @@
 import emailQueue from '@/lib/queue';
 import * as authCache from '@/modules/auth/auth.cache';
 import { RegisterUserData, SanitizedUser } from '@/modules/auth/auth.types';
-import * as tfaModel from '@/modules/tfa/tfa.repository';
+import { tfaRepository } from '@/modules/tfa/tfa.repository';
 import { userRepository } from '@/modules/users/users.repository';
 import ErrorCodes from '@/shared/constants/error-codes';
 import AppError from '@/shared/utils/api-error';
@@ -101,7 +101,7 @@ const loginUser = async (
     });
   }
 
-  const authenticator = await tfaModel.findAuthenticatorByUserId(user.id);
+  const authenticator = await tfaRepository.findAuthenticatorByUserId(user.id);
   const hasActiveTfa = authenticator?.active === true;
 
   const refreshToken = cryptoModel.generateRefreshToken();
@@ -242,7 +242,7 @@ const verifyTfaLogin = async (
       });
     }
 
-    const userAuthRecord = await tfaModel.findAuthenticatorByUserId(
+    const userAuthRecord = await tfaRepository.findAuthenticatorByUserId(
       oldSession.userId
     );
 
