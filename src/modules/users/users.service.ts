@@ -217,7 +217,9 @@ const requestEmailChange = async (
       });
     }
 
-    const idUserWithEmail = await userRepository.findEmailAlreadyUsed(newEmail);
+    const idUserWithEmail = await userRepository.findFullUser({
+      email: newEmail,
+    });
 
     if (idUserWithEmail) {
       throw new AppError({

@@ -29,7 +29,7 @@ describe('auth repository integration', () => {
       hashedPassword,
     });
 
-    const dbUser = await prisma.user.findUnique({ where: { email } });
+    const dbUser = await userRepository.findFullUser({ email: email });
 
     expect(user).toMatchObject({
       id: expect.any(String),

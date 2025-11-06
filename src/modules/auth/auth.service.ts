@@ -169,7 +169,7 @@ const verifyEmail = async (token: string): Promise<void> => {
 const resendVerificationEmail = async (email: string): Promise<void> => {
   const user = await userGuardService.requireUser({ email: email });
 
-  if (await userRepository.isUserVerified(user.id)) {
+  if (user.emailVerified) {
     throw new AppError({
       message: ErrorCodes.AUTH.EMAIL_ALREADY_VERIFIED.message,
       statusCode: ErrorCodes.AUTH.EMAIL_ALREADY_VERIFIED.statusCode,

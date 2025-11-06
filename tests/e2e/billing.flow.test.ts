@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import createTestAccount from 'tests/helpers/auth.helper';
 import app from '@/app';
 import prisma from '@/lib/prisma';
+import { userGuardService } from '@/modules/users/user-guard.service';
 
 const { createSessionSpy, createCustomerSpy } = vi.hoisted(() => ({
   createSessionSpy: vi.fn().mockResolvedValue({
@@ -71,10 +72,7 @@ describe('Test Suite for Billing Endpoints', () => {
 
   it('should grant access to a pro feature for a user with an active PRO subscription', async () => {
     const agent = await createTestAccount();
-    const user = await prisma.user.findUniqueOrThrow({
-      where: { email: agent.email },
-      select: { id: true },
-    });
+    const user = await userGuardService.requireUser({ email: agent.email });
 
     await prisma.subscription.create({
       data: {

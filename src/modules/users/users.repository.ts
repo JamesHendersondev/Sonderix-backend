@@ -343,23 +343,6 @@ class UserRepository extends BaseRepository {
     });
   }
 
-  async isUserVerified(id: string): Promise<Date | null> {
-    return this.execute('Check if User is Verified', async () => {
-      const user = await this.prisma.user.findUnique({ where: { id } });
-
-      if (!user) {
-        throw new AppError({
-          message: ErrorCodes.USER.USER_NOT_FOUND.message,
-          statusCode: ErrorCodes.USER.USER_NOT_FOUND.statusCode,
-          isOperational: true,
-          code: ErrorCodes.USER.USER_NOT_FOUND.code,
-        });
-      }
-
-      return user.emailVerified;
-    });
-  }
-
   async updateUser(id: string, data: UpdateUserData): Promise<SanitizedUser> {
     return this.execute('Update User', async () => {
       return await this.prisma.user.update({
@@ -429,16 +412,6 @@ class UserRepository extends BaseRepository {
           hashedToken,
           expires,
           purpose,
-        },
-      });
-    });
-  }
-
-  async findEmailAlreadyUsed(email: string): Promise<User | null> {
-    return this.execute('Find Email Already Used', async () => {
-      return await this.prisma.user.findUnique({
-        where: {
-          email,
         },
       });
     });
