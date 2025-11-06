@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 
 vi.mock('@/modules/users/users.repository', () => ({
-  updateUser: vi.fn(),
+  userRepository: { updateUser: vi.fn() },
 }));
 
 import { userRepository } from '@/modules/users/users.repository';

@@ -6,8 +6,10 @@ import ErrorCodes from '@/shared/constants/error-codes';
 process.env.SKIP_DB_CLEANUP = 'true';
 
 vi.mock('@/modules/users/users.repository', () => ({
-  findByEmail: vi.fn(),
-  createUserWithVerificationToken: vi.fn(),
+  userRepository: {
+    findByEmail: vi.fn(),
+    createUserWithVerificationToken: vi.fn(),
+  },
 }));
 
 vi.mock('@/modules/auth/auth.repository', () => ({
@@ -21,9 +23,13 @@ vi.mock('@/modules/auth/auth.repository', () => ({
 }));
 
 vi.mock('@/modules/tfa/tfa.repository', () => ({
-  findAuthenticatorByUserId: vi.fn(),
+  tfaRepository: {
+    isTwoFactorEnabled: vi.fn(),
+    createTotpAuthenticator: vi.fn(),
+    findAuthenticatorByUserId: vi.fn(),
+    activateAuthenticator: vi.fn(),
+  },
 }));
-
 vi.mock('@/shared/utils/password', () => ({
   hashPassword: vi.fn(),
   comparePassword: vi.fn(),
