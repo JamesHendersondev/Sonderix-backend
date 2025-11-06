@@ -21,7 +21,12 @@ vi.mock('@/modules/auth/auth.repository', () => ({
 }));
 
 vi.mock('@/modules/tfa/tfa.repository', () => ({
-  findAuthenticatorByUserId: vi.fn(),
+  tfaRepository: {
+    isTwoFactorEnabled: vi.fn(),
+    createTotpAuthenticator: vi.fn(),
+    findAuthenticatorByUserId: vi.fn(),
+    activateAuthenticator: vi.fn(),
+  },
 }));
 
 vi.mock('@/shared/utils/password', () => ({
@@ -67,7 +72,7 @@ import type { AccessTokenPayload } from '@/shared/utils/jwt';
 import emailQueue from '@/lib/queue';
 import { authRepository } from '@/modules/auth/auth.repository';
 import * as authService from '@/modules/auth/auth.service';
-import * as tfaRepository from '@/modules/tfa/tfa.repository';
+import { tfaRepository } from '@/modules/tfa/tfa.repository';
 import * as tfaUtil from '@/modules/tfa/tfa.util';
 import { userRepository } from '@/modules/users/users.repository';
 import * as cryptoUtils from '@/shared/utils/crypto';
