@@ -22,7 +22,7 @@ type ConfirmAvatarUploadPayload = ConfirmAvatarUploadSchemaType['body'];
 
 const getUserProfile = async (userID: string): Promise<SanitizedUser> => {
   try {
-    const user = await usersRepository.findById(userID);
+    const user = await userRepository.findById(userID);
 
     if (!user) {
       throw new AppError({
@@ -62,7 +62,7 @@ const updateUserProfile = async (
   userID: string,
   name: string
 ): Promise<SanitizedUser> => {
-  const updatedUser = await usersRepository.updateUser(userID, {
+  const updatedUser = await userRepository.updateUser(userID, {
     name,
   });
   return updatedUser;
@@ -147,7 +147,7 @@ const confirmAvatarUpload = async (
     });
   }
 
-  const updatedUser = await usersRepository.updateUser(userId, {
+  const updatedUser = await userRepository.updateUser(userId, {
     avatarUrl: assetDetails.secureUrl,
   });
 
@@ -161,7 +161,7 @@ const updatePassword = async (
   newPassword: string
 ): Promise<void> => {
   try {
-    const user = await usersRepository.findById(userID);
+    const user = await userRepository.findById(userID);
 
     if (!user) {
       throw new AppError({
@@ -188,7 +188,7 @@ const updatePassword = async (
 
     const newHashedPassword = await passwordUtils.hashPassword(newPassword);
 
-    await usersRepository.updateUserPassword(
+    await userRepository.updateUserPassword(
       userID,
       newHashedPassword,
       sessionId
@@ -216,7 +216,7 @@ const requestEmailChange = async (
   currentPassword: string
 ): Promise<void> => {
   try {
-    const user = await usersRepository.findById(userID);
+    const user = await userRepository.findById(userID);
 
     if (!user) {
       throw new AppError({
@@ -241,8 +241,7 @@ const requestEmailChange = async (
       });
     }
 
-    const idUserWithEmail =
-      await usersRepository.findEmailAlreadyUsed(newEmail);
+    const idUserWithEmail = await userRepository.findEmailAlreadyUsed(newEmail);
 
     if (idUserWithEmail) {
       throw new AppError({
@@ -253,13 +252,13 @@ const requestEmailChange = async (
       });
     }
 
-    await usersRepository.updateEmailPending(user.id, newEmail);
+    await userRepository.updateEmailPending(user.id, newEmail);
 
     const token = tokenUtils.generateToken();
     const hashedToken = tokenUtils.hashToken(token);
     const verificationExpires = new Date(Date.now() + 1000 * 60 * 60 * 24);
 
-    await usersRepository.createNewVerificationToken(
+    await userRepository.createNewVerificationToken(
       user.id,
       hashedToken,
       verificationExpires,

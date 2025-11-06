@@ -6,18 +6,18 @@ import ErrorCodes from '@/shared/constants/error-codes';
 import AppError from '@/shared/utils/api-error';
 import { decrypt, encrypt, generateRecoveryCodes } from '@/shared/utils/crypto';
 import { hashPassword } from '@/shared/utils/password';
-import { findById } from '@/modules/users/users.repository';
 import {
   generateOtpAuthUrl,
   generateTotpSecret,
   verifyTotpToken,
 } from '@/modules/tfa/tfa.util';
 import * as tfaRepository from '@/modules/tfa/tfa.repository';
+import { userRepository } from '@/modules/users/users.repository';
 
 const initiateTfaSetup = async (
   userID: string
 ): Promise<{ qrCodeURL: string; manualEntryCode: string }> => {
-  const user = await findById(userID);
+  const user = await userRepository.findById(userID);
 
   if (!user) {
     throw new AppError({
