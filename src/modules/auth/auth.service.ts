@@ -1,5 +1,5 @@
 import emailQueue from '@/lib/queue';
-import * as authCache from '@/modules/auth/auth.cache';
+import { cacheRepository } from '@/modules/auth/auth.cache';
 import { RegisterUserData, SanitizedUser } from '@/modules/auth/auth.types';
 import { tfaRepository } from '@/modules/tfa/tfa.repository';
 import { userRepository } from '@/modules/users/users.repository';
@@ -137,7 +137,7 @@ const loginOut = async (userId: string, sessionId: string): Promise<void> => {
     });
   }
   await authRepository.deleteSession(session.id);
-  await authCache.clearSessionCache(session.id);
+  await cacheRepository.clearSessionCache(session.id);
 };
 
 const verifyEmail = async (token: string): Promise<void> => {

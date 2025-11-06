@@ -12,7 +12,7 @@ import {
   VerificationTokenPurpose,
 } from '@prisma/client';
 import { isBefore } from 'date-fns';
-import { clearSessionCache } from '@/modules/auth/auth.cache';
+import { cacheRepository } from '@/modules/auth/auth.cache';
 
 type CreateUser = {
   name?: string;
@@ -213,7 +213,7 @@ class UserRepository extends BaseRepository {
         if (allSessions.length > 0) {
           await Promise.all(
             allSessions.map(async ({ id }) => {
-              await clearSessionCache(id);
+              await cacheRepository.clearSessionCache(id);
             })
           );
         }
