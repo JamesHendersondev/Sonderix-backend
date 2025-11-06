@@ -7,7 +7,7 @@ vi.mock('@/modules/users/users.repository', () => ({
 import { userRepository } from '@/modules/users/users.repository';
 import { updateUserProfile } from '@/modules/users/users.service';
 
-const updateUserMock = usersRepository.updateUser as unknown as Mock;
+const updateUserMock = userRepository.updateUser as unknown as Mock;
 
 const updatedUserData = { id: 'user-123', name: 'Test User' };
 
