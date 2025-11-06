@@ -1,5 +1,5 @@
 import emailQueue from '@/lib/queue';
-import * as userRepository from '@/modules/users/users.repository';
+import { userRepository } from '@/modules/users/users.repository';
 import ErrorCodes from '@/shared/constants/error-codes';
 import AppError from '@/shared/utils/api-error';
 import * as passwordUtils from '@/shared/utils/password';

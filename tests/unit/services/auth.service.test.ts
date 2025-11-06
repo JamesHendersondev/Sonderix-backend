@@ -69,7 +69,7 @@ import { authRepository } from '@/modules/auth/auth.repository';
 import * as authService from '@/modules/auth/auth.service';
 import * as tfaRepository from '@/modules/tfa/tfa.repository';
 import * as tfaUtil from '@/modules/tfa/tfa.util';
-import * as userRepository from '@/modules/users/users.repository';
+import { userRepository } from '@/modules/users/users.repository';
 import * as cryptoUtils from '@/shared/utils/crypto';
 import * as jwtUtils from '@/shared/utils/jwt';
 import * as passwordUtils from '@/shared/utils/password';

@@ -2,7 +2,7 @@ import emailQueue from '@/lib/queue';
 import * as authCache from '@/modules/auth/auth.cache';
 import { RegisterUserData, SanitizedUser } from '@/modules/auth/auth.types';
 import * as tfaModel from '@/modules/tfa/tfa.repository';
-import * as userRepository from '@/modules/users/users.repository';
+import { userRepository } from '@/modules/users/users.repository';
 import ErrorCodes from '@/shared/constants/error-codes';
 import AppError from '@/shared/utils/api-error';
 import * as cryptoModel from '@/shared/utils/crypto';
