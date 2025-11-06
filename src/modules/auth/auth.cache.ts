@@ -23,7 +23,7 @@ class CacheRepository extends BaseRepository {
     );
 
     if (session) {
-      await this.setCache(key, 3600);
+      await this.setCache(key, session, 3600);
       return session;
     } else {
       return null;
