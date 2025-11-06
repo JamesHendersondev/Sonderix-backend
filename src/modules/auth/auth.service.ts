@@ -17,7 +17,15 @@ import { authRepository } from '@/modules/auth/auth.repository';
 import { userGuardService } from '../users/user-guard.service';
 
 const registerUser = async (data: RegisterUserData): Promise<SanitizedUser> => {
-  await userGuardService.requireUser({ email: data.email });
+  if (await userRepository.findFullUser({ email: data.email })) {
+    throw new AppError({
+      message: ErrorCodes.USER.USER_ALREADY_EXISTS.message,
+      statusCode: ErrorCodes.USER.USER_ALREADY_EXISTS.statusCode,
+      isOperational: true,
+      isUnExpectedError: false,
+      code: ErrorCodes.USER.USER_ALREADY_EXISTS.code,
+    });
+  }
 
   const hashedPasswordUtil = await passwordUtils.hashPassword(data.password);
 
