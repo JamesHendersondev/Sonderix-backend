@@ -1,12 +1,13 @@
 import { PrismaClient } from '@prisma/client';
+import prisma from '@/lib/prisma';
 import AppError from '@/shared/utils/api-error';
 import ErrorCodes from '@/shared/constants/error-codes';
 
 abstract class BaseRepository {
   protected readonly prisma: PrismaClient;
 
-  protected constructor(prisma: PrismaClient) {
-    this.prisma = prisma;
+  protected constructor(prismaClient?: PrismaClient) {
+    this.prisma = prismaClient ?? prisma;
   }
 
   protected async execute<T>(

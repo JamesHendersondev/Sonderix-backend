@@ -1,4 +1,3 @@
-import prisma from '@/lib/prisma';
 import { BaseRepository } from '@/shared/utils/base-repository';
 import { Plan, Subscription, SubscriptionStatus } from '@prisma/client';
 
@@ -18,7 +17,7 @@ type UpdateSubscriptionInput = {
 
 class BillingRepository extends BaseRepository {
   public constructor() {
-    super(prisma);
+    super();
   }
 
   async upsertSubscription(data: UpsertSubscriptionInput) {
@@ -63,7 +62,7 @@ class BillingRepository extends BaseRepository {
 
   async findSubscriptionByUserId(userId: string): Promise<Subscription | null> {
     return this.execute('Finding Subscription by using User Id', async () => {
-      return prisma.subscription.findUnique({
+      return this.prisma.subscription.findUnique({
         where: { userId },
       });
     });

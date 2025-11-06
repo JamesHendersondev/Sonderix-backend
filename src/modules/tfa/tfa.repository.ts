@@ -1,10 +1,9 @@
-import prisma from '@/lib/prisma';
 import { BaseRepository } from '@/shared/utils/base-repository';
 import { authRecord, CreateTotpAuth } from '@/modules/tfa/tfa.types';
 
 class TfaRepository extends BaseRepository {
   public constructor() {
-    super(prisma);
+    super();
   }
   async createTotpAuthenticator(data: CreateTotpAuth): Promise<authRecord> {
     return this.execute('Creating an TOTP authenticator', async () => {
@@ -38,7 +37,7 @@ class TfaRepository extends BaseRepository {
     hashedRecoveryCodes: string[]
   ): Promise<authRecord | null> {
     return this.execute('Activating Authenticator', async () => {
-      return await prisma.authenticator.update({
+      return await this.prisma.authenticator.update({
         where: { userId: userID },
         data: {
           active: true,

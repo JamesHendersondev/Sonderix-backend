@@ -1,4 +1,3 @@
-import prisma from '@/lib/prisma';
 import { BaseRepository } from '@/shared/utils/base-repository';
 import { clearSessionCache } from './auth.cache';
 import { Prisma, Session } from '@prisma/client';
@@ -18,7 +17,7 @@ type UpdateSession = {
 
 class AuthRepository extends BaseRepository {
   public constructor() {
-    super(prisma);
+    super();
   }
 
   async verifyVerificationToken(hashedToken: string): Promise<void> {

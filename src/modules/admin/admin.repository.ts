@@ -2,13 +2,12 @@ import {
   QueryOptions,
   RepositoryUserResult,
 } from '@/modules/admin/admin.types';
-import prisma from '@/lib/prisma';
 import { BaseRepository } from '@/shared/utils/base-repository';
 import { Prisma as prismaTypes } from '@prisma/client';
 
 class AdminRepository extends BaseRepository {
   public constructor() {
-    super(prisma);
+    super();
   }
 
   private coercePositiveInt(value: unknown, fallback: number): number {

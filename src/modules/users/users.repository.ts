@@ -1,4 +1,3 @@
-import prisma from '@/lib/prisma';
 import {
   SanitizedUser,
   VerificationEmailInput,
@@ -40,7 +39,7 @@ export type FindFullUserType =
 
 class UserRepository extends BaseRepository {
   public constructor() {
-    super(prisma);
+    super();
   }
 
   private sanitizeUser(user: User): SanitizedUser {
