@@ -1,20 +1,20 @@
 import prisma from '@/lib/prisma';
 import redis from '@/lib/redis';
+import { BaseRepository } from '@/shared/utils/base-repository';
 
 type HealthCheckResult = { status: 'ok' } | { status: 'error'; error: string };
 
-const checkDatabaseStatus = async (): Promise<HealthCheckResult> => {
-  try {
-    await prisma.$queryRaw`SELECT 1`;
-    return { status: 'ok' };
-  } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Unknown error';
-    return { status: 'error', error: message };
+class TfaRepository extends BaseRepository {
+  public constructor() {
+    super(prisma);
   }
-};
 
-const checkRedisStatus = async (): Promise<HealthCheckResult> => {
-  try {
+  async checkDatabaseStatus(): Promise<HealthCheckResult> {
+    await this.prisma.$queryRaw`SELECT 1`;
+    return { status: 'ok' };
+  }
+
+  async checkRedisStatus(): Promise<HealthCheckResult> {
     const response = await redis.ping();
     if (response !== 'PONG') {
       return {
@@ -24,11 +24,8 @@ const checkRedisStatus = async (): Promise<HealthCheckResult> => {
     }
 
     return { status: 'ok' };
-  } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Unknown error';
-    return { status: 'error', error: message };
   }
-};
+}
 
-export { checkDatabaseStatus, checkRedisStatus };
+export const tfaRepository = new TfaRepository();
 export type { HealthCheckResult };
