@@ -22,7 +22,7 @@ type FullUser = {
 
 vi.mock('@/modules/users/users.repository', () => ({
   userRepository: {
-    findByEmail: vi.fn(),
+    findFullUser: vi.fn(),
     createUserWithVerificationToken: vi.fn(),
   },
 }));
@@ -198,7 +198,9 @@ describe('auth.service registerUser', () => {
     const result = await authService.registerUser(input);
 
     expect(result).toEqual(sanitizedUser);
-    expect(mockedUserRepository.findFullUser).toHaveBeenCalledWith(input.email);
+    expect(mockedUserRepository.findFullUser).toHaveBeenCalledWith({
+      email: input.email,
+    });
     expect(mockedPasswordUtils.hashPassword).toHaveBeenCalledWith(
       input.password
     );
