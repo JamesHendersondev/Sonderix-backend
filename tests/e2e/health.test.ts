@@ -6,9 +6,14 @@ import type { DependencyCheck } from '@/modules/health/health.controller';
 type HealthRepositoryModule =
   typeof import('@/modules/health/health.repository');
 
+type HealthRepositoryInstance = HealthRepositoryModule['healthRepository'];
+
 const mockedHealthRepository = vi.hoisted(() => ({
-  checkDatabaseStatus: vi.fn<HealthRepositoryModule['checkDatabaseStatus']>(),
-  checkRedisStatus: vi.fn<HealthRepositoryModule['checkRedisStatus']>(),
+  healthRepository: {
+    checkDatabaseStatus:
+      vi.fn<HealthRepositoryInstance['checkDatabaseStatus']>(),
+    checkRedisStatus: vi.fn<HealthRepositoryInstance['checkRedisStatus']>(),
+  },
 }));
 
 vi.mock('@/modules/health/health.repository', async () => {
@@ -18,23 +23,28 @@ vi.mock('@/modules/health/health.repository', async () => {
 
   return {
     ...actual,
-    checkDatabaseStatus: mockedHealthRepository.checkDatabaseStatus,
-    checkRedisStatus: mockedHealthRepository.checkRedisStatus,
+    checkDatabaseStatus:
+      mockedHealthRepository.healthRepository.checkDatabaseStatus,
+    checkRedisStatus: mockedHealthRepository.healthRepository.checkRedisStatus,
   };
 });
 
 const {
   checkDatabaseStatus: mockedCheckDatabaseStatus,
   checkRedisStatus: mockedCheckRedisStatus,
-} = mockedHealthRepository;
+} = mockedHealthRepository.healthRepository;
 
 beforeEach(async () => {
   const actual = await vi.importActual<HealthRepositoryModule>(
     '@/modules/health/health.repository'
   );
 
-  mockedCheckDatabaseStatus.mockImplementation(actual.checkDatabaseStatus);
-  mockedCheckRedisStatus.mockImplementation(actual.checkRedisStatus);
+  mockedCheckDatabaseStatus.mockImplementation(
+    actual.healthRepository.checkDatabaseStatus
+  );
+  mockedCheckRedisStatus.mockImplementation(
+    actual.healthRepository.checkRedisStatus
+  );
 });
 
 afterEach(() => {
