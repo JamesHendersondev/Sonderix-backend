@@ -21,7 +21,7 @@ vi.mock('@/lib/prisma', () => ({
   default: prismaMock,
 }));
 
-import * as authCache from '@/modules/auth/auth.cache';
+import { cacheRepository } from '@/modules/auth/auth.cache';
 
 const makeSession = (overrides: Partial<Session> = {}): Session =>
   ({
@@ -57,7 +57,7 @@ describe('Test Suite for Auth Cache', () => {
 
     redisMock.get.mockResolvedValue(payload);
 
-    const result = await authCache.findSessionById(sessionId);
+    const result = await cacheRepository.findSessionById(sessionId);
 
     expect(redisMock.get).toHaveBeenCalledTimes(1);
     expect(redisMock.get).toHaveBeenCalledWith(`session:${sessionId}`);
@@ -72,7 +72,7 @@ describe('Test Suite for Auth Cache', () => {
     redisMock.get.mockResolvedValue(null);
     prismaMock.session.findUnique.mockResolvedValue(freshSession);
 
-    const result = await authCache.findSessionById(sessionId);
+    const result = await cacheRepository.findSessionById(sessionId);
 
     expect(redisMock.get).toHaveBeenCalledTimes(1);
     expect(redisMock.get).toHaveBeenCalledWith(`session:${sessionId}`);
@@ -93,7 +93,7 @@ describe('Test Suite for Auth Cache', () => {
   it('clearSessionCache should delete the correct key from Redis', async () => {
     const sessionId = 'some-id';
 
-    await authCache.clearSessionCache(sessionId);
+    await cacheRepository.clearSessionCache(sessionId);
 
     expect(redisMock.del).toHaveBeenCalledTimes(1);
     expect(redisMock.del).toHaveBeenCalledWith(`session:${sessionId}`);

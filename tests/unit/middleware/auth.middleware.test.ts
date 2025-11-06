@@ -3,12 +3,14 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import authMiddleware from '@/shared/middleware/auth.middleware';
 import AppError from '@/shared/utils/api-error';
 import * as jwtUtils from '@/shared/utils/jwt';
-import { findSessionById } from '@/modules/auth/auth.cache';
+import { cacheRepository } from '@/modules/auth/auth.cache';
 import type { AccessTokenPayload } from '@/shared/utils/jwt';
 import ErrorCodes from '@/shared/constants/error-codes';
 
 vi.mock('@/modules/auth/auth.cache', () => ({
-  findSessionById: vi.fn(),
+  cacheRepository: {
+    findSessionById: vi.fn(),
+  },
 }));
 
 type RequestWithUser = Request & {
@@ -20,14 +22,11 @@ type RequestWithUser = Request & {
 };
 
 describe('authMiddleware', () => {
-  const findSessionByIdMock = vi.mocked(findSessionById);
+  const mockedCacheRepository = vi.mocked(cacheRepository);
+  const findSessionByIdMock = mockedCacheRepository.findSessionById;
 
   beforeEach(() => {
     vi.clearAllMocks();
-  });
-
-  afterEach(() => {
-    vi.restoreAllMocks();
   });
 
   it('should call next() and attach user payload for a valid token', async () => {
@@ -41,9 +40,11 @@ describe('authMiddleware', () => {
       nbf: Date.now(),
       token_type: 'normal',
     } as AccessTokenPayload;
+
     const verifySpy = vi
       .spyOn(jwtUtils, 'verifyAccessToken')
       .mockReturnValue(samplePayload);
+
     findSessionByIdMock.mockResolvedValue({
       id: 'session-123',
       userId: 'user-1',
