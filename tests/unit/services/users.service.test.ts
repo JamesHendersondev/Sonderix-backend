@@ -4,7 +4,7 @@ vi.mock('@/modules/users/users.repository', () => ({
   updateUser: vi.fn(),
 }));
 
-import * as usersRepository from '@/modules/users/users.repository';
+import { userRepository } from '@/modules/users/users.repository';
 import { updateUserProfile } from '@/modules/users/users.service';
 
 const updateUserMock = usersRepository.updateUser as unknown as Mock;

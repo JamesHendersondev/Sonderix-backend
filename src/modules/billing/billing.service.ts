@@ -1,7 +1,7 @@
 import Stripe from 'stripe';
 import { Plan, SubscriptionStatus } from '@prisma/client';
 import { logger } from '@/lib/logger';
-import * as usersRepository from '@/modules/users/users.repository';
+import { userRepository } from '@/modules/users/users.repository';
 import * as billingRepository from '@/modules/billing/billing.repository';
 import ErrorCodes from '@/shared/constants/error-codes';
 import AppError from '@/shared/utils/api-error';
@@ -119,7 +119,7 @@ const handleSubscriptionCreatedOrUpdated = async (
   const status = mapStripeStatusToSubscriptionStatus(subscription.status);
   const currentPeriodEnd = getCurrentPeriodEnd(primaryItem);
 
-  const user = await usersRepository.findByStripeCustomerId(stripeCustomerId);
+  const user = await userRepository.findByStripeCustomerId(stripeCustomerId);
 
   if (!user) {
     logger.error(
@@ -211,7 +211,7 @@ const processWebhookEvent = async (event: Stripe.Event): Promise<void> => {
 };
 
 const createCheckoutSession = async (userId: string, plan: Plan) => {
-  const user = await usersRepository.findById(userId);
+  const user = await userRepository.findById(userId);
 
   let customerId: string;
 
@@ -245,7 +245,7 @@ const createCheckoutSession = async (userId: string, plan: Plan) => {
 
     customerId = id;
 
-    await usersRepository.updateStripeCustomerId(user.id, id);
+    await userRepository.updateStripeCustomerId(user.id, id);
   } else {
     customerId = user.stripeCustomerId;
   }
