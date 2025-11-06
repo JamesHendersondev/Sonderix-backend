@@ -22,38 +22,50 @@ class BillingRepository extends BaseRepository {
   }
 
   async upsertSubscription(data: UpsertSubscriptionInput) {
-    return this.prisma.subscription.upsert({
-      where: { stripeSubscriptionId: data.stripeSubscriptionId },
-      update: {
-        plan: data.plan,
-        status: data.status,
-        currentPeriodEnd: data.currentPeriodEnd,
-      },
-      create: {
-        stripeSubscriptionId: data.stripeSubscriptionId,
-        plan: data.plan,
-        status: data.status,
-        currentPeriodEnd: data.currentPeriodEnd,
-        user: {
-          connect: { id: data.userId },
-        },
-      },
-    });
+    return this.execute(
+      'Creating New Subscription for User using Stripe ID',
+      async () => {
+        return this.prisma.subscription.upsert({
+          where: { stripeSubscriptionId: data.stripeSubscriptionId },
+          update: {
+            plan: data.plan,
+            status: data.status,
+            currentPeriodEnd: data.currentPeriodEnd,
+          },
+          create: {
+            stripeSubscriptionId: data.stripeSubscriptionId,
+            plan: data.plan,
+            status: data.status,
+            currentPeriodEnd: data.currentPeriodEnd,
+            user: {
+              connect: { id: data.userId },
+            },
+          },
+        });
+      }
+    );
   }
 
   async updateSubscriptionByStripeId(
     stripeSubscriptionId: string,
     data: UpdateSubscriptionInput
   ) {
-    return this.prisma.subscription.update({
-      where: { stripeSubscriptionId },
-      data,
-    });
+    return this.execute(
+      'Updating Subscription by Using Stripe Id',
+      async () => {
+        return this.prisma.subscription.update({
+          where: { stripeSubscriptionId },
+          data,
+        });
+      }
+    );
   }
 
   async findSubscriptionByUserId(userId: string): Promise<Subscription | null> {
-    return prisma.subscription.findUnique({
-      where: { userId },
+    return this.execute('Finding Subscription by using User Id', async () => {
+      return prisma.subscription.findUnique({
+        where: { userId },
+      });
     });
   }
 }

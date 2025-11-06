@@ -10,20 +10,24 @@ class HealthRepository extends BaseRepository {
   }
 
   async checkDatabaseStatus(): Promise<HealthCheckResult> {
-    await this.prisma.$queryRaw`SELECT 1`;
-    return { status: 'ok' };
+    return this.execute('Checking Database Status', async () => {
+      await this.prisma.$queryRaw`SELECT 1`;
+      return { status: 'ok' };
+    });
   }
 
   async checkRedisStatus(): Promise<HealthCheckResult> {
-    const response = await redis.ping();
-    if (response !== 'PONG') {
-      return {
-        status: 'error',
-        error: `Unexpected ping response: ${response}`,
-      };
-    }
+    return this.execute('checking Redis Cache Status', async () => {
+      const response = await redis.ping();
+      if (response !== 'PONG') {
+        return {
+          status: 'error',
+          error: `Unexpected ping response: ${response}`,
+        };
+      }
 
-    return { status: 'ok' };
+      return { status: 'ok' };
+    });
   }
 }
 
