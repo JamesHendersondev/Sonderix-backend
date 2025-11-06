@@ -6,8 +6,10 @@ import ErrorCodes from '@/shared/constants/error-codes';
 process.env.SKIP_DB_CLEANUP = 'true';
 
 vi.mock('@/modules/users/users.repository', () => ({
-  findByEmail: vi.fn(),
-  createUserWithVerificationToken: vi.fn(),
+  userRepository: {
+    findByEmail: vi.fn(),
+    createUserWithVerificationToken: vi.fn(),
+  },
 }));
 
 vi.mock('@/modules/auth/auth.repository', () => ({

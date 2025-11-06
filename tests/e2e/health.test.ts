@@ -16,17 +16,8 @@ const mockedHealthRepository = vi.hoisted(() => ({
   },
 }));
 
-vi.mock('@/modules/health/health.repository', async () => {
-  const actual = await vi.importActual<HealthRepositoryModule>(
-    '@/modules/health/health.repository'
-  );
-
-  return {
-    ...actual,
-    checkDatabaseStatus:
-      mockedHealthRepository.healthRepository.checkDatabaseStatus,
-    checkRedisStatus: mockedHealthRepository.healthRepository.checkRedisStatus,
-  };
+vi.mock('@/modules/health/health.repository', () => {
+  return mockedHealthRepository;
 });
 
 const {
@@ -34,25 +25,15 @@ const {
   checkRedisStatus: mockedCheckRedisStatus,
 } = mockedHealthRepository.healthRepository;
 
-beforeEach(async () => {
-  const actual = await vi.importActual<HealthRepositoryModule>(
-    '@/modules/health/health.repository'
-  );
-
-  mockedCheckDatabaseStatus.mockImplementation(
-    actual.healthRepository.checkDatabaseStatus
-  );
-  mockedCheckRedisStatus.mockImplementation(
-    actual.healthRepository.checkRedisStatus
-  );
-});
-
 afterEach(() => {
   vi.resetAllMocks();
 });
 
 describe('test /Health Route', () => {
   it('should return 200 OK when all services are healthy', async () => {
+    mockedCheckDatabaseStatus.mockResolvedValue({ status: 'ok' });
+    mockedCheckRedisStatus.mockResolvedValue({ status: 'ok' });
+
     const res = await request(app).get('/health');
 
     expect(res.status).toBe(200);
