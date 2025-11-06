@@ -72,6 +72,30 @@ abstract class BaseRepository {
       logger.error({ err: error.message, key }, 'Failed to set cache');
     }
   }
+
+  protected async deleteCache(keyOrPattern: string): Promise<void> {
+    try {
+      if (keyOrPattern.includes('*')) {
+        const keys = await this.redis.keys(keyOrPattern);
+        if (keys.length > 0) {
+          await this.redis.del(...keys);
+          logger.debug(
+            { pattern: keyOrPattern, count: keys.length },
+            'Cache deleted by pattern'
+          );
+        }
+      } else {
+        await this.redis.del(keyOrPattern);
+        logger.debug({ key: keyOrPattern }, 'Cache deleted');
+      }
+    } catch (err: unknown) {
+      const error = err instanceof Error ? err : new Error(String(err));
+      logger.error(
+        { err: error.message, keyOrPattern },
+        'Failed to delete cache'
+      );
+    }
+  }
 }
 
 export { BaseRepository };

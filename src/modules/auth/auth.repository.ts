@@ -1,5 +1,5 @@
 import { BaseRepository } from '@/shared/utils/base-repository';
-import { clearSessionCache } from './auth.cache';
+import { cacheRepository } from './auth.cache';
 import { Prisma, Session } from '@prisma/client';
 import { isBefore, min } from 'date-fns';
 import { env } from '@/config/env';
@@ -151,7 +151,7 @@ class AuthRepository extends BaseRepository {
         },
       });
     });
-    await clearSessionCache(sessionId);
+    await cacheRepository.clearSessionCache(sessionId);
   }
 
   async deleteAllUserSession(userId: string): Promise<void> {
@@ -174,7 +174,7 @@ class AuthRepository extends BaseRepository {
       if (sessions.length > 0) {
         await Promise.all(
           sessions.map(async ({ id }) => {
-            await clearSessionCache(id);
+            await cacheRepository.clearSessionCache(id);
           })
         );
       }
@@ -235,7 +235,7 @@ class AuthRepository extends BaseRepository {
       });
 
       const clearPromises = sessionIdsToDelete.map((sessionId) =>
-        clearSessionCache(sessionId).catch((err: Error) => {
+        cacheRepository.clearSessionCache(sessionId).catch((err: Error) => {
           console.error(`Failed to clear session ${sessionId}:`, err);
         })
       );
@@ -269,7 +269,7 @@ class AuthRepository extends BaseRepository {
         },
       });
     });
-    await clearSessionCache(sessionId);
+    await cacheRepository.clearSessionCache(sessionId);
   }
 }
 
