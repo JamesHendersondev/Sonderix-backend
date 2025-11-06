@@ -1,13 +1,23 @@
 import { PrismaClient } from '@prisma/client';
+import type { Redis } from 'ioredis';
 import prisma from '@/lib/prisma';
+import redis from '@/lib/redis';
 import AppError from '@/shared/utils/api-error';
 import ErrorCodes from '@/shared/constants/error-codes';
+import { logger } from '@/lib/logger';
+
+interface CacheOptions {
+  key: string;
+  ttl?: number;
+}
 
 abstract class BaseRepository {
   protected readonly prisma: PrismaClient;
+  protected readonly redis: Redis;
 
-  protected constructor(prismaClient?: PrismaClient) {
+  protected constructor(prismaClient?: PrismaClient, redisClient?: Redis) {
     this.prisma = prismaClient ?? prisma;
+    this.redis = redisClient ?? redis;
   }
 
   protected async execute<T>(
@@ -32,6 +42,37 @@ abstract class BaseRepository {
       });
     }
   }
+
+  protected async getCache<T>(key: string): Promise<T | null> {
+    try {
+      const cached = await this.redis.get(key);
+      if (cached) {
+        logger.debug({ key }, 'Cache hit');
+        return JSON.parse(cached) as T;
+      }
+      logger.debug({ key }, 'Cache miss');
+      return null;
+    } catch (err: unknown) {
+      const error = err instanceof Error ? err : new Error(String(err));
+      logger.error({ err: error.message, key }, 'Failed to get from cache');
+      return null;
+    }
+  }
+
+  protected async setCache<T>(
+    key: string,
+    value: T,
+    ttl: number = 3600
+  ): Promise<void> {
+    try {
+      await this.redis.setex(key, ttl, JSON.stringify(value));
+      logger.debug({ key, ttl }, 'Cache set');
+    } catch (err: unknown) {
+      const error = err instanceof Error ? err : new Error(String(err));
+      logger.error({ err: error.message, key }, 'Failed to set cache');
+    }
+  }
 }
 
 export { BaseRepository };
+export type { CacheOptions };
