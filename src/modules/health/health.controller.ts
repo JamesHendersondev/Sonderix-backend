@@ -1,8 +1,5 @@
 import { Request, Response } from 'express';
-import {
-  checkDatabaseStatus,
-  checkRedisStatus,
-} from '@/modules/health/health.repository';
+import { healthRepository } from '@/modules/health/health.repository';
 import type { HealthCheckResult } from '@/modules/health/health.repository';
 
 export type DependencyCheck = HealthCheckResult & {
@@ -15,8 +12,8 @@ const checkHealth = async (_req: Request, res: Response): Promise<void> => {
   const timestamp = buildTimestamp();
 
   const [databaseResult, redisResult] = await Promise.all([
-    checkDatabaseStatus(),
-    checkRedisStatus(),
+    healthRepository.checkDatabaseStatus(),
+    healthRepository.checkRedisStatus(),
   ]);
 
   const checks: DependencyCheck[] = [

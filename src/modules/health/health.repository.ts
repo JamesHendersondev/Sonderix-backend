@@ -4,7 +4,7 @@ import { BaseRepository } from '@/shared/utils/base-repository';
 
 type HealthCheckResult = { status: 'ok' } | { status: 'error'; error: string };
 
-class TfaRepository extends BaseRepository {
+class HealthRepository extends BaseRepository {
   public constructor() {
     super(prisma);
   }
@@ -27,5 +27,5 @@ class TfaRepository extends BaseRepository {
   }
 }
 
-export const tfaRepository = new TfaRepository();
+export const healthRepository = new HealthRepository();
 export type { HealthCheckResult };
