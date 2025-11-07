@@ -93,6 +93,10 @@ export default defineConfig(
         { prefer: 'type-imports', fixStyle: 'separate-type-imports' },
       ],
       '@typescript-eslint/consistent-type-exports': 'error',
+      '@typescript-eslint/restrict-template-expressions': [
+        'error',
+        { allowNumber: true },
+      ],
 
       // ===== MODERNIZATION RULES =====
       '@typescript-eslint/no-extraneous-class': 'error',
@@ -137,7 +141,7 @@ export default defineConfig(
       'security/detect-new-buffer': 'off',
       'n/no-deprecated-api': 'error',
       'n/process-exit-as-throw': 'error',
-      'n/prefer-node-protocol': 'error',
+      'n/prefer-node-protocol': 'off',
       'n/no-process-exit': 'error',
     },
   },

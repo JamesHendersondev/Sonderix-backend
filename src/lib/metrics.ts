@@ -1,10 +1,10 @@
 import type { NextFunction, Request, Response } from 'express';
 import {
+  collectDefaultMetrics,
   Counter,
   Gauge,
   Histogram,
   Registry,
-  collectDefaultMetrics,
 } from 'prom-client';
 
 type MetricsBundle = {
@@ -71,7 +71,7 @@ const sanitizeRoute = (value?: string): string => {
   }
 
   const withoutQuery = value.split('?')[0];
-  const collapsedSlashes = withoutQuery.replace(/\/+/g, '/');
+  const collapsedSlashes = withoutQuery.replaceAll(/\/+/g, '/');
   const normalized =
     collapsedSlashes.endsWith('/') && collapsedSlashes !== '/'
       ? collapsedSlashes.slice(0, -1)
@@ -81,10 +81,12 @@ const sanitizeRoute = (value?: string): string => {
 };
 
 const resolveRouteLabel = (req: Request): string => {
-  if (req.route?.path) {
+  const route = req.route as { path?: string };
+
+  if (route?.path) {
     const base = req.baseUrl ?? '';
-    const routePath = req.route.path ?? '';
-    return sanitizeRoute(base + routePath);
+
+    return sanitizeRoute(base + route.path);
   }
   if (req.baseUrl) {
     return sanitizeRoute(req.baseUrl);

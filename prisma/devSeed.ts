@@ -8,9 +8,10 @@ import {
 
 loadEnvFile();
 
+import { loadEnvFile } from 'node:process';
+
 import { logger } from '../src/lib/logger';
 import { hashPassword } from '../src/shared/utils/password';
-import { loadEnvFile } from 'process';
 
 const prisma = new PrismaClient();
 
@@ -524,13 +525,13 @@ async function main(): Promise<void> {
   logger.info({ count: createdEmails.length }, 'Finished dev seed run');
 }
 
-main()
-  .catch((error) => {
-    logger.error({ error }, 'Failed to run dev seed');
-    console.error('Failed to run dev seed:', error);
-    process.exit(1);
-  })
-  .finally(async () => {
-    await prisma.$disconnect();
-    logger.info('Disconnected prisma client after dev seed run');
-  });
+try {
+  await main();
+} catch (error: unknown) {
+  logger.error({ error }, 'Failed to run dev seed');
+  console.error('Failed to run dev seed:', error);
+  process.exit(1);
+} finally {
+  await prisma.$disconnect();
+  logger.info('Disconnected prisma client after dev seed run');
+}

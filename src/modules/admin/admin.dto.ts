@@ -1,6 +1,7 @@
-import { registry } from '@/lib/openapi-registry';
-import { z } from 'zod';
 import { Role } from '@prisma/client';
+import { z } from 'zod';
+
+import { registry } from '@/lib/openapi-registry';
 
 /**
  * @openapi
@@ -45,38 +46,46 @@ import { Role } from '@prisma/client';
  *           description: Sorting direction.
  */
 
-const firstOrEmpty = (val: unknown) => {
-  if (Array.isArray(val)) return val[0];
-  if (val == null || val === '') return undefined;
-  return String(val);
+const takeFirst = (val: unknown): unknown => {
+  return Array.isArray(val) ? (val[0] as unknown) : val;
+};
+
+const firstStringOrUndefined = (val: unknown): string | undefined => {
+  const firstVal = takeFirst(val);
+
+  if (
+    typeof firstVal === 'string' ||
+    typeof firstVal === 'number' ||
+    typeof firstVal === 'boolean'
+  ) {
+    const strVal = String(firstVal);
+    return strVal === '' ? undefined : strVal;
+  }
+
+  return undefined;
 };
 
 const userQuerySchema = z.object({
   query: z.object({
     page: z
-      .preprocess(
-        (v) => (Array.isArray(v) ? v[0] : v),
-        z.coerce.number().int().positive()
-      )
+      .preprocess(takeFirst, z.coerce.number().int().positive())
       .default(1),
     limit: z
-      .preprocess(
-        (v) => (Array.isArray(v) ? v[0] : v),
-        z.coerce.number().int().positive()
-      )
+      .preprocess(takeFirst, z.coerce.number().int().positive())
       .default(10),
-    role: z.preprocess(firstOrEmpty, z.nativeEnum(Role).optional()),
-    search: z.preprocess(firstOrEmpty, z.string().trim().optional()),
+    role: z.preprocess(firstStringOrUndefined, z.enum(Role).optional()),
+    search: z.preprocess(firstStringOrUndefined, z.string().trim().optional()),
     sortBy: z.preprocess(
-      firstOrEmpty,
+      firstStringOrUndefined,
       z.enum(['name', 'email', 'role', 'createdAt']).optional()
     ),
     sortOrder: z.preprocess(
-      firstOrEmpty,
+      firstStringOrUndefined,
       z.enum(['asc', 'desc']).default('desc')
     ),
   }),
 });
+
 registry.register(
   'AdminListUsersQuery',
   userQuerySchema.shape.query.openapi({

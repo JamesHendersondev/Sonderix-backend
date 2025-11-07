@@ -1,10 +1,10 @@
-import * as accountService from '@/modules/account/account.service';
-import { TypedRequestHandler } from '@/shared/types/express.types';
-import {
+import { env } from '@/config/env';
+import type {
   forgotPasswordInputType,
   PasswordResetInputType,
 } from '@/modules/account/account.dto';
-import { env } from '@/config/env';
+import * as accountService from '@/modules/account/account.service';
+import type { TypedRequestHandler } from '@/shared/types/express.types';
 
 const requestPasswordReset: TypedRequestHandler<
   forgotPasswordInputType

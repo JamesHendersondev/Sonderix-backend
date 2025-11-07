@@ -1,4 +1,5 @@
 import { z } from 'zod';
+
 import { loadEnvFile } from '@/config/envLoader';
 
 loadEnvFile();
@@ -67,9 +68,9 @@ const envSchema = z.object({
   COOKIE_SAMESITE: z.enum(['strict', 'lax', 'none']).default('lax'),
   COOKIE_REFRESH_PATH: z.string(),
 
-  ADMIN_EMAIL: z
-    .string()
-    .email({ message: 'ADMIN_EMAIL must be a valid email address' }),
+  ADMIN_EMAIL: z.email({
+    message: 'ADMIN_EMAIL must be a valid email address',
+  }),
   ADMIN_PASSWORD: z
     .string()
     .min(12, { message: 'ADMIN_PASSWORD must be at least 12 characters long' }),
@@ -80,7 +81,7 @@ const envSchema = z.object({
     .length(64, {
       message: 'ENCRYPTION_KEY must be exactly 64 characters long',
     })
-    .regex(/^[0-9a-fA-F]+$/, {
+    .regex(/^[\dA-Fa-f]+$/, {
       message: 'ENCRYPTION_KEY must be a valid hexadecimal string',
     }),
 
@@ -121,17 +122,14 @@ const envSchema = z.object({
   }),
 
   // CORS
-  CORS_ORIGIN: z
-    .string()
-    .url({ message: 'CORS_ORIGIN must be a valid URL' })
-    .optional(),
+  CORS_ORIGIN: z.url({ message: 'CORS_ORIGIN must be a valid URL' }).optional(),
 
   // Server Close Delay
   // this can be provided as a string in env, we coerce to number
   GRACEFUL_SHUTDOWN_TIMEOUT: z.coerce.number().int().nonnegative(),
 
   // Frontend URL
-  FRONTEND_URL: z.string().url({ message: 'FRONTEND_URL must be a valid URL' }),
+  FRONTEND_URL: z.url({ message: 'FRONTEND_URL must be a valid URL' }),
 
   // Console Log Errors
   // coerce from string like "true" or "false" into boolean
@@ -182,7 +180,8 @@ const parsedEnv = envSchema.safeParse(process.env);
 
 if (!parsedEnv.success) {
   console.error('Invalid environment variables:');
-  console.error(JSON.stringify(parsedEnv.error.flatten().fieldErrors, null, 2));
+  const treeified = z.treeifyError(parsedEnv.error);
+  console.error(JSON.stringify(treeified, null, 2));
   throw new Error('Invalid environment variables.');
 }
 

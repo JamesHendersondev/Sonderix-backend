@@ -1,23 +1,25 @@
-import express, { Response, Request } from 'express';
+import cookieParser from 'cookie-parser';
+import cors from 'cors';
+import type { Request, Response } from 'express';
+import express from 'express';
+import helmet from 'helmet';
+import swaggerUi from 'swagger-ui-express';
+
+import { env } from '@/config/env';
 import { httpLogger, logger } from '@/lib/logger';
 import { metricsMiddleware, registry } from '@/lib/metrics';
 import { openApiSpecification } from '@/lib/openapi';
-import helmet from 'helmet';
-import cors from 'cors';
-import swaggerUi from 'swagger-ui-express';
-import notFound from '@/shared/middleware/not-found.middleware';
-import errorMiddleware from '@/shared/middleware/error.middleware';
-import authRouter from '@/modules/auth/auth.routes';
-import userRouter from '@/modules/users/users.routes';
 import accountRouter from '@/modules/account/account.routes';
-import tfaRouter from '@/modules/tfa/tfa.routes';
 import adminRouter from '@/modules/admin/admin.routes';
+import authRouter from '@/modules/auth/auth.routes';
+import * as billingController from '@/modules/billing/billing.controller';
 import billingRouter from '@/modules/billing/billing.routes';
 import healthRouter from '@/modules/health/health.routes';
-import cookieParser from 'cookie-parser';
-import { env } from '@/config/env';
+import tfaRouter from '@/modules/tfa/tfa.routes';
+import userRouter from '@/modules/users/users.routes';
 import { csrfProtection } from '@/shared/middleware/csrf.middleware';
-import * as billingController from '@/modules/billing/billing.controller';
+import errorMiddleware from '@/shared/middleware/error.middleware';
+import notFound from '@/shared/middleware/not-found.middleware';
 
 const origin = env.CORS_ORIGIN || 'http://localhost:3000/';
 if (!env.CORS_ORIGIN) {
