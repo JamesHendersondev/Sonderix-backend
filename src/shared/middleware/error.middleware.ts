@@ -91,10 +91,10 @@ const formatError = (error: Error | AppError, req?: Request): ErrorDetails => {
 //   // Upload to Database If you Want in here.
 // };
 
-const handleError = async (
+const handleError = (
   error: Error,
   req?: Request
-): Promise<{ message: string; status: number; code: string }> => {
+): { message: string; status: number; code: string } => {
   try {
     const httpError = error as HttpError | undefined;
     if (

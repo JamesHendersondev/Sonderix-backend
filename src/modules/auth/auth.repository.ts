@@ -234,10 +234,13 @@ class AuthRepository extends BaseRepository {
         },
       });
 
-      const clearPromises = sessionIdsToDelete.map((sessionId) =>
-        cacheRepository.clearSessionCache(sessionId).catch((err: Error) => {
-          console.error(`Failed to clear session ${sessionId}:`, err);
-        })
+      const clearPromises = sessionIdsToDelete.map(
+        async (sessionId) =>
+          await cacheRepository
+            .clearSessionCache(sessionId)
+            .catch((err: Error) => {
+              console.error(`Failed to clear session ${sessionId}:`, err);
+            })
       );
 
       await Promise.all(clearPromises);

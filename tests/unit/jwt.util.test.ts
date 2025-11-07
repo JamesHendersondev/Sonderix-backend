@@ -11,7 +11,7 @@ import { Role } from '@prisma/client';
 import { describe, expect, it } from 'vitest';
 
 describe('Test Suite for jwt Functions', () => {
-  it('Test Suite for `signAccessToken` and `verifyAccessToken`', async () => {
+  it('Test Suite for `signAccessToken` and `verifyAccessToken`', () => {
     const sessionID = '3b7bfa2c-9c46-4a41-b4fc-51e2d34b6e1a';
     const role: Role = 'MEMBER';
 

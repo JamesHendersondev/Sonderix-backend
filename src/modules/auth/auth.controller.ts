@@ -192,11 +192,7 @@ const refreshSession = async (
   }
 };
 
-const getCsrfToken = async (
-  req: Request,
-  res: Response,
-  next: NextFunction
-) => {
+const getCsrfToken = (req: Request, res: Response, next: NextFunction) => {
   try {
     const csrfToken = req.csrfToken?.();
     if (!csrfToken) {
@@ -244,7 +240,7 @@ const revokeSession = async (
         code: ErrorCodes.AUTH.SESSION_ID_REQUIRED.code,
       });
     }
-    authService.revokeSession(sessionId, userId);
+    await authService.revokeSession(sessionId, userId);
 
     res.status(204).send();
   } catch (error) {
@@ -260,7 +256,7 @@ const revokeAllOtherSessions = async (
   try {
     const { userId, sessionID } = req.user;
 
-    authService.revokeAllOtherSessions(userId, sessionID);
+    await authService.revokeAllOtherSessions(userId, sessionID);
     res.status(204).send();
   } catch (error) {
     next(error);

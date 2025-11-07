@@ -8,8 +8,8 @@ import {
 
 loadEnvFile();
 
-import { logger } from '@/lib/logger';
-import { hashPassword } from '@/shared/utils/password';
+import { logger } from '../src/lib/logger';
+import { hashPassword } from '../src/shared/utils/password';
 import { loadEnvFile } from 'process';
 
 const prisma = new PrismaClient();
@@ -435,7 +435,7 @@ async function main(): Promise<void> {
 
     const hashedRecoveryCodes = seed.authenticator?.hashedRecoveryCodes
       ? await Promise.all(
-          seed.authenticator.hashedRecoveryCodes.map((code) =>
+          seed.authenticator.hashedRecoveryCodes.map(async (code) =>
             hashPassword(code)
           )
         )

@@ -45,4 +45,6 @@ const main = async () => {
   }
 };
 
-main();
+main().catch((err) => {
+  logger.error(err);
+});

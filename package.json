@@ -91,6 +91,7 @@
   },
   "dependencies": {
     "@asteasolutions/zod-to-openapi": "^8.1.0",
+    "@commitlint/types": "^20.0.0",
     "@prisma/client": "^6.18.0",
     "bcrypt": "^6.0.0",
     "bullmq": "^5.63.0",

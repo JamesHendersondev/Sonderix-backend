@@ -443,7 +443,7 @@ const listUserSessions = async (
   const newSession: parsedUserSessions[] = [];
 
   if (session && session.length > 0) {
-    session.forEach(async (session: Session) => {
+    session.forEach((session: Session) => {
       const result: string | null = (() => {
         if (session.userAgent) {
           const parser = new UAParser(session.userAgent);
@@ -473,7 +473,7 @@ const revokeSession = async (
   sessionIdToRevoke: string,
   requestingUserId: string
 ): Promise<void> => {
-  authRepository.deleteSessionByIdAndUserId(
+  await authRepository.deleteSessionByIdAndUserId(
     sessionIdToRevoke,
     requestingUserId
   );
@@ -483,7 +483,10 @@ const revokeAllOtherSessions = async (
   userId: string,
   currentSessionId: string
 ): Promise<void> => {
-  authRepository.deleteAllUserSessionsExceptCurrent(userId, currentSessionId);
+  await authRepository.deleteAllUserSessionsExceptCurrent(
+    userId,
+    currentSessionId
+  );
 };
 
 export {

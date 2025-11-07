@@ -75,7 +75,7 @@ const getCurrentPeriodEnd = (item?: SubscriptionItem): Date => {
   return new Date(periodEndTimestamp * 1000);
 };
 
-const handleInvoicePaid = async (event: Stripe.Event): Promise<void> => {
+const handleInvoicePaid = (event: Stripe.Event): void => {
   const invoice = event.data.object as Stripe.Invoice | undefined;
 
   logger.info(

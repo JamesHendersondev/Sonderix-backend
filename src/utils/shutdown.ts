@@ -17,10 +17,16 @@ const cleanupAndExit = async () => {
 export const shutdown = (server: Server) => {
   logger.warn(`Received signal. Shutting down gracefully...`);
 
-  server.close(async () => {
+  server.close(() => {
     logger.info('Server closed. All connections terminated.');
-    await cleanupAndExit();
-    process.exit(0);
+    cleanupAndExit()
+      .then(() => {
+        process.exit(0);
+      })
+      .catch((err) => {
+        logger.error('Error during cleanup:', err);
+        process.exit(1);
+      });
   });
 
   setTimeout(() => {
