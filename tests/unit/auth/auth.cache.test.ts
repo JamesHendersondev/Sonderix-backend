@@ -5,6 +5,7 @@ const redisMock = vi.hoisted(() => ({
   get: vi.fn(),
   set: vi.fn(),
   del: vi.fn(),
+  setex: vi.fn(),
 }));
 
 vi.mock('@/lib/redis', () => ({
@@ -47,6 +48,7 @@ describe('Test Suite for Auth Cache', () => {
     redisMock.get.mockReset();
     redisMock.set.mockReset();
     redisMock.del.mockReset();
+    redisMock.setex.mockReset();
     prismaMock.session.findUnique.mockReset();
   });
 
@@ -80,12 +82,11 @@ describe('Test Suite for Auth Cache', () => {
     expect(prismaMock.session.findUnique).toHaveBeenCalledWith({
       where: { id: sessionId },
     });
-    expect(redisMock.set).toHaveBeenCalledTimes(1);
-    expect(redisMock.set).toHaveBeenCalledWith(
+    expect(redisMock.setex).toHaveBeenCalledTimes(1);
+    expect(redisMock.setex).toHaveBeenCalledWith(
       `session:${sessionId}`,
-      JSON.stringify(freshSession),
-      'EX',
-      3600
+      3600,
+      JSON.stringify(freshSession)
     );
     expect(result).toEqual(freshSession);
   });
