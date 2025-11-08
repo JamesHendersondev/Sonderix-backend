@@ -46,41 +46,58 @@ import { registry } from '@/lib/openapi-registry';
  *           description: Sorting direction.
  */
 
-const takeFirst = (val: unknown): unknown => {
-  return Array.isArray(val) ? (val[0] as unknown) : val;
-};
+const firstOrPrimitive = (
+  val: unknown,
+  type: 'string' | 'number' = 'string'
+): unknown => {
+  if (Array.isArray(val)) val = val[0];
 
-const firstStringOrUndefined = (val: unknown): string | undefined => {
-  const firstVal = takeFirst(val);
+  if (val == null || (type === 'string' && val === '')) return undefined;
 
-  if (
-    typeof firstVal === 'string' ||
-    typeof firstVal === 'number' ||
-    typeof firstVal === 'boolean'
-  ) {
-    const strVal = String(firstVal);
-    return strVal === '' ? undefined : strVal;
+  if (type === 'string') {
+    if (
+      typeof val === 'string' ||
+      typeof val === 'number' ||
+      typeof val === 'boolean' ||
+      typeof val === 'bigint' ||
+      typeof val === 'symbol'
+    ) {
+      return String(val);
+    }
+    return undefined;
   }
 
-  return undefined;
+  return val;
 };
 
 const userQuerySchema = z.object({
   query: z.object({
     page: z
-      .preprocess(takeFirst, z.coerce.number().int().positive())
+      .preprocess(
+        (v) => firstOrPrimitive(v, 'number'),
+        z.coerce.number().int().positive()
+      )
       .default(1),
     limit: z
-      .preprocess(takeFirst, z.coerce.number().int().positive())
+      .preprocess(
+        (v) => firstOrPrimitive(v, 'number'),
+        z.coerce.number().int().positive()
+      )
       .default(10),
-    role: z.preprocess(firstStringOrUndefined, z.enum(Role).optional()),
-    search: z.preprocess(firstStringOrUndefined, z.string().trim().optional()),
+    role: z.preprocess(
+      (v) => firstOrPrimitive(v, 'string'),
+      z.enum(Role).optional()
+    ),
+    search: z.preprocess(
+      (v) => firstOrPrimitive(v, 'string'),
+      z.string().trim().optional()
+    ),
     sortBy: z.preprocess(
-      firstStringOrUndefined,
+      (v) => firstOrPrimitive(v, 'string'),
       z.enum(['name', 'email', 'role', 'createdAt']).optional()
     ),
     sortOrder: z.preprocess(
-      firstStringOrUndefined,
+      (v) => firstOrPrimitive(v, 'string'),
       z.enum(['asc', 'desc']).default('desc')
     ),
   }),

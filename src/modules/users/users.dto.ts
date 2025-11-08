@@ -1,5 +1,6 @@
-import { registry } from '@/lib/openapi-registry';
 import { z } from 'zod';
+
+import { registry } from '@/lib/openapi-registry';
 import { passwordRegex } from '@/modules/account/account.dto';
 
 /**
@@ -107,15 +108,35 @@ import { passwordRegex } from '@/modules/account/account.dto';
 
 const AVAILABLE_FIELDS = ['name'];
 
+const firstOrPrimitive = (
+  val: unknown,
+  type: 'string' | 'number' = 'string'
+): unknown => {
+  if (Array.isArray(val)) val = val[0];
+
+  if (val == null || (type === 'string' && val === '')) return undefined;
+
+  if (type === 'string') {
+    if (
+      typeof val === 'string' ||
+      typeof val === 'number' ||
+      typeof val === 'boolean' ||
+      typeof val === 'bigint' ||
+      typeof val === 'symbol'
+    ) {
+      return String(val);
+    }
+    return undefined;
+  }
+
+  return val;
+};
+
 const updateUserSchema = z.object({
   body: z
     .object({
       name: z.preprocess(
-        (val) => {
-          if (Array.isArray(val)) return val[0];
-          if (val == null) return undefined;
-          return String(val);
-        },
+        (v) => firstOrPrimitive(v, 'string'),
         z
           .string()
           .min(2, { message: 'Name must be at least 2 characters' })
@@ -141,12 +162,6 @@ registry.register(
 
 const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png'];
 
-const preprocessString = (val: unknown) => {
-  if (Array.isArray(val)) return val[0];
-  if (val == null) return undefined;
-  return String(val);
-};
-
 const preprocessNumber = (val: unknown) => {
   if (Array.isArray(val)) val = val[0];
   if (val == null || val === '') return undefined;
@@ -157,11 +172,10 @@ const preprocessNumber = (val: unknown) => {
 
 const generateAvatarUploadUrlSchema = z.object({
   body: z.object({
-    contentType: z.preprocess((val) => {
-      if (Array.isArray(val)) return val[0];
-      if (val == null) return undefined;
-      return String(val);
-    }, z.enum(allowedTypes)),
+    contentType: z.preprocess(
+      (v) => firstOrPrimitive(v, 'string'),
+      z.enum(allowedTypes)
+    ),
     fileSize: z.preprocess(
       (val) => {
         if (Array.isArray(val)) return Number(val[0]);
@@ -184,7 +198,7 @@ const confirmAvatarUploadSchema = z.object({
   body: z
     .object({
       public_id: z.preprocess(
-        preprocessString,
+        (v) => firstOrPrimitive(v, 'string'),
         z.string().min(1, { message: 'public_id is required' })
       ),
       version: z.preprocess(
@@ -195,23 +209,44 @@ const confirmAvatarUploadSchema = z.object({
           .positive({ message: 'version must be a positive integer' })
       ),
       signature: z.preprocess(
-        preprocessString,
+        (v) => firstOrPrimitive(v, 'string'),
         z.string().min(1, { message: 'signature is required' })
       ),
       bytes: z.preprocess(
         preprocessNumber,
         z.number().positive({ message: 'bytes must be a positive number' })
       ),
-      secure_url: z.preprocess(preprocessString, z.string().url()),
-      asset_id: z.preprocess(preprocessString, z.string().optional()),
-      resource_type: z.preprocess(preprocessString, z.string().optional()),
-      format: z.preprocess(preprocessString, z.string().optional()),
-      etag: z.preprocess(preprocessString, z.string().optional()),
-      folder: z.preprocess(preprocessString, z.string().optional()),
-      path: z.preprocess(preprocessString, z.string().optional()),
-      original_filename: z.preprocess(preprocessString, z.string().optional()),
+      secure_url: z.preprocess((v) => firstOrPrimitive(v, 'string'), z.url()),
+      asset_id: z.preprocess(
+        (v) => firstOrPrimitive(v, 'string'),
+        z.string().optional()
+      ),
+      resource_type: z.preprocess(
+        (v) => firstOrPrimitive(v, 'string'),
+        z.string().optional()
+      ),
+      format: z.preprocess(
+        (v) => firstOrPrimitive(v, 'string'),
+        z.string().optional()
+      ),
+      etag: z.preprocess(
+        (v) => firstOrPrimitive(v, 'string'),
+        z.string().optional()
+      ),
+      folder: z.preprocess(
+        (v) => firstOrPrimitive(v, 'string'),
+        z.string().optional()
+      ),
+      path: z.preprocess(
+        (v) => firstOrPrimitive(v, 'string'),
+        z.string().optional()
+      ),
+      original_filename: z.preprocess(
+        (v) => firstOrPrimitive(v, 'string'),
+        z.string().optional()
+      ),
     })
-    .passthrough(),
+    .loose(),
 });
 registry.register(
   'ConfirmAvatarUploadInput',
@@ -224,19 +259,11 @@ registry.register(
 const updatePasswordSchema = z.object({
   body: z.object({
     currentPassword: z.preprocess(
-      (val) => {
-        if (Array.isArray(val)) return val[0];
-        if (val == null) return '';
-        return String(val);
-      },
+      (v) => firstOrPrimitive(v, 'string'),
       z.string().min(1, { message: 'Password is required' })
     ),
     newPassword: z.preprocess(
-      (val) => {
-        if (Array.isArray(val)) return val[0];
-        if (val == null) return '';
-        return String(val);
-      },
+      (v) => firstOrPrimitive(v, 'string'),
       z
         .string()
         .min(12, { message: 'Password must be at least 12 characters' })
@@ -259,19 +286,11 @@ registry.register(
 const updateEmailSchema = z.object({
   body: z.object({
     newEmail: z.preprocess(
-      (val) => {
-        if (Array.isArray(val)) return val[0];
-        if (val == null) return '';
-        return String(val);
-      },
-      z.string().email({ message: 'Invalid email address' })
+      (v) => firstOrPrimitive(v, 'string'),
+      z.email({ message: 'Invalid email address' })
     ),
     currentPassword: z.preprocess(
-      (val) => {
-        if (Array.isArray(val)) return val[0];
-        if (val == null) return '';
-        return String(val);
-      },
+      (v) => firstOrPrimitive(v, 'string'),
       z
         .string()
         .min(12, { message: 'Password must be at least 12 characters' })
@@ -312,9 +331,9 @@ export type updatePasswordSchemaType = z.infer<typeof updatePasswordSchema>;
 export type updateEmailSchemaSchemaType = z.infer<typeof updateEmailSchema>;
 
 export {
-  updateUserSchema,
-  generateAvatarUploadUrlSchema,
   confirmAvatarUploadSchema,
-  updatePasswordSchema,
+  generateAvatarUploadUrlSchema,
   updateEmailSchema,
+  updatePasswordSchema,
+  updateUserSchema,
 };
