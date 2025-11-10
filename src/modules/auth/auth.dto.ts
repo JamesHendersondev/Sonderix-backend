@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { registry } from '@/lib/openapi-registry';
 import { passwordRegex } from '@/modules/account/account.dto';
 import { exampleRegisterUserPayload } from '@/shared/examples/user.examples';
+import { firstOrPrimitive } from '@/shared/utils/dto.util';
 
 /**
  * @openapi
@@ -95,30 +96,6 @@ import { exampleRegisterUserPayload } from '@/shared/examples/user.examples';
   - Numbers 0 through 9
   - Special symbols e g !@#$%^&*()
 */
-
-const firstOrPrimitive = (
-  val: unknown,
-  type: 'string' | 'number' = 'string'
-): unknown => {
-  if (Array.isArray(val)) val = val[0];
-
-  if (val == null || (type === 'string' && val === '')) return undefined;
-
-  if (type === 'string') {
-    if (
-      typeof val === 'string' ||
-      typeof val === 'number' ||
-      typeof val === 'boolean' ||
-      typeof val === 'bigint' ||
-      typeof val === 'symbol'
-    ) {
-      return String(val);
-    }
-    return undefined;
-  }
-
-  return val;
-};
 
 const registerUserSchema = z.object({
   body: z.object({

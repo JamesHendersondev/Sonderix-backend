@@ -1,5 +1,7 @@
-import { registry } from '@/lib/openapi-registry';
 import { z } from 'zod';
+
+import { registry } from '@/lib/openapi-registry';
+import { firstOrPrimitive } from '@/shared/utils/dto.util';
 
 /**
  * @openapi
@@ -19,11 +21,7 @@ import { z } from 'zod';
 const enableTfaSchema = z.object({
   body: z.object({
     token: z.preprocess(
-      (val) => {
-        if (Array.isArray(val)) return val[0];
-        if (val == null) return '';
-        return String(val);
-      },
+      (v) => firstOrPrimitive(v, 'string'),
       z
         .string()
         .min(1, { message: 'Token is required' })

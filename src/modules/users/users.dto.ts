@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { registry } from '@/lib/openapi-registry';
 import { passwordRegex } from '@/modules/account/account.dto';
+import { firstOrPrimitive } from '@/shared/utils/dto.util';
 
 /**
  * @openapi
@@ -107,30 +108,6 @@ import { passwordRegex } from '@/modules/account/account.dto';
  */
 
 const AVAILABLE_FIELDS = ['name'];
-
-const firstOrPrimitive = (
-  val: unknown,
-  type: 'string' | 'number' = 'string'
-): unknown => {
-  if (Array.isArray(val)) val = val[0];
-
-  if (val == null || (type === 'string' && val === '')) return undefined;
-
-  if (type === 'string') {
-    if (
-      typeof val === 'string' ||
-      typeof val === 'number' ||
-      typeof val === 'boolean' ||
-      typeof val === 'bigint' ||
-      typeof val === 'symbol'
-    ) {
-      return String(val);
-    }
-    return undefined;
-  }
-
-  return val;
-};
 
 const updateUserSchema = z.object({
   body: z

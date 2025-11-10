@@ -2,6 +2,7 @@ import { Role } from '@prisma/client';
 import { z } from 'zod';
 
 import { registry } from '@/lib/openapi-registry';
+import { firstOrPrimitive } from '@/shared/utils/dto.util';
 
 /**
  * @openapi
@@ -45,30 +46,6 @@ import { registry } from '@/lib/openapi-registry';
  *           default: desc
  *           description: Sorting direction.
  */
-
-const firstOrPrimitive = (
-  val: unknown,
-  type: 'string' | 'number' = 'string'
-): unknown => {
-  if (Array.isArray(val)) val = val[0];
-
-  if (val == null || (type === 'string' && val === '')) return undefined;
-
-  if (type === 'string') {
-    if (
-      typeof val === 'string' ||
-      typeof val === 'number' ||
-      typeof val === 'boolean' ||
-      typeof val === 'bigint' ||
-      typeof val === 'symbol'
-    ) {
-      return String(val);
-    }
-    return undefined;
-  }
-
-  return val;
-};
 
 const userQuerySchema = z.object({
   query: z.object({
