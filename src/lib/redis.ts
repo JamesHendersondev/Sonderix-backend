@@ -1,8 +1,9 @@
-import { env } from '@/config/env';
-import { logger } from '@/lib/logger';
 import IORedis from 'ioredis';
 
-const redisUrl = env.REDIS_URL as string;
+import { env } from '@/config/env';
+import { logger } from '@/lib/logger';
+
+const redisUrl = env.REDIS_URL;
 const useTLS =
   redisUrl.startsWith('rediss://') || redisUrl.includes('upstash.io');
 

@@ -1,7 +1,16 @@
+import type { Session } from '@prisma/client';
+import { addSeconds, isAfter, isBefore } from 'date-fns';
+import { UAParser } from 'ua-parser-js';
+
 import emailQueue from '@/lib/queue';
 import { cacheRepository } from '@/modules/auth/auth.cache';
-import { RegisterUserData, SanitizedUser } from '@/modules/auth/auth.types';
+import { authRepository } from '@/modules/auth/auth.repository';
+import type {
+  RegisterUserData,
+  SanitizedUser,
+} from '@/modules/auth/auth.types';
 import { tfaRepository } from '@/modules/tfa/tfa.repository';
+import { verifyTotpToken } from '@/modules/tfa/tfa.util';
 import { userRepository } from '@/modules/users/users.repository';
 import ErrorCodes from '@/shared/constants/error-codes';
 import AppError from '@/shared/utils/api-error';
@@ -9,11 +18,7 @@ import * as cryptoModel from '@/shared/utils/crypto';
 import * as jwtUtils from '@/shared/utils/jwt';
 import * as passwordUtils from '@/shared/utils/password';
 import * as tokenUtils from '@/shared/utils/verification-token';
-import { Session } from '@prisma/client';
-import { addSeconds, isAfter, isBefore } from 'date-fns';
-import { UAParser } from 'ua-parser-js';
-import { verifyTotpToken } from '@/modules/tfa/tfa.util';
-import { authRepository } from '@/modules/auth/auth.repository';
+
 import { userGuardService } from '../users/user-guard.service';
 
 const registerUser = async (data: RegisterUserData): Promise<SanitizedUser> => {
@@ -243,9 +248,7 @@ const verifyTfaLogin = async (
       });
     }
 
-    const decrypt = await cryptoModel.decrypt(
-      userAuthRecord.encryptedTotpSecret
-    );
+    const decrypt = cryptoModel.decrypt(userAuthRecord.encryptedTotpSecret);
 
     const validate = verifyTotpToken(tfaCode, decrypt);
 

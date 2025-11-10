@@ -1,6 +1,7 @@
-import { RequestHandler } from 'express';
+import type { RequestHandler } from 'express';
+
+import type { UserQueryInput } from '@/modules/admin/admin.dto';
 import * as admin from '@/modules/admin/admin.service';
-import { UserQueryInput } from '@/modules/admin/admin.dto';
 
 const listUsers: RequestHandler = async (req, res, next) => {
   try {

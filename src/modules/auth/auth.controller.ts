@@ -1,5 +1,7 @@
+import type { NextFunction, Request, Response } from 'express';
+
 import { env } from '@/config/env';
-import {
+import type {
   LoginInputType,
   RegisterUserInputType,
   resendEmailInputType,
@@ -7,11 +9,10 @@ import {
   VerifyEmailInputType,
 } from '@/modules/auth/auth.dto';
 import * as authService from '@/modules/auth/auth.service';
-import { SanitizedUser } from '@/modules/auth/auth.types';
+import type { SanitizedUser } from '@/modules/auth/auth.types';
 import ErrorCodes from '@/shared/constants/error-codes';
-import { TypedRequestHandler } from '@/shared/types/express.types';
+import type { TypedRequestHandler } from '@/shared/types/express.types';
 import AppError from '@/shared/utils/api-error';
-import { NextFunction, Request, Response } from 'express';
 
 const clearRefreshTokenCookie = (res: Response) => {
   res.cookie(env.COOKIE_REFRESH_NAME, '', {
@@ -55,7 +56,7 @@ const verifyEmail: TypedRequestHandler<VerifyEmailInputType> = async (
       return res.status(400).json({ message: 'Token not found' });
     }
 
-    await authService.verifyEmail(token.toString());
+    await authService.verifyEmail(token);
 
     res.status(200).json({ message: 'User verified successfully' });
   } catch (error) {
@@ -169,7 +170,7 @@ const refreshSession = async (
   next: NextFunction
 ) => {
   try {
-    const oldRefreshToken = req.cookies[env.COOKIE_REFRESH_NAME];
+    const oldRefreshToken = req.cookies[env.COOKIE_REFRESH_NAME] as string;
 
     const { accessToken, refreshToken, refreshExpires } =
       await authService.sessionRefresh(oldRefreshToken);
