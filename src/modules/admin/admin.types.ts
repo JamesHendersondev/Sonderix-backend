@@ -1,4 +1,4 @@
-import { Role, User } from '@prisma/client';
+import type { Role, User } from '@prisma/client';
 
 export type QueryOptions = {
   page?: number;
