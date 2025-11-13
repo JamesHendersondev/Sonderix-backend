@@ -1,9 +1,10 @@
-import {
+import type { Prisma as prismaTypes } from '@prisma/client';
+
+import type {
   QueryOptions,
   RepositoryUserResult,
 } from '@/modules/admin/admin.types';
 import { BaseRepository } from '@/shared/utils/base-repository';
-import { Prisma as prismaTypes } from '@prisma/client';
 
 class AdminRepository extends BaseRepository {
   public constructor() {

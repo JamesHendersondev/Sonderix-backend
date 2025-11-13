@@ -1,5 +1,6 @@
+import type { Session } from '@prisma/client';
+
 import { BaseRepository } from '@/shared/utils/base-repository';
-import { Session } from '@prisma/client';
 
 class CacheRepository extends BaseRepository {
   public constructor() {
