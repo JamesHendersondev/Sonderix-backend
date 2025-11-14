@@ -46,13 +46,21 @@ app.use(express.urlencoded({ extended: true }));
 
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(openApiSpecification));
 
-app.use('/', healthRouter);
-app.use('/billing/', billingRouter);
-app.use('/', authRouter);
-app.use('/', userRouter);
-app.use('/', accountRouter);
-app.use('/tfa/', tfaRouter);
-app.use('/admin/', adminRouter);
+// -----------------------------
+// API Versioning: v1
+// -----------------------------
+const apiV1Router = express.Router();
+
+apiV1Router.use('/', healthRouter);
+apiV1Router.use('/auth', authRouter);
+apiV1Router.use('/users', userRouter);
+apiV1Router.use('/account', accountRouter);
+apiV1Router.use('/tfa', tfaRouter);
+apiV1Router.use('/admin', adminRouter);
+apiV1Router.use('/billing', billingRouter);
+
+// Mount the versioned API router onto the main app
+app.use('/api/v1', apiV1Router);
 
 app.get('/metrics', async (_req: Request, res: Response) => {
   try {

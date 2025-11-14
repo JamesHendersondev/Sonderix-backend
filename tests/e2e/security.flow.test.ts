@@ -46,7 +46,7 @@ describe('CSRF protection flow', () => {
     const user = await createTestAccount();
 
     const csrfResponse = await request(app)
-      .get('/csrf-token')
+      .get('/auth/csrf-token')
       .set('Authorization', `Bearer ${user.accessToken}`);
 
     const csrfToken = csrfResponse.body.csrfToken as string;
@@ -69,7 +69,7 @@ describe('CSRF protection flow', () => {
     const user = await createTestAccount();
 
     const csrfResponse = await request(app)
-      .get('/csrf-token')
+      .get('/auth/csrf-token')
       .set('Authorization', `Bearer ${user.accessToken}`);
 
     const csrfCookie = extractCookie(

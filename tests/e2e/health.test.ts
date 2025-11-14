@@ -32,7 +32,7 @@ describe('test /Health Route', () => {
     mockedCheckDatabaseStatus.mockResolvedValue({ status: 'ok' });
     mockedCheckRedisStatus.mockResolvedValue({ status: 'ok' });
 
-    const res = await request(app).get('/health');
+    const res = await request(app).get('/api/v1/health');
 
     expect(res.status).toBe(200);
     expect(res.body.status).toBe('ok');
@@ -62,7 +62,7 @@ describe('test /Health Route', () => {
 
     mockedCheckRedisStatus.mockResolvedValueOnce({ status: 'ok' });
 
-    const res = await request(app).get('/health');
+    const res = await request(app).get('/api/v1/health');
 
     expect(res.status).toBe(503);
     expect(res.body.status).toBe('error');
@@ -88,7 +88,7 @@ describe('test /Health Route', () => {
       error: 'Connection failed',
     });
 
-    const res = await request(app).get('/health');
+    const res = await request(app).get('/api/v1/health');
 
     expect(res.status).toBe(503);
     expect(res.body.status).toBe('error');

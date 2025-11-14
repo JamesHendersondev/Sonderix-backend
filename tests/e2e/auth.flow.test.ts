@@ -29,7 +29,7 @@ describe('Auth registration | POST /register', () => {
       name: faker.person.firstName(),
     };
 
-    const user = await request(app).post('/register').send(body);
+    const user = await request(app).post('/api/v1/auth/register').send(body);
 
     const userData: SanitizedUser = user.body.data as SanitizedUser;
 
@@ -49,7 +49,7 @@ describe('Auth registration | POST /register', () => {
       name: faker.person.firstName(),
     };
 
-    const user_1 = await request(app).post('/register').send(body);
+    const user_1 = await request(app).post('/api/v1/auth/register').send(body);
 
     const userData: SanitizedUser = user_1.body.data as SanitizedUser;
 
@@ -61,7 +61,7 @@ describe('Auth registration | POST /register', () => {
       throw Error('Missing or invalid fields in userData object');
     }
 
-    const user = await request(app).post('/register').send(body);
+    const user = await request(app).post('/api/v1/auth/register').send(body);
 
     expect(user.status).toBe(ErrorCodes.USER.USER_ALREADY_EXISTS.statusCode);
 
@@ -78,7 +78,7 @@ describe('Auth registration | POST /register', () => {
       name: faker.person.firstName(),
     };
 
-    const user = await request(app).post('/register').send(body);
+    const user = await request(app).post('/api/v1/auth/register').send(body);
 
     expect(user.status).toBe(ErrorCodes.VALIDATION.VALIDATION_ERROR.statusCode);
 
@@ -96,7 +96,7 @@ describe('Auth Verification | GET /verify-email', () => {
       password: genPassword(),
       name: faker.person.firstName(),
     };
-    const user_1 = await request(app).post('/register').send(body);
+    const user_1 = await request(app).post('/api/v1/auth/register').send(body);
 
     const userData: SanitizedUser = user_1.body.data as SanitizedUser;
 
@@ -124,7 +124,7 @@ describe('Auth Verification | GET /verify-email', () => {
       password: genPassword(),
       name: faker.person.firstName(),
     };
-    const user_1 = await request(app).post('/register').send(body);
+    const user_1 = await request(app).post('/api/v1/auth/register').send(body);
 
     const userData: SanitizedUser = user_1.body.data as SanitizedUser;
 
@@ -188,7 +188,7 @@ describe('Auth Verification | GET /verify-email', () => {
       password: genPassword(),
       name: faker.person.firstName(),
     };
-    const user_1 = await request(app).post('/register').send(body);
+    const user_1 = await request(app).post('/api/v1/auth/register').send(body);
 
     const userData: SanitizedUser = user_1.body.data as SanitizedUser;
 
@@ -234,7 +234,7 @@ describe('Auth Verification | GET /verify-email', () => {
 
 // ----------------------------------------------------------
 
-describe('Auth Login | POST /login', () => {
+describe('Auth Login | POST /auth/login', () => {
   it('should fail if user is not verified', async () => {
     const body: RegisterUserInputType['body'] = {
       email: faker.internet.email(),
@@ -242,7 +242,7 @@ describe('Auth Login | POST /login', () => {
       name: faker.person.firstName(),
     };
 
-    const user_1 = await request(app).post('/register').send(body);
+    const user_1 = await request(app).post('/api/v1/auth/register').send(body);
 
     const userData: SanitizedUser = user_1.body.data as SanitizedUser;
 
@@ -256,7 +256,7 @@ describe('Auth Login | POST /login', () => {
 
     delete body.name;
 
-    const login = await request(app).post('/login').send(body);
+    const login = await request(app).post('/api/v1/auth/login').send(body);
 
     expect(login.status).toBe(ErrorCodes.AUTH.EMAIL_NOT_VERIFIED.statusCode);
     expect(login.body.message).toBe(ErrorCodes.AUTH.EMAIL_NOT_VERIFIED.message);
@@ -269,7 +269,7 @@ describe('Auth Login | POST /login', () => {
       password: genPassword(),
       name: faker.person.firstName(),
     };
-    const user_1 = await request(app).post('/register').send(body);
+    const user_1 = await request(app).post('/api/v1/auth/register').send(body);
 
     const userData: SanitizedUser = user_1.body.data as SanitizedUser;
 
@@ -287,7 +287,7 @@ describe('Auth Login | POST /login', () => {
 
     delete body.name;
 
-    const login = await request(app).post('/login').send(body);
+    const login = await request(app).post('/api/v1/auth/login').send(body);
 
     expect(login.status).toBe(200);
     expect(login.body.message).toBe('User Login Successfully');
@@ -301,7 +301,7 @@ describe('Auth Login | POST /login', () => {
       password: genPassword(),
       name: faker.person.firstName(),
     };
-    const user_1 = await request(app).post('/register').send(body);
+    const user_1 = await request(app).post('/api/v1/auth/register').send(body);
 
     const userData: SanitizedUser = user_1.body.data as SanitizedUser;
 
@@ -339,7 +339,7 @@ describe('Auth Login | POST /login', () => {
 
     delete body.name;
 
-    const login = await request(app).post('/login').send(body);
+    const login = await request(app).post('/api/v1/auth/login').send(body);
 
     expect(login.status).toBe(200);
     expect(login.body.message).toBe(
@@ -350,7 +350,7 @@ describe('Auth Login | POST /login', () => {
   });
 });
 
-describe('Resend Verification | POST /resend-verification', () => {
+describe('Resend Verification | POST /auth/resend-verification', () => {
   it('should resend the verification email for an unverified user', async () => {
     const body: RegisterUserInputType['body'] = {
       email: faker.internet.email(),
@@ -358,7 +358,7 @@ describe('Resend Verification | POST /resend-verification', () => {
       name: faker.person.firstName(),
     };
 
-    const user_1 = await request(app).post('/register').send(body);
+    const user_1 = await request(app).post('/api/v1/auth/register').send(body);
 
     const userData: SanitizedUser = user_1.body.data as SanitizedUser;
 
@@ -383,7 +383,7 @@ describe('Resend Verification | POST /resend-verification', () => {
     const { password, name, ...rest } = body;
 
     const resendEmail = await request(app)
-      .post('/resend-verification')
+      .post('/auth/resend-verification')
       .send(rest);
 
     expect(resendEmail.status).toBe(200);
@@ -408,7 +408,7 @@ describe('Resend Verification | POST /resend-verification', () => {
       name: faker.person.firstName(),
     };
 
-    const user_1 = await request(app).post('/register').send(body);
+    const user_1 = await request(app).post('/api/v1/auth/register').send(body);
 
     const userData: SanitizedUser = user_1.body.data as SanitizedUser;
 
@@ -433,7 +433,7 @@ describe('Resend Verification | POST /resend-verification', () => {
     const { password, name, ...rest } = body;
 
     const resendEmail = await request(app)
-      .post('/resend-verification')
+      .post('/auth/resend-verification')
       .send(rest);
 
     expect(resendEmail.status).toBe(
@@ -453,7 +453,7 @@ describe('Resend Verification | POST /resend-verification', () => {
     };
 
     const resendEmail = await request(app)
-      .post('/resend-verification')
+      .post('/auth/resend-verification')
       .send(body);
 
     expect(resendEmail.status).toBe(ErrorCodes.USER.USER_NOT_FOUND.statusCode);
@@ -468,7 +468,7 @@ describe('Session', () => {
   it('List and Identify Current Session', async () => {
     const user = await createTestAccount();
 
-    const res_login = await request(app).post('/login').send({
+    const res_login = await request(app).post('/api/v1/auth/login').send({
       email: user.email,
       password: user.password,
     });
@@ -504,7 +504,7 @@ describe('Session', () => {
   it('Verify a user can revoke one of their other sessions.', async () => {
     const user = await createTestAccount();
 
-    const res_login = await request(app).post('/login').send({
+    const res_login = await request(app).post('/api/v1/auth/login').send({
       email: user.email,
       password: user.password,
     });
@@ -551,7 +551,7 @@ describe('Session', () => {
   it('Verify the "panic button" functionality.', async () => {
     const user = await createTestAccount();
 
-    const res_login = await request(app).post('/login').send({
+    const res_login = await request(app).post('/api/v1/auth/login').send({
       email: user.email,
       password: user.password,
     });
@@ -561,7 +561,7 @@ describe('Session', () => {
       throw new Error('Invalid register response');
     }
 
-    const res_login_2 = await request(app).post('/login').send({
+    const res_login_2 = await request(app).post('/api/v1/auth/login').send({
       email: user.email,
       password: user.password,
     });

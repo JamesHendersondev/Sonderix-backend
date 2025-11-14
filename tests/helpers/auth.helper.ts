@@ -114,7 +114,7 @@ const createTestAccount = async (
     const accountInformation = makeRegisterBody();
 
     const res_register = await request(app)
-      .post('/register')
+      .post('/auth/register')
       .send(accountInformation);
     if (!res_register.body.data) {
       console.error('Error: Register User', res_register.body);
@@ -124,7 +124,7 @@ const createTestAccount = async (
     const updatedUser = await updateUser(role, accountInformation.email);
     //--
 
-    const res_login = await request(app).post('/login').send({
+    const res_login = await request(app).post('/api/v1/auth/login').send({
       email: accountInformation.email,
       password: accountInformation.password,
     });
@@ -139,7 +139,7 @@ const createTestAccount = async (
     const cookie = cookieParse(res_login);
 
     const csrfRes = await request(app)
-      .get('/csrf-token')
+      .get('/auth/csrf-token')
       .set('Authorization', `Bearer ${res_login.body.data.accessToken}`);
 
     const csrfCookie = cookieParse(csrfRes, '_csrf');
