@@ -15,54 +15,51 @@ import { env } from '@/config/env';
 import type { SanitizedUser } from '@/modules/auth/auth.types';
 import ErrorCodes from '@/shared/constants/error-codes';
 
-const cloudinaryMocks = vi.hoisted(() => ({
-  mockGenerateSignedUploadParams: vi.fn(),
-  mockVerifyUploadResponse: vi.fn(),
-  mockGetAssetDetails: vi.fn(),
-  mockDeleteAsset: vi.fn(),
-}));
-
 vi.mock('@/shared/utils/storage/providers/cloudinary', () => ({
-  generateSignedUploadParams: cloudinaryMocks.mockGenerateSignedUploadParams,
-  verifyUploadResponse: cloudinaryMocks.mockVerifyUploadResponse,
-  getAssetDetails: cloudinaryMocks.mockGetAssetDetails,
-  deleteAsset: cloudinaryMocks.mockDeleteAsset,
+  generateSignedUploadParams: vi.fn(),
+  verifyUploadResponse: vi.fn(),
+  getAssetDetails: vi.fn(),
+  deleteAsset: vi.fn(),
 }));
 
-const {
-  mockGenerateSignedUploadParams,
-  mockVerifyUploadResponse,
-  mockGetAssetDetails,
-  mockDeleteAsset,
-} = cloudinaryMocks;
+const cloudinaryModule = await import(
+  '@/shared/utils/storage/providers/cloudinary'
+);
 
-describe('Global Cloudinary Mocks', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
+const mockGenerateSignedUploadParams = vi.mocked(
+  cloudinaryModule.generateSignedUploadParams
+);
+const mockVerifyUploadResponse = vi.mocked(
+  cloudinaryModule.verifyUploadResponse
+);
+const mockGetAssetDetails = vi.mocked(cloudinaryModule.getAssetDetails);
+const mockDeleteAsset = vi.mocked(cloudinaryModule.deleteAsset);
 
-    mockGenerateSignedUploadParams.mockResolvedValue({
-      signature: 'mock-signature',
-      timestamp: 1_760_000_000,
-      apiKey: 'mock-api-key',
-      publicId: 'user_avatars/mock-public-id',
-      folder: 'user_avatars',
-      allowedFormats: ['png', 'jpg', 'jpeg'],
-    });
+beforeEach(() => {
+  vi.clearAllMocks();
 
-    mockVerifyUploadResponse.mockResolvedValue(true);
-
-    mockGetAssetDetails.mockResolvedValue({
-      publicId: 'user_avatars/mock-public-id',
-      assetId: 'mock-asset-id',
-      bytes: 1 * 1024 * 1024,
-      format: 'png',
-      secureUrl:
-        'https://res.cloudinary.com/mock/image/upload/v12345/user_avatars/mock-public-id.png',
-      version: 12345,
-    });
-
-    mockDeleteAsset.mockResolvedValue(undefined);
+  mockGenerateSignedUploadParams.mockReturnValue({
+    signature: 'mock-signature',
+    timestamp: 1_760_000_000,
+    apiKey: 'mock-api-key',
+    publicId: 'user_avatars/mock-public-id',
+    folder: 'user_avatars',
+    allowedFormats: ['png', 'jpg', 'jpeg'],
   });
+
+  mockVerifyUploadResponse.mockReturnValue(true);
+
+  mockGetAssetDetails.mockResolvedValue({
+    publicId: 'user_avatars/mock-public-id',
+    assetId: 'mock-asset-id',
+    bytes: 1 * 1024 * 1024,
+    format: 'png',
+    secureUrl:
+      'https://res.cloudinary.com/mock/image/upload/v12345/user_avatars/mock-public-id.png',
+    version: 12345,
+  });
+
+  mockDeleteAsset.mockResolvedValue(undefined);
 });
 
 describe('User Data Retrieval | GET /me', () => {
@@ -355,7 +352,7 @@ describe('Avatar Upload Flow', () => {
   });
 
   it('should reject the upload if the Cloudinary signature is invalid', async () => {
-    mockVerifyUploadResponse.mockResolvedValueOnce(false);
+    mockVerifyUploadResponse.mockReturnValueOnce(false);
 
     const user = await createTestAccount();
 

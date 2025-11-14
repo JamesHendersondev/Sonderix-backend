@@ -1,5 +1,5 @@
 import { format } from 'date-fns';
-import type { Request, Response } from 'express';
+import type { NextFunction, Request, Response } from 'express';
 import type { HttpError } from 'http-errors';
 
 import { env } from '@/config/env';
@@ -157,14 +157,19 @@ const handleError = (
   }
 };
 
-const errorMiddleware = (err: Error, req: Request, res: Response): void => {
+const errorMiddleware = (
+  err: Error,
+  req: Request,
+  res: Response,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  next: NextFunction
+): void => {
   const { message, code, status } = handleError(err, req);
-
   if (res.headersSent) {
     return;
   }
 
-  res.status(status).json({ message, code });
+  if (code) res.status(status).json({ message, code });
 };
 
 export default errorMiddleware;

@@ -1,4 +1,4 @@
-import { afterEach, describe } from 'vitest';
+import { afterEach } from 'vitest';
 
 import prisma from '@/lib/prisma';
 import redis from '@/lib/redis';
@@ -35,21 +35,19 @@ const withTimeout = async <T>(
   }
 };
 
-describe('teardown hooks', () => {
-  afterEach(async () => {
-    if (process.env.SKIP_DB_CLEANUP === 'true') {
-      return;
-    }
+afterEach(async () => {
+  if (process.env.SKIP_DB_CLEANUP === 'true') {
+    return;
+  }
 
-    await withTimeout(
-      prisma.$executeRawUnsafe(
-        `TRUNCATE TABLE ${tables.join(', ')} RESTART IDENTITY CASCADE`
-      ),
-      'database cleanup'
-    );
+  await withTimeout(
+    prisma.$executeRawUnsafe(
+      `TRUNCATE TABLE ${tables.join(', ')} RESTART IDENTITY CASCADE`
+    ),
+    'database cleanup'
+  );
 
-    if (redis.status === 'ready') {
-      await withTimeout(redis.flushall(), 'redis flush');
-    }
-  });
+  if (redis.status === 'ready') {
+    await withTimeout(redis.flushall(), 'redis flush');
+  }
 });
