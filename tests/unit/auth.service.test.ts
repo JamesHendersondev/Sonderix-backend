@@ -1,14 +1,15 @@
 import type {
   Authenticator,
   Prisma,
-  User as PrismaUser,
   Role,
   Session,
   Subscription,
+  User as PrismaUser,
   VerificationToken,
 } from '@prisma/client';
 import type { Job } from 'bullmq';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+
 import ErrorCodes from '@/shared/constants/error-codes';
 
 process.env.SKIP_DB_CLEANUP = 'true';
@@ -75,7 +76,7 @@ type QueueAddMock = (
   name: string,
   data: unknown,
   opts?: unknown
-) => Promise<Job<unknown, unknown, string>>;
+) => Promise<Job<unknown, unknown>>;
 
 vi.mock('@/lib/queue', () => ({
   __esModule: true,
@@ -84,15 +85,15 @@ vi.mock('@/lib/queue', () => ({
   },
 }));
 
-import { SanitizedUser } from '@/modules/auth/auth.types';
-import type { AccessTokenPayload } from '@/shared/utils/jwt';
 import emailQueue from '@/lib/queue';
 import { authRepository } from '@/modules/auth/auth.repository';
 import * as authService from '@/modules/auth/auth.service';
+import type { SanitizedUser } from '@/modules/auth/auth.types';
 import { tfaRepository } from '@/modules/tfa/tfa.repository';
 import * as tfaUtil from '@/modules/tfa/tfa.util';
 import { userRepository } from '@/modules/users/users.repository';
 import * as cryptoUtils from '@/shared/utils/crypto';
+import type { AccessTokenPayload } from '@/shared/utils/jwt';
 import * as jwtUtils from '@/shared/utils/jwt';
 import * as passwordUtils from '@/shared/utils/password';
 import * as tokenUtils from '@/shared/utils/verification-token';
@@ -110,7 +111,7 @@ const mockedJwtUtils = vi.mocked(jwtUtils);
 const queueJobMock = {
   id: 'job-id',
   name: 'send-verification-email',
-} as unknown as Job<unknown, unknown, string>;
+} as unknown as Job<unknown, unknown>;
 
 const buildUser = (overrides: Partial<PrismaUser> = {}): PrismaUser => {
   const now = new Date();
@@ -213,7 +214,7 @@ describe('auth.service registerUser', () => {
       verificationToken: {
         hashedToken: 'hashed-token',
         purpose: 'EMAIL_VERIFICATION',
-        expires: expect.any(Date),
+        expires: expect.any(Date) as Date,
       },
     });
     expect(mockedEmailQueue.add).toHaveBeenCalledWith(

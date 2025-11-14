@@ -1,6 +1,7 @@
-import redis from '@/lib/redis';
+import { afterEach, describe } from 'vitest';
+
 import prisma from '@/lib/prisma';
-import { afterEach } from 'vitest';
+import redis from '@/lib/redis';
 
 const tables = [
   '"VerificationToken"',
@@ -34,19 +35,21 @@ const withTimeout = async <T>(
   }
 };
 
-afterEach(async () => {
-  if (process.env.SKIP_DB_CLEANUP === 'true') {
-    return;
-  }
+describe('teardown hooks', () => {
+  afterEach(async () => {
+    if (process.env.SKIP_DB_CLEANUP === 'true') {
+      return;
+    }
 
-  await withTimeout(
-    prisma.$executeRawUnsafe(
-      `TRUNCATE TABLE ${tables.join(', ')} RESTART IDENTITY CASCADE`
-    ),
-    'database cleanup'
-  );
+    await withTimeout(
+      prisma.$executeRawUnsafe(
+        `TRUNCATE TABLE ${tables.join(', ')} RESTART IDENTITY CASCADE`
+      ),
+      'database cleanup'
+    );
 
-  if (redis.status === 'ready') {
-    await withTimeout(redis.flushall(), 'redis flush');
-  }
+    if (redis.status === 'ready') {
+      await withTimeout(redis.flushall(), 'redis flush');
+    }
+  });
 });

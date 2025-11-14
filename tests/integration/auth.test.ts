@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+
 import prisma from '@/lib/prisma';
 import { userRepository } from '@/modules/users/users.repository';
-import { hashPassword, comparePassword } from '@/shared/utils/password';
+import { comparePassword, hashPassword } from '@/shared/utils/password';
 
 const tables = [
   '"VerificationToken"',
@@ -31,16 +32,18 @@ describe('auth repository integration', () => {
 
     const dbUser = await userRepository.findFullUser({ email: email });
 
+    if (!dbUser) throw new Error('User Not Found');
+
     expect(user).toMatchObject({
-      id: expect.any(String),
+      id: expect.any(String) as string,
       email,
       name: 'Integration User',
     });
     expect(user).not.toHaveProperty('hashedPassword');
     expect(dbUser).not.toBeNull();
-    expect(dbUser?.email).toBe(email);
-    expect(dbUser?.hashedPassword).not.toBe(plainPassword);
-    expect(await comparePassword(plainPassword, dbUser!.hashedPassword)).toBe(
+    expect(dbUser.email).toBe(email);
+    expect(dbUser.hashedPassword).not.toBe(plainPassword);
+    expect(await comparePassword(plainPassword, dbUser.hashedPassword)).toBe(
       true
     );
   });

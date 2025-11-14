@@ -1,7 +1,3 @@
-import { env } from '@/config/env';
-import emailQueue from '@/lib/queue';
-import type { SanitizedUser } from '@/modules/auth/auth.types';
-import ErrorCodes from '@/shared/constants/error-codes';
 import { faker } from '@faker-js/faker';
 import { randomUUID } from 'crypto';
 import { subMinutes } from 'date-fns';
@@ -11,17 +7,20 @@ import createTestAccount, {
   findUserSession,
   genPassword,
 } from 'tests/helpers/auth.helper';
+import getToken from 'tests/utils/emailQueue.util';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import app from '@/app';
 
-const cloudinaryMocks = vi.hoisted(() => {
-  return {
-    mockGenerateSignedUploadParams: vi.fn(),
-    mockVerifyUploadResponse: vi.fn(),
-    mockGetAssetDetails: vi.fn(),
-    mockDeleteAsset: vi.fn(),
-  };
-});
+import app from '@/app';
+import { env } from '@/config/env';
+import type { SanitizedUser } from '@/modules/auth/auth.types';
+import ErrorCodes from '@/shared/constants/error-codes';
+
+const cloudinaryMocks = vi.hoisted(() => ({
+  mockGenerateSignedUploadParams: vi.fn(),
+  mockVerifyUploadResponse: vi.fn(),
+  mockGetAssetDetails: vi.fn(),
+  mockDeleteAsset: vi.fn(),
+}));
 
 vi.mock('@/shared/utils/storage/providers/cloudinary', () => ({
   generateSignedUploadParams: cloudinaryMocks.mockGenerateSignedUploadParams,
@@ -37,31 +36,33 @@ const {
   mockDeleteAsset,
 } = cloudinaryMocks;
 
-beforeEach(() => {
-  vi.clearAllMocks();
+describe('Global Cloudinary Mocks', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
 
-  mockGenerateSignedUploadParams.mockResolvedValue({
-    signature: 'mock-signature',
-    timestamp: 1_760_000_000,
-    apiKey: 'mock-api-key',
-    publicId: 'user_avatars/mock-public-id',
-    folder: 'user_avatars',
-    allowedFormats: ['png', 'jpg', 'jpeg'],
+    mockGenerateSignedUploadParams.mockResolvedValue({
+      signature: 'mock-signature',
+      timestamp: 1_760_000_000,
+      apiKey: 'mock-api-key',
+      publicId: 'user_avatars/mock-public-id',
+      folder: 'user_avatars',
+      allowedFormats: ['png', 'jpg', 'jpeg'],
+    });
+
+    mockVerifyUploadResponse.mockResolvedValue(true);
+
+    mockGetAssetDetails.mockResolvedValue({
+      publicId: 'user_avatars/mock-public-id',
+      assetId: 'mock-asset-id',
+      bytes: 1 * 1024 * 1024,
+      format: 'png',
+      secureUrl:
+        'https://res.cloudinary.com/mock/image/upload/v12345/user_avatars/mock-public-id.png',
+      version: 12345,
+    });
+
+    mockDeleteAsset.mockResolvedValue(undefined);
   });
-
-  mockVerifyUploadResponse.mockResolvedValue(true);
-
-  mockGetAssetDetails.mockResolvedValue({
-    publicId: 'user_avatars/mock-public-id',
-    assetId: 'mock-asset-id',
-    bytes: 1 * 1024 * 1024,
-    format: 'png',
-    secureUrl:
-      'https://res.cloudinary.com/mock/image/upload/v12345/user_avatars/mock-public-id.png',
-    version: 12345,
-  });
-
-  mockDeleteAsset.mockResolvedValue(undefined);
 });
 
 describe('User Data Retrieval | GET /me', () => {
@@ -73,7 +74,7 @@ describe('User Data Retrieval | GET /me', () => {
       .set('Accept', 'application/json')
       .set('authorization', `Bearer ${userData.accessToken}`);
 
-    const userFetchedData: SanitizedUser = res.body.user;
+    const userFetchedData: SanitizedUser = res.body.user as SanitizedUser;
     expect(res.status).toBe(200);
     expect(res.body.user).toBeDefined();
 
@@ -463,7 +464,7 @@ describe('Session Testing', () => {
     expect(res_login.body.data).toBeDefined();
     expect(res_login.body.message).toBe('User Login Successfully');
 
-    const tokenDevice2 = res_login.body.data.accessToken;
+    const tokenDevice2 = res_login.body.data.accessToken as string;
 
     const newPassword = genPassword();
 
@@ -506,7 +507,7 @@ describe('Session Testing', () => {
   it('Verify the entire two-phase email change flow from request to confirmation', async () => {
     const user = await createTestAccount();
 
-    const new_Email = `${faker.internet.email()}`;
+    const new_Email = faker.internet.email();
 
     const res = await request(app)
       .post('/me/email')
@@ -518,9 +519,7 @@ describe('Session Testing', () => {
     expect(res.status).toBe(200);
     expect(res.body.message).toBe('Verification email sent to new address.');
 
-    const token: string = (await emailQueue.getJobs(['waiting'])).find(
-      (job) => job.data.email === new_Email
-    )?.data.token;
+    const token = await getToken(new_Email);
 
     const res_verify = await request(app).get('/verify-email').query({
       token,

@@ -1,10 +1,13 @@
+import { faker } from '@faker-js/faker';
+import type { Session, User } from '@prisma/client';
+import { Role } from '@prisma/client';
+import type { Response } from 'supertest';
+import request from 'supertest';
+
+import app from '@/app';
 import prisma from '@/lib/prisma';
 import { passwordRegex } from '@/modules/account/account.dto';
-import { RegisterUserInputType } from '@/modules/auth/auth.dto';
-import { faker } from '@faker-js/faker';
-import { Role, Session, User } from '@prisma/client';
-import request, { Response } from 'supertest';
-import app from '@/app';
+import type { RegisterUserInputType } from '@/modules/auth/auth.dto';
 
 // Password Utils
 
@@ -13,7 +16,7 @@ const genPassword = (): string => {
   while (true) {
     pwd = faker.internet.password({
       length: 16,
-      pattern: /[A-Za-z0-9!@#$%^&*()]/,
+      pattern: /[\d!#$%&()*@A-Z^a-z]/,
     });
     if (passwordRegex.test(pwd)) return pwd;
   }
@@ -28,7 +31,9 @@ const cookieParse = (res: Response, cookieName?: string): string => {
       throw new Error('No cookies found in response headers');
     }
 
-    const cookies = Array.isArray(headerValue) ? headerValue : [headerValue];
+    const cookies: string[] = Array.isArray(headerValue)
+      ? headerValue
+      : [headerValue];
 
     if (!cookieName) {
       return cookies[0].split(';')[0];
@@ -37,6 +42,7 @@ const cookieParse = (res: Response, cookieName?: string): string => {
     const cookie = cookies.find((value: string) =>
       value.startsWith(`${cookieName}=`)
     );
+
     if (!cookie) {
       throw new Error(`Cookie ${cookieName} not found in response headers`);
     }
@@ -137,7 +143,7 @@ const createTestAccount = async (
       .set('Authorization', `Bearer ${res_login.body.data.accessToken}`);
 
     const csrfCookie = cookieParse(csrfRes, '_csrf');
-    const csrfToken = csrfRes.body?.csrfToken;
+    const csrfToken = csrfRes.body?.csrfToken as string;
 
     if (typeof csrfToken !== 'string' || !csrfToken) {
       throw new Error('Failed to retrieve CSRF token for test account');
@@ -150,7 +156,7 @@ const createTestAccount = async (
       refreshTokenCookie: cookie,
       csrfCookie,
       csrfToken,
-      accessToken: res_login.body.data.accessToken,
+      accessToken: res_login.body.data.accessToken as string,
       role: updatedUser?.role,
     };
 
