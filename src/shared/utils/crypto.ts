@@ -1,5 +1,6 @@
-import { env } from '@/config/env';
 import crypto from 'crypto';
+
+import { env } from '@/config/env';
 import ErrorCodes from '@/shared/constants/error-codes';
 import AppError from '@/shared/utils/api-error';
 
@@ -86,7 +87,7 @@ const generateRecoveryCodes = (count = 8, length = 16): string[] => {
     const code = crypto
       .randomBytes(length)
       .toString('base64')
-      .replace(/[^a-zA-Z0-9]/g, '')
+      .replaceAll(/[^\dA-Za-z]/g, '')
       .slice(0, length);
     codes.push(code);
   }
@@ -104,14 +105,14 @@ const generateRefreshToken = (): string =>
   crypto
     .randomBytes(32)
     .toString('base64')
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_')
+    .replaceAll('+', '-')
+    .replaceAll('/', '_')
     .replace(/=+$/, '');
 
 export {
-  encrypt,
   decrypt,
+  encrypt,
   generateRecoveryCodes,
-  hmacHash,
   generateRefreshToken,
+  hmacHash,
 };

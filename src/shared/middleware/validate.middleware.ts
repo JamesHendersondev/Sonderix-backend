@@ -1,14 +1,16 @@
-import { Request, Response, NextFunction } from 'express';
-import { ZodError, ZodObject } from 'zod';
-import { ParsedQs } from 'qs';
-import AppError from '@/shared/utils/api-error';
+import type { NextFunction, Request, Response } from 'express';
+import type { ParsedQs } from 'qs';
+import type { ZodObject } from 'zod';
+import { ZodError } from 'zod';
+
 import ErrorCodes from '@/shared/constants/error-codes';
+import AppError from '@/shared/utils/api-error';
 
 const validate = (schema: ZodObject) => {
   return async (req: Request, res: Response, next: NextFunction) => {
     try {
       const validated = (await schema.parseAsync({
-        body: req.body,
+        body: req.body as unknown,
         query: req.query,
         params: req.params,
       })) as {

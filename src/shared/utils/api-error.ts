@@ -26,7 +26,7 @@ class AppError extends Error {
       typeof args[0] === 'object' &&
       !Array.isArray(args[0])
     ) {
-      const options = args[0] as AppErrorOptions;
+      const options = args[0];
       super(options.message);
       this.statusCode = options.statusCode;
       this.isOperational = options.isOperational ?? true;
