@@ -1,5 +1,5 @@
+import type { authRecord, CreateTotpAuth } from '@/modules/tfa/tfa.types';
 import { BaseRepository } from '@/shared/utils/base-repository';
-import { authRecord, CreateTotpAuth } from '@/modules/tfa/tfa.types';
 
 class TfaRepository extends BaseRepository {
   public constructor() {

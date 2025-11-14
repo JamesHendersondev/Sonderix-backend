@@ -1,5 +1,6 @@
+import type { Plan, Subscription, SubscriptionStatus } from '@prisma/client';
+
 import { BaseRepository } from '@/shared/utils/base-repository';
-import { Plan, Subscription, SubscriptionStatus } from '@prisma/client';
 
 type UpsertSubscriptionInput = {
   stripeSubscriptionId: string;
@@ -70,4 +71,4 @@ class BillingRepository extends BaseRepository {
 }
 
 export const billingRepository = new BillingRepository();
-export type { UpsertSubscriptionInput, UpdateSubscriptionInput };
+export type { UpdateSubscriptionInput, UpsertSubscriptionInput };

@@ -1,10 +1,9 @@
-import {
-  FindFullUserType,
-  userRepository,
-} from '@/modules/users/users.repository';
+import type { Prisma } from '@prisma/client';
+
+import type { FindFullUserType } from '@/modules/users/users.repository';
+import { userRepository } from '@/modules/users/users.repository';
 import ErrorCodes from '@/shared/constants/error-codes';
 import AppError from '@/shared/utils/api-error';
-import { Prisma } from '@prisma/client';
 
 type UserRepository = typeof userRepository;
 

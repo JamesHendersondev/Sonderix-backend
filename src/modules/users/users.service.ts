@@ -1,4 +1,6 @@
 import emailQueue from '@/lib/queue';
+import type { SanitizedUser } from '@/modules/auth/auth.types';
+import type { ConfirmAvatarUploadSchemaType } from '@/modules/users/users.dto';
 import { userRepository } from '@/modules/users/users.repository';
 import ErrorCodes from '@/shared/constants/error-codes';
 import AppError from '@/shared/utils/api-error';
@@ -8,15 +10,14 @@ import {
   generateAvatarUploadUrl,
   MAX_AVATAR_SIZE_BYTES,
 } from '@/shared/utils/storage';
+import type { GenerateSignedUploadType } from '@/shared/utils/storage/providers/cloudinary';
 import {
   deleteAsset,
-  GenerateSignedUploadType,
   getAssetDetails,
   verifyUploadResponse,
 } from '@/shared/utils/storage/providers/cloudinary';
 import * as tokenUtils from '@/shared/utils/verification-token';
-import { SanitizedUser } from '@/modules/auth/auth.types';
-import type { ConfirmAvatarUploadSchemaType } from '@/modules/users/users.dto';
+
 import { userGuardService } from './user-guard.service';
 
 type ConfirmAvatarUploadPayload = ConfirmAvatarUploadSchemaType['body'];
@@ -94,7 +95,7 @@ const confirmAvatarUpload = async (
 
   const assetDetails = await getAssetDetails(uploadResult.public_id);
 
-  if (assetDetails.version !== Number(uploadResult.version)) {
+  if (assetDetails.version !== uploadResult.version) {
     throw new AppError({
       message: 'Upload verification failed.',
       statusCode: 400,

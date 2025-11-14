@@ -21,7 +21,7 @@ class HealthRepository extends BaseRepository {
       if (response !== 'PONG') {
         return {
           status: 'error',
-          error: `Unexpected ping response: ${response}`,
+          error: `Unexpected ping response: ${String(response)}`,
         };
       }
 

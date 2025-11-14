@@ -1,13 +1,15 @@
-import Stripe from 'stripe';
 import { Plan, SubscriptionStatus } from '@prisma/client';
-import { logger } from '@/lib/logger';
-import { userRepository } from '@/modules/users/users.repository';
-import { billingRepository } from '@/modules/billing/billing.repository';
-import ErrorCodes from '@/shared/constants/error-codes';
-import AppError from '@/shared/utils/api-error';
-import { stripe } from '@/config/stripe';
+import type Stripe from 'stripe';
+
 import { env } from '@/config/env';
 import { FRONTEND_ROUTES } from '@/config/frontend-urls';
+import { stripe } from '@/config/stripe';
+import { logger } from '@/lib/logger';
+import { billingRepository } from '@/modules/billing/billing.repository';
+import { userRepository } from '@/modules/users/users.repository';
+import ErrorCodes from '@/shared/constants/error-codes';
+import AppError from '@/shared/utils/api-error';
+
 import { userGuardService } from '../users/user-guard.service';
 
 const PLAN_PRICE_IDS: Partial<Record<Plan, string>> = {
@@ -190,7 +192,7 @@ const handleSubscriptionDeleted = async (
 const processWebhookEvent = async (event: Stripe.Event): Promise<void> => {
   switch (event.type) {
     case 'invoice.paid':
-      await handleInvoicePaid(event);
+      handleInvoicePaid(event);
       break;
     case 'customer.subscription.created':
     case 'customer.subscription.updated':
@@ -262,4 +264,4 @@ const createCheckoutSession = async (userId: string, plan: Plan) => {
   });
 };
 
-export { processWebhookEvent, createCheckoutSession };
+export { createCheckoutSession, processWebhookEvent };

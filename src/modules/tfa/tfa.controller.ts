@@ -1,6 +1,6 @@
-import { TypedRequestHandler } from '@/shared/types/express.types';
-import { enableTfaSchemaType } from '@/modules/tfa/tfa.dto';
+import type { enableTfaSchemaType } from '@/modules/tfa/tfa.dto';
 import * as service from '@/modules/tfa/tfa.service';
+import type { TypedRequestHandler } from '@/shared/types/express.types';
 
 const initiateTfaSetup: TypedRequestHandler<enableTfaSchemaType> = async (
   req,
@@ -43,4 +43,4 @@ const enableTfa: TypedRequestHandler<enableTfaSchemaType> = async (
   }
 };
 
-export { initiateTfaSetup, enableTfa };
+export { enableTfa, initiateTfaSetup };
