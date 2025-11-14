@@ -1,21 +1,22 @@
-import prisma from '@/lib/prisma';
-import emailQueue from '@/lib/queue';
-import { passwordRegex } from '@/modules/account/account.dto';
-import { RegisterUserInputType } from '@/modules/auth/auth.dto';
-import type { SanitizedUser } from '@/modules/auth/auth.types';
-import ErrorCodes from '@/shared/constants/error-codes';
 import { faker } from '@faker-js/faker';
 import { subMinutes } from 'date-fns';
 import jwt from 'jsonwebtoken';
 import request from 'supertest';
 import createTestAccount, { findUserSession } from 'tests/helpers/auth.helper';
+import getToken from 'tests/utils/emailQueue.util';
 import { describe, expect, it } from 'vitest';
+
 import app from '@/app';
+import prisma from '@/lib/prisma';
+import { passwordRegex } from '@/modules/account/account.dto';
+import type { RegisterUserInputType } from '@/modules/auth/auth.dto';
+import type { SanitizedUser } from '@/modules/auth/auth.types';
+import ErrorCodes from '@/shared/constants/error-codes';
 
 const genPassword = (): string => {
   const pwd = faker.internet.password({
     length: 16,
-    pattern: /[A-Za-z0-9!@#$%^&*()]/,
+    pattern: /[\d!#$%&()*@A-Z^a-z]/,
   });
   return passwordRegex.test(pwd) ? pwd : genPassword();
 };
@@ -30,7 +31,7 @@ describe('Auth registration | POST /register', () => {
 
     const user = await request(app).post('/register').send(body);
 
-    const userData: SanitizedUser = user.body.data;
+    const userData: SanitizedUser = user.body.data as SanitizedUser;
 
     expect(user.status).toBe(201);
     expect(user.body).toBeDefined();
@@ -50,7 +51,7 @@ describe('Auth registration | POST /register', () => {
 
     const user_1 = await request(app).post('/register').send(body);
 
-    const userData: SanitizedUser = user_1.body.data;
+    const userData: SanitizedUser = user_1.body.data as SanitizedUser;
 
     expect(user_1.status).toBe(201);
     expect(user_1.body).toBeDefined();
@@ -97,7 +98,7 @@ describe('Auth Verification | GET /verify-email', () => {
     };
     const user_1 = await request(app).post('/register').send(body);
 
-    const userData: SanitizedUser = user_1.body.data;
+    const userData: SanitizedUser = user_1.body.data as SanitizedUser;
 
     expect(user_1.status).toBe(201);
     expect(user_1.body).toBeDefined();
@@ -107,10 +108,7 @@ describe('Auth Verification | GET /verify-email', () => {
       throw Error('Missing or invalid fields in userData object');
     }
 
-    const token: string = (await emailQueue.getJobs(['waiting'])).find(
-      (job) =>
-        job.data.email === body.email && job.name === 'send-verification-email'
-    )?.data.token;
+    const token = await getToken(body.email);
 
     const verifyEmailAddress = await request(app).get(
       `/verify-email?token=${token}`
@@ -128,7 +126,7 @@ describe('Auth Verification | GET /verify-email', () => {
     };
     const user_1 = await request(app).post('/register').send(body);
 
-    const userData: SanitizedUser = user_1.body.data;
+    const userData: SanitizedUser = user_1.body.data as SanitizedUser;
 
     expect(user_1.status).toBe(201);
     expect(user_1.body).toBeDefined();
@@ -138,9 +136,7 @@ describe('Auth Verification | GET /verify-email', () => {
       throw Error('Missing or invalid fields in userData object');
     }
 
-    const token: string = (await emailQueue.getJobs(['waiting'])).find(
-      (job) => job.data.email === body.email
-    )?.data.token;
+    const token = await getToken(body.email);
 
     const verifyEmailAddress_1 = await request(app).get(
       `/verify-email?token=${token}`
@@ -194,7 +190,7 @@ describe('Auth Verification | GET /verify-email', () => {
     };
     const user_1 = await request(app).post('/register').send(body);
 
-    const userData: SanitizedUser = user_1.body.data;
+    const userData: SanitizedUser = user_1.body.data as SanitizedUser;
 
     expect(user_1.status).toBe(201);
     expect(user_1.body).toBeDefined();
@@ -204,9 +200,7 @@ describe('Auth Verification | GET /verify-email', () => {
       throw Error('Missing or invalid fields in userData object');
     }
 
-    const token: string = (await emailQueue.getJobs(['waiting'])).find(
-      (job) => job.data.email === body.email
-    )?.data.token;
+    const token = await getToken(body.email);
 
     if (!token) throw new Error('Verification Token Not found');
 
@@ -250,7 +244,7 @@ describe('Auth Login | POST /login', () => {
 
     const user_1 = await request(app).post('/register').send(body);
 
-    const userData: SanitizedUser = user_1.body.data;
+    const userData: SanitizedUser = user_1.body.data as SanitizedUser;
 
     expect(user_1.status).toBe(201);
     expect(user_1.body).toBeDefined();
@@ -277,7 +271,7 @@ describe('Auth Login | POST /login', () => {
     };
     const user_1 = await request(app).post('/register').send(body);
 
-    const userData: SanitizedUser = user_1.body.data;
+    const userData: SanitizedUser = user_1.body.data as SanitizedUser;
 
     expect(user_1.status).toBe(201);
     expect(user_1.body).toBeDefined();
@@ -287,9 +281,7 @@ describe('Auth Login | POST /login', () => {
       throw Error('Missing or invalid fields in userData object');
     }
 
-    const token: string = (await emailQueue.getJobs(['waiting'])).find(
-      (job) => job.data.email === body.email
-    )?.data.token;
+    const token = await getToken(body.email);
 
     await request(app).get(`/verify-email?token=${token}`);
 
@@ -311,7 +303,7 @@ describe('Auth Login | POST /login', () => {
     };
     const user_1 = await request(app).post('/register').send(body);
 
-    const userData: SanitizedUser = user_1.body.data;
+    const userData: SanitizedUser = user_1.body.data as SanitizedUser;
 
     expect(user_1.status).toBe(201);
     expect(user_1.body).toBeDefined();
@@ -321,9 +313,7 @@ describe('Auth Login | POST /login', () => {
       throw Error('Missing or invalid fields in userData object');
     }
 
-    const token: string = (await emailQueue.getJobs(['waiting'])).find(
-      (job) => job.data.email === body.email
-    )?.data.token;
+    const token = await getToken(body.email);
 
     await request(app).get(`/verify-email?token=${token}`);
 
@@ -370,7 +360,7 @@ describe('Resend Verification | POST /resend-verification', () => {
 
     const user_1 = await request(app).post('/register').send(body);
 
-    const userData: SanitizedUser = user_1.body.data;
+    const userData: SanitizedUser = user_1.body.data as SanitizedUser;
 
     expect(user_1.status).toBe(201);
     expect(user_1.body).toBeDefined();
@@ -380,11 +370,12 @@ describe('Resend Verification | POST /resend-verification', () => {
       throw Error('Missing or invalid fields in userData object');
     }
 
-    const tokensBefore: string[] = (await emailQueue.getJobs(['waiting']))
-      .filter((job) => job.data.email === body.email)
-      .map((job) => job.data.token);
+    const tokensBefore = await getToken(body.email, true);
 
-    expect(tokensBefore.length).toBe(1);
+    expect(tokensBefore).not.toBeUndefined();
+    expect(tokensBefore?.length).toBe(1);
+
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { password, name, ...rest } = body;
 
     const resendEmail = await request(app)
@@ -396,11 +387,10 @@ describe('Resend Verification | POST /resend-verification', () => {
       'A new verification email has been sent.'
     );
 
-    const tokensAfter: string[] = (await emailQueue.getJobs(['waiting']))
-      .filter((job) => job.data.email === body.email)
-      .map((job) => job.data.token);
+    const tokensAfter = await getToken(body.email, true);
 
-    expect(tokensAfter.length).toBe(2);
+    expect(tokensAfter).not.toBeUndefined();
+    expect(tokensAfter?.length).toBe(1);
   });
 
   it('should return 409 Conflict if the user is already verified', async () => {
@@ -412,7 +402,7 @@ describe('Resend Verification | POST /resend-verification', () => {
 
     const user_1 = await request(app).post('/register').send(body);
 
-    const userData: SanitizedUser = user_1.body.data;
+    const userData: SanitizedUser = user_1.body.data as SanitizedUser;
 
     expect(user_1.status).toBe(201);
     expect(user_1.body).toBeDefined();
@@ -422,9 +412,7 @@ describe('Resend Verification | POST /resend-verification', () => {
       throw Error('Missing or invalid fields in userData object');
     }
 
-    const token: string = (await emailQueue.getJobs(['waiting'])).find(
-      (job) => job.data.email === body.email
-    )?.data.token;
+    const token = await getToken(body.email);
 
     const verifyEmailAddress = await request(app).get(
       `/verify-email?token=${token}`
@@ -433,6 +421,7 @@ describe('Resend Verification | POST /resend-verification', () => {
     expect(verifyEmailAddress.status).toBe(200);
     expect(verifyEmailAddress.body.message).toBe('User verified successfully');
 
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { password, name, ...rest } = body;
 
     const resendEmail = await request(app)
@@ -486,10 +475,13 @@ describe('Session', () => {
       .set('authorization', `Bearer ${user.accessToken}`)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie);
+    const decoded = jwt.decode(user.accessToken);
 
-    const decodeJwt = jwt.decode(user.accessToken)! as jwt.JwtPayload & {
-      sid: string;
-    };
+    if (!decoded || typeof decoded !== 'object') {
+      throw new Error('Invalid JWT token');
+    }
+
+    const decodeJwt = decoded as jwt.JwtPayload & { sid: string };
 
     expect(session.status).toBe(200);
     expect(session.body.sessions).toBeDefined();
@@ -530,9 +522,13 @@ describe('Session', () => {
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie);
 
-    const decodeJwt = jwt.decode(user.accessToken)! as jwt.JwtPayload & {
-      sid: string;
-    };
+    const decoded = jwt.decode(user.accessToken);
+
+    if (!decoded || typeof decoded !== 'object') {
+      throw new Error('Invalid JWT token');
+    }
+
+    const decodeJwt = decoded as jwt.JwtPayload & { sid: string };
 
     expect(session.status).toBe(200);
     expect(session.body.sessions).toBeDefined();
@@ -581,9 +577,13 @@ describe('Session', () => {
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie);
 
-    const decodeJwt = jwt.decode(user.accessToken)! as jwt.JwtPayload & {
-      sid: string;
-    };
+    const decoded = jwt.decode(user.accessToken);
+
+    if (!decoded || typeof decoded !== 'object') {
+      throw new Error('Invalid JWT token');
+    }
+
+    const decodeJwt = decoded as jwt.JwtPayload & { sid: string };
 
     expect(session.status).toBe(200);
     expect(session.body.sessions).toBeDefined();

@@ -1,12 +1,14 @@
-import { Worker, Job } from 'bullmq';
+import type { Job } from 'bullmq';
+import { Worker } from 'bullmq';
 import type { SendMailOptions } from 'nodemailer';
 import nodemailer from 'nodemailer';
-import redis from '@/lib/redis';
-import transporter from '@/lib/mailer';
-import { logger } from '@/lib/logger';
+
 import { env } from '@/config/env';
 import { FRONTEND_ROUTES } from '@/config/frontend-urls';
 import { renderEmailTemplate } from '@/lib/email-template';
+import { logger } from '@/lib/logger';
+import transporter from '@/lib/mailer';
+import redis from '@/lib/redis';
 
 type EmailJobData = {
   email: string;
@@ -26,7 +28,7 @@ const buildVerificationEmail = async ({
   const recipientName = name ?? 'User';
 
   return {
-    from: env.SMTP_FROM as string,
+    from: env.SMTP_FROM,
     to: `"${recipientName}" <${email}>`,
     subject: 'Verify Your Email Address',
     text: `Hello ${recipientName}, please verify your email address by visiting ${verificationLink}.`,
@@ -49,7 +51,7 @@ const buildPasswordResetEmail = async ({
   const recipientName = name ?? 'User';
 
   return {
-    from: env.SMTP_FROM as string,
+    from: env.SMTP_FROM,
     to: `"${recipientName}" <${email}>`,
     subject: 'Reset Your Password',
     text: `Hello ${recipientName}, reset your password by visiting ${resetLink}. If you did not request this change, you can ignore this email.`,
@@ -110,9 +112,7 @@ worker.on('completed', (job) => {
 });
 
 worker.on('failed', (job, err) => {
-  logger.error(
-    `Job ${job?.id ?? 'unknown'} has failed: ${(err as Error).message}`
-  );
+  logger.error(`Job ${job?.id ?? 'unknown'} has failed: ${err.message}`);
 });
 
 export default worker;
