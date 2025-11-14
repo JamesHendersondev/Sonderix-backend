@@ -1,8 +1,9 @@
 import type { Request, Response } from 'express';
-import { describe, it, expect, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+
+import ErrorCodes from '@/shared/constants/error-codes';
 import authorize from '@/shared/middleware/authorize.middleware';
 import AppError from '@/shared/utils/api-error';
-import ErrorCodes from '@/shared/constants/error-codes';
 
 type RequestWithUser = Request & {
   user?: {

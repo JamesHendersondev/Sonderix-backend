@@ -4,8 +4,8 @@ const generateToken = (length = 32): string => {
   const buffer = crypto.randomBytes(length);
   return buffer
     .toString('base64')
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_')
+    .replaceAll('+', '-')
+    .replaceAll('/', '_')
     .replace(/=+$/, '');
 };
 

@@ -1,7 +1,8 @@
-import { NextFunction, Request, Response } from 'express';
+import type { Role } from '@prisma/client';
+import type { NextFunction, Request, Response } from 'express';
+
 import ErrorCodes from '@/shared/constants/error-codes';
 import AppError from '@/shared/utils/api-error';
-import { Role } from '@prisma/client';
 
 const authorizationMiddleware = (role: Role[]) => {
   return (req: Request, res: Response, next: NextFunction) => {

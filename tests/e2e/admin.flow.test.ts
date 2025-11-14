@@ -1,6 +1,7 @@
+import request from 'supertest';
 import createTestAccount from 'tests/helpers/auth.helper';
 import { describe, expect, it } from 'vitest';
-import request from 'supertest';
+
 import app from '@/app';
 import ErrorCodes from '@/shared/constants/error-codes';
 

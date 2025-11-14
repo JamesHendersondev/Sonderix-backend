@@ -2,6 +2,7 @@ import emailQueue from '@/lib/queue';
 import { userRepository } from '@/modules/users/users.repository';
 import * as passwordUtils from '@/shared/utils/password';
 import * as tokenUtils from '@/shared/utils/verification-token';
+
 import { userGuardService } from '../users/user-guard.service';
 
 const PasswordResetVerification = async (email: string): Promise<void> => {

@@ -1,8 +1,9 @@
+import express from 'express';
+
 import * as controller from '@/modules/auth/auth.controller';
 import * as validateSchema from '@/modules/auth/auth.dto';
 import authMiddleware from '@/shared/middleware/auth.middleware';
 import validate from '@/shared/middleware/validate.middleware';
-import express from 'express';
 
 const router = express.Router();
 

@@ -1,13 +1,14 @@
 import { tfaRepository } from '@/modules/tfa/tfa.repository';
-import ErrorCodes from '@/shared/constants/error-codes';
-import AppError from '@/shared/utils/api-error';
-import { decrypt, encrypt, generateRecoveryCodes } from '@/shared/utils/crypto';
-import { hashPassword } from '@/shared/utils/password';
 import {
   generateOtpAuthUrl,
   generateTotpSecret,
   verifyTotpToken,
 } from '@/modules/tfa/tfa.util';
+import ErrorCodes from '@/shared/constants/error-codes';
+import AppError from '@/shared/utils/api-error';
+import { decrypt, encrypt, generateRecoveryCodes } from '@/shared/utils/crypto';
+import { hashPassword } from '@/shared/utils/password';
+
 import { userGuardService } from '../users/user-guard.service';
 
 const initiateTfaSetup = async (

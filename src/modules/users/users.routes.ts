@@ -1,7 +1,6 @@
-import * as usersController from '@/modules/users/users.controller';
-import authMiddleware from '@/shared/middleware/auth.middleware';
-import validate from '@/shared/middleware/validate.middleware';
 import express from 'express';
+
+import * as usersController from '@/modules/users/users.controller';
 import {
   confirmAvatarUploadSchema,
   generateAvatarUploadUrlSchema,
@@ -9,6 +8,8 @@ import {
   updatePasswordSchema,
   updateUserSchema,
 } from '@/modules/users/users.dto';
+import authMiddleware from '@/shared/middleware/auth.middleware';
+import validate from '@/shared/middleware/validate.middleware';
 
 const router = express.Router();
 

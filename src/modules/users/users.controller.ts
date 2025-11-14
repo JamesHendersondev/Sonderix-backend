@@ -1,13 +1,14 @@
-import { NextFunction, Request, Response } from 'express';
-import * as usersService from '@/modules/users/users.service';
-import {
+import type { NextFunction, Request, Response } from 'express';
+
+import type {
   ConfirmAvatarUploadSchemaType,
   GenerateAvatarUploadUrlSchemaType,
-  updateUserSchemaType,
-  updatePasswordSchemaType,
   updateEmailSchemaSchemaType,
+  updatePasswordSchemaType,
+  updateUserSchemaType,
 } from '@/modules/users/users.dto';
-import { TypedRequestHandler } from '@/shared/types/express.types';
+import * as usersService from '@/modules/users/users.service';
+import type { TypedRequestHandler } from '@/shared/types/express.types';
 
 const getMe = async (req: Request, res: Response, next: NextFunction) => {
   try {
@@ -46,17 +47,16 @@ const updateMe: TypedRequestHandler<updateUserSchemaType> = async (
 
 const getAvatarUploadUrl: TypedRequestHandler<
   GenerateAvatarUploadUrlSchemaType
-> = async (req, res, next) => {
+> = (req, res, next) => {
   try {
     const userId = req.user.userId;
     const { contentType, fileSize } = req.body;
 
-    const signedUploadParams =
-      await usersService.generateAvatarUploadUrlService(
-        userId,
-        contentType,
-        fileSize
-      );
+    const signedUploadParams = usersService.generateAvatarUploadUrlService(
+      userId,
+      contentType,
+      fileSize
+    );
 
     res.status(200).json(signedUploadParams);
   } catch (err: unknown) {
@@ -122,10 +122,10 @@ const requestEmailChange: TypedRequestHandler<
 };
 
 export {
-  getMe,
-  updateMe,
-  getAvatarUploadUrl,
   confirmAvatarUpload,
-  updatePassword,
+  getAvatarUploadUrl,
+  getMe,
   requestEmailChange,
+  updateMe,
+  updatePassword,
 };

@@ -1,10 +1,11 @@
-import validate from '@/shared/middleware/validate.middleware';
-import * as validateSchema from '@/modules/account/account.dto';
+import express from 'express';
+
 import {
   requestPasswordReset,
   resetPassword,
 } from '@/modules/account/account.controller';
-import express from 'express';
+import * as validateSchema from '@/modules/account/account.dto';
+import validate from '@/shared/middleware/validate.middleware';
 
 const router = express.Router();
 

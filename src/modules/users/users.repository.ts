@@ -1,18 +1,15 @@
-import {
+import type { Session, User, VerificationTokenPurpose } from '@prisma/client';
+import { Prisma } from '@prisma/client';
+import { isBefore } from 'date-fns';
+
+import { cacheRepository } from '@/modules/auth/auth.cache';
+import type {
   SanitizedUser,
   VerificationEmailInput,
 } from '@/modules/auth/auth.types';
 import ErrorCodes from '@/shared/constants/error-codes';
 import AppError from '@/shared/utils/api-error';
 import { BaseRepository } from '@/shared/utils/base-repository';
-import {
-  Prisma,
-  Session,
-  User,
-  VerificationTokenPurpose,
-} from '@prisma/client';
-import { isBefore } from 'date-fns';
-import { cacheRepository } from '@/modules/auth/auth.cache';
 
 type CreateUser = {
   name?: string;

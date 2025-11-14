@@ -1,5 +1,6 @@
-import { describe, it, expect } from 'vitest';
-import { hashPassword, comparePassword } from '@/shared/utils/password';
+import { describe, expect, it } from 'vitest';
+
+import { comparePassword, hashPassword } from '@/shared/utils/password';
 
 describe('password utils', () => {
   it('hashPassword returns a hashed value different from the raw password', async () => {

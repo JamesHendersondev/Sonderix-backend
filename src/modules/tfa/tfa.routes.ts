@@ -1,8 +1,9 @@
 import express from 'express';
+
 import * as tfaController from '@/modules/tfa/tfa.controller';
-import validate from '@/shared/middleware/validate.middleware';
-import authMiddleware from '@/shared/middleware/auth.middleware';
 import { enableTfaSchema } from '@/modules/tfa/tfa.dto';
+import authMiddleware from '@/shared/middleware/auth.middleware';
+import validate from '@/shared/middleware/validate.middleware';
 
 const router = express.Router();
 

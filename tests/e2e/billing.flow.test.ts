@@ -1,8 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import request from 'supertest';
+
 import { Plan, SubscriptionStatus } from '@prisma/client';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import request from 'supertest';
 import createTestAccount from 'tests/helpers/auth.helper';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
 import app from '@/app';
 import prisma from '@/lib/prisma';
 import { userGuardService } from '@/modules/users/user-guard.service';

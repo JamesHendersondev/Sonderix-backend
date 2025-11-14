@@ -1,4 +1,5 @@
-import { NextFunction, Request, Response } from 'express';
+import type { NextFunction, Request, Response } from 'express';
+
 import AppError from '@/shared/utils/api-error';
 
 const notFound = (req: Request, res: Response, next: NextFunction) => {

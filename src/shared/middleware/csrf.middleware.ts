@@ -1,5 +1,6 @@
-import type { Request } from 'express';
 import { doubleCsrf } from 'csrf-csrf';
+import type { Request } from 'express';
+
 import { env } from '@/config/env';
 import ErrorCodes from '@/shared/constants/error-codes';
 

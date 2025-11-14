@@ -1,5 +1,6 @@
-import { hmacHash } from '@/shared/utils/crypto';
 import { describe, expect, it } from 'vitest';
+
+import { hmacHash } from '@/shared/utils/crypto';
 
 describe('Test Suite for HMAC functions', () => {
   it('Test that `hmacHash` produces a consistent hash for the same input', () => {

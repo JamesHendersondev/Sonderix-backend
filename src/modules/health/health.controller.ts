@@ -1,6 +1,7 @@
-import { Request, Response } from 'express';
-import { healthRepository } from '@/modules/health/health.repository';
+import type { Request, Response } from 'express';
+
 import type { HealthCheckResult } from '@/modules/health/health.repository';
+import { healthRepository } from '@/modules/health/health.repository';
 
 export type DependencyCheck = HealthCheckResult & {
   name: 'database' | 'redis';
