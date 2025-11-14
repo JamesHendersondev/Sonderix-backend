@@ -15,7 +15,7 @@ const router = express.Router();
 
 /**
  * @openapi
- * /me:
+ * /users/me:
  *   get:
  *     tags:
  *       - Users
@@ -78,7 +78,7 @@ router.get('/me', authMiddleware, usersController.getMe);
 
 /**
  * @openapi
- * /me:
+ * /users/me:
  *   patch:
  *     tags:
  *       - Users
@@ -147,7 +147,7 @@ router.patch(
 
 /**
  * @openapi
- * /me/avatar-upload-url:
+ * /users/me/avatar-upload-url:
  *   post:
  *     tags:
  *       - Users
@@ -217,7 +217,7 @@ router.post(
 
 /**
  * @openapi
- * /me/avatar:
+ * /users/me/avatar:
  *   post:
  *     tags:
  *       - Users
@@ -288,7 +288,7 @@ router.post(
 
 /**
  * @openapi
- * /me/password:
+ * /users/me/password:
  *   patch:
  *     tags:
  *       - Users
@@ -342,7 +342,7 @@ router.patch(
 
 /**
  * @openapi
- * /me/email:
+ * /users/me/email:
  *   post:
  *     tags:
  *       - Users

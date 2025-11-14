@@ -9,7 +9,7 @@ const router = express.Router();
 
 /**
  * @openapi
- * /setup:
+ * /tfa/setup:
  *   post:
  *     tags:
  *       - Two Factor Authentication
@@ -60,7 +60,7 @@ router.post('/setup', authMiddleware, tfaController.initiateTfaSetup);
 
 /**
  * @openapi
- * /enable:
+ * /tfa/enable:
  *   post:
  *     tags:
  *       - Two Factor Authentication

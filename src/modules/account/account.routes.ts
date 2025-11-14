@@ -11,7 +11,7 @@ const router = express.Router();
 
 /**
  * @openapi
- * /forgot-password:
+ * /account/forgot-password:
  *   post:
  *     tags:
  *       - Account
@@ -53,7 +53,7 @@ router.post(
 
 /**
  * @openapi
- * /reset-password:
+ * /account/reset-password:
  *   post:
  *     tags:
  *       - Account

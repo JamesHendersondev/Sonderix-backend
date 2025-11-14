@@ -9,7 +9,7 @@ const router = express.Router();
 
 /**
  * @openapi
- * /register:
+ * /auth/register:
  *   post:
  *     tags:
  *       - Auth
@@ -71,7 +71,7 @@ router.post(
 
 /**
  * @openapi
- * /verify-email:
+ * /auth/verify-email:
  *   get:
  *     tags:
  *       - Auth
@@ -116,7 +116,7 @@ router.get(
 
 /**
  * @openapi
- * /login:
+ * /auth/login:
  *   post:
  *     tags:
  *       - Auth
@@ -189,7 +189,7 @@ router.post('/login', validate(validateSchema.loginSchema), controller.login);
 
 /**
  * @openapi
- * /verify-2fa:
+ * /auth/verify-2fa:
  *   post:
  *     tags:
  *       - Auth
@@ -242,7 +242,7 @@ router.post(
 
 /**
  * @openapi
- * /resend-verification:
+ * /auth/resend-verification:
  *   post:
  *     tags:
  *       - Auth
@@ -292,7 +292,7 @@ router.post(
 
 /**
  * @openapi
- * /refresh:
+ * /auth/refresh:
  *   post:
  *     tags:
  *       - Auth
@@ -332,7 +332,7 @@ router.post('/refresh', controller.refreshSession);
 
 /**
  * @openapi
- * /csrf-token:
+ * /auth/csrf-token:
  *   get:
  *     tags:
  *       - Auth
@@ -368,7 +368,7 @@ router.get('/csrf-token', authMiddleware, controller.getCsrfToken);
 
 /**
  * @openapi
- * /logout:
+ * /auth/logout:
  *   post:
  *     tags:
  *       - Auth
@@ -398,7 +398,7 @@ router.post('/logout', authMiddleware, controller.logout);
 
 /**
  * @openapi
- * /sessions:
+ * /auth/sessions:
  *   get:
  *     tags:
  *       - Auth
@@ -443,7 +443,7 @@ router.get('/sessions', authMiddleware, controller.listSessions);
 
 /**
  * @openapi
- * /sessions/:sessionId:
+ * /auth/sessions/:sessionId:
  *   delete:
  *     tags:
  *       - Auth
@@ -459,7 +459,7 @@ router.delete('/sessions/:sessionId', authMiddleware, controller.revokeSession);
 
 /**
  * @openapi
- * /sessions/others:
+ * /auth/sessions/others:
  *   post:
  *     tags:
  *       - Auth
