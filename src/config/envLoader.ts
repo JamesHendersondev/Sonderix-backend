@@ -41,17 +41,23 @@ const getCurrentEnvironment = (): Environment => {
   return detectEnvironment();
 };
 
+const getEnvFileName = (env: Environment): string => {
+  switch (env) {
+    case 'development':
+      return '.env';
+    case 'test':
+      return '.env.test';
+    case 'production':
+      return '.env.production';
+  }
+};
+
 const envFileExists = (
   env: Environment,
   envPath: string = process.cwd()
 ): boolean => {
-  const envFileMap: Record<Environment, string> = {
-    development: '.env',
-    test: '.env.test',
-    production: '.env.production',
-  };
-
-  const envFilePath = path.resolve(envPath, envFileMap[env]);
+  const envFileName = getEnvFileName(env);
+  const envFilePath = path.resolve(envPath, envFileName);
   return fs.existsSync(envFilePath);
 };
 
@@ -65,13 +71,7 @@ const loadEnvFile = (
     priority = 'script',
   } = options;
 
-  const envFileMap: Record<Environment, string> = {
-    development: '.env',
-    test: '.env.test',
-    production: '.env.production',
-  };
-
-  const envFileName = envFileMap[env];
+  const envFileName = getEnvFileName(env);
   const envFilePath = path.resolve(envPath, envFileName);
 
   if (!fs.existsSync(envFilePath)) {

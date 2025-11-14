@@ -12,16 +12,24 @@ import AppError from '@/shared/utils/api-error';
 
 import { userGuardService } from '../users/user-guard.service';
 
-const PLAN_PRICE_IDS: Partial<Record<Plan, string>> = {
-  [Plan.PRO]: env.STRIPE_PRO_PLAN_PRICE_ID,
-  [Plan.ENTERPRISE]: env.STRIPE_ENTERPRISE_PLAN_PRICE_ID,
-};
-
 type StripeSubscriptionStatus = Stripe.Subscription.Status;
 
 type SubscriptionItem = Stripe.SubscriptionItem;
 
 type SubscriptionEventPayload = Stripe.Subscription | undefined;
+
+const getPlanPriceId = (plan: Plan): string | undefined => {
+  switch (plan) {
+    case Plan.PRO:
+      return env.STRIPE_PRO_PLAN_PRICE_ID;
+    case Plan.ENTERPRISE:
+      return env.STRIPE_ENTERPRISE_PLAN_PRICE_ID;
+    case Plan.STARTER:
+      return undefined;
+    default:
+      return undefined;
+  }
+};
 
 const mapStripeStatusToSubscriptionStatus = (
   status: StripeSubscriptionStatus
@@ -244,7 +252,7 @@ const createCheckoutSession = async (userId: string, plan: Plan) => {
     customerId = user.stripeCustomerId;
   }
 
-  const planId = PLAN_PRICE_IDS[plan];
+  const planId = getPlanPriceId(plan);
 
   if (!planId) {
     throw new AppError({

@@ -38,8 +38,10 @@ const renderEmailTemplate = async (
 ): Promise<string> => {
   const template = await loadTemplate(templateName);
 
+  const variablesMap = new Map(Object.entries(variables));
+
   return template.replaceAll(/{{\s*(\w+)\s*}}/g, (_, key: string) => {
-    const value = variables[key];
+    const value = variablesMap.get(key);
     if (value === undefined || value === null) {
       return '';
     }
