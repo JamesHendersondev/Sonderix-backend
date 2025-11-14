@@ -12,7 +12,7 @@ describe('Test Suite for Password Reset | /account/forgot-password, /account/res
     const userData = await createTestAccount();
 
     const res = await request(app)
-      .post('/account/forgot-password')
+      .post('/api/v1/account/forgot-password')
       .send({ email: userData.email });
 
     expect(res.status).toBe(200);
@@ -31,7 +31,7 @@ describe('Test Suite for Password Reset | /account/forgot-password, /account/res
     const userData = await createTestAccount();
 
     await request(app)
-      .post('/account/forgot-password')
+      .post('/api/v1/account/forgot-password')
       .send({ email: userData.email });
 
     const token = await getToken(userData.email, 'send-password-reset-email');
@@ -39,7 +39,7 @@ describe('Test Suite for Password Reset | /account/forgot-password, /account/res
     const newPassword = genPassword();
 
     const resResetPassword = await request(app)
-      .post('/account/reset-password')
+      .post('/api/v1/account/reset-password')
       .send({ token, password: newPassword });
 
     expect(resResetPassword.status).toBe(200);
@@ -68,7 +68,7 @@ describe('Test Suite for Password Reset | /account/forgot-password, /account/res
     const userData = await createTestAccount();
 
     await request(app)
-      .post('/account/forgot-password')
+      .post('/api/v1/account/forgot-password')
       .send({ email: userData.email });
 
     const token = await getToken(userData.email, 'send-password-reset-email');
@@ -76,7 +76,7 @@ describe('Test Suite for Password Reset | /account/forgot-password, /account/res
     const newPassword = genPassword();
 
     await request(app)
-      .post('/account/reset-password')
+      .post('/api/v1/account/reset-password')
       .send({ token, password: newPassword });
 
     //---------------
@@ -93,7 +93,7 @@ describe('Test Suite for Password Reset | /account/forgot-password, /account/res
 
     // should Reject the Old AccessToken
     const testOldAccessToken = await request(app)
-      .get('/users/me')
+      .get('/api/v1/users/me')
       .set('Accept', 'application/json')
       .set('authorization', `Bearer ${userData.accessToken}`);
 
@@ -109,7 +109,7 @@ describe('Test Suite for Password Reset | /account/forgot-password, /account/res
 
     // should accept the New AccessToken
     const testNewAccessToken = await request(app)
-      .get('/users/me')
+      .get('/api/v1/users/me')
       .set('Accept', 'application/json')
       .set('authorization', `Bearer ${userLoginNew.body.data.accessToken}`);
 

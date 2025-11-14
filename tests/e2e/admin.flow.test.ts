@@ -11,7 +11,7 @@ describe('Test Suite for Admin User Listing', () => {
     const admin = await createTestAccount('ADMIN');
 
     const res = await request(app)
-      .get('/admin/users')
+      .get('/api/v1/admin/users')
       .set('Accept', 'application/json')
       .set('authorization', `Bearer ${admin.accessToken}`)
       .set('Cookie', admin.refreshTokenCookie);
@@ -24,7 +24,7 @@ describe('Test Suite for Admin User Listing', () => {
     const user_2 = await createTestAccount('MEMBER');
 
     const res = await request(app)
-      .get('/admin/users')
+      .get('/api/v1/admin/users')
       .set('Accept', 'application/json')
       .set('authorization', `Bearer ${user_2.accessToken}`)
       .set('Cookie', user_2.refreshTokenCookie);

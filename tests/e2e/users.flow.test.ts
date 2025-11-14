@@ -67,7 +67,7 @@ describe('User Data Retrieval | GET /users/me', () => {
     const userData = await createTestAccount();
 
     const res = await request(app)
-      .get('/users/me')
+      .get('/api/v1/users/me')
       .set('Accept', 'application/json')
       .set('authorization', `Bearer ${userData.accessToken}`);
 
@@ -86,7 +86,7 @@ describe('User Data Retrieval | GET /users/me', () => {
 
   it('should Send Error | Auth Header Missing', async () => {
     const res = await request(app)
-      .get('/users/me')
+      .get('/api/v1/users/me')
       .set('Accept', 'application/json');
 
     expect(res.status).toBe(ErrorCodes.GENERAL.UNAUTHORIZED.statusCode);
@@ -96,7 +96,7 @@ describe('User Data Retrieval | GET /users/me', () => {
 
   it('should Send Error | Auth Token Invalid', async () => {
     const res = await request(app)
-      .get('/users/me')
+      .get('/api/v1/users/me')
       .set('Accept', 'application/json')
       .set(
         'authorization',
@@ -136,7 +136,7 @@ describe('User Data Retrieval | GET /users/me', () => {
     });
 
     const res = await request(app)
-      .get('/users/me')
+      .get('/api/v1/users/me')
       .set('Accept', 'application/json')
       .set('authorization', `Bearer ${expiredToken}`);
 
@@ -149,7 +149,7 @@ describe('User Data Retrieval | GET /users/me', () => {
     const user = await createTestAccount();
 
     const res = await request(app)
-      .patch('/users/me')
+      .patch('/api/v1/users/me')
       .set('Accept', 'application/json')
       .set('authorization', `Bearer ${user.accessToken}`)
       .set('X-CSRF-Token', user.csrfToken)
@@ -167,7 +167,7 @@ describe('User Data Retrieval | GET /users/me', () => {
     const user = await createTestAccount();
 
     const res = await request(app)
-      .patch('/users/me')
+      .patch('/api/v1/users/me')
       .set('Accept', 'application/json')
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie)
@@ -182,7 +182,7 @@ describe('User Data Retrieval | GET /users/me', () => {
     const user = await createTestAccount();
 
     const res = await request(app)
-      .patch('/users/me')
+      .patch('/api/v1/users/me')
       .set('Accept', 'application/json')
       .set('authorization', `Bearer ${user.accessToken}`)
       .set('X-CSRF-Token', user.csrfToken)
@@ -200,7 +200,7 @@ describe('User Data Retrieval | GET /users/me', () => {
     const user = await createTestAccount();
 
     const res = await request(app)
-      .patch('/users/me')
+      .patch('/api/v1/users/me')
       .set('Accept', 'application/json')
       .set('authorization', `Bearer ${user.accessToken}`)
       .set('X-CSRF-Token', user.csrfToken)
@@ -243,7 +243,7 @@ describe('Avatar Upload Flow', () => {
     const user = await createTestAccount();
 
     const signedUrlRes = await request(app)
-      .post('/users/users/me/avatar-upload-url')
+      .post('/api/v1/users/me/avatar-upload-url')
       .set('Accept', 'application/json')
       .set('authorization', `Bearer ${user.accessToken}`)
       .set('X-CSRF-Token', user.csrfToken)
@@ -262,7 +262,7 @@ describe('Avatar Upload Flow', () => {
     });
 
     const confirmRes = await request(app)
-      .post('/users/users/me/avatar')
+      .post('/api/v1/users/me/avatar')
       .set('Accept', 'application/json')
       .set('authorization', `Bearer ${user.accessToken}`)
       .set('X-CSRF-Token', user.csrfToken)
@@ -287,7 +287,7 @@ describe('Avatar Upload Flow', () => {
     expect(mockDeleteAsset).not.toHaveBeenCalled();
 
     const meRes = await request(app)
-      .get('/users/me')
+      .get('/api/v1/users/me')
       .set('Accept', 'application/json')
       .set('authorization', `Bearer ${user.accessToken}`);
 
@@ -311,7 +311,7 @@ describe('Avatar Upload Flow', () => {
     const user = await createTestAccount();
 
     const signedUrlRes = await request(app)
-      .post('/users/users/me/avatar-upload-url')
+      .post('/api/v1/users/me/avatar-upload-url')
       .set('Accept', 'application/json')
       .set('authorization', `Bearer ${user.accessToken}`)
       .set('X-CSRF-Token', user.csrfToken)
@@ -324,7 +324,7 @@ describe('Avatar Upload Flow', () => {
     expect(signedUrlRes.status).toBe(200);
 
     const confirmRes = await request(app)
-      .post('/users/users/me/avatar')
+      .post('/api/v1/users/me/avatar')
       .set('Accept', 'application/json')
       .set('authorization', `Bearer ${user.accessToken}`)
       .set('X-CSRF-Token', user.csrfToken)
@@ -345,7 +345,7 @@ describe('Avatar Upload Flow', () => {
     );
 
     const meRes = await request(app)
-      .get('/users/me')
+      .get('/api/v1/users/me')
       .set('Accept', 'application/json')
       .set('authorization', `Bearer ${user.accessToken}`);
 
@@ -359,7 +359,7 @@ describe('Avatar Upload Flow', () => {
     const user = await createTestAccount();
 
     const signedUrlRes = await request(app)
-      .post('/users/users/me/avatar-upload-url')
+      .post('/api/v1/users/me/avatar-upload-url')
       .set('Accept', 'application/json')
       .set('authorization', `Bearer ${user.accessToken}`)
       .set('X-CSRF-Token', user.csrfToken)
@@ -372,7 +372,7 @@ describe('Avatar Upload Flow', () => {
     expect(signedUrlRes.status).toBe(200);
 
     const confirmRes = await request(app)
-      .post('/users/users/me/avatar')
+      .post('/api/v1/users/me/avatar')
       .set('Accept', 'application/json')
       .set('authorization', `Bearer ${user.accessToken}`)
       .set('X-CSRF-Token', user.csrfToken)
@@ -396,7 +396,7 @@ describe('Session Testing', () => {
     const newPassword = genPassword();
 
     const res = await request(app)
-      .patch('/users/me/password')
+      .patch('/api/v1/users/me/password')
       .set('authorization', `Bearer ${user.accessToken}`)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie)
@@ -435,7 +435,7 @@ describe('Session Testing', () => {
     const newPassword = genPassword();
 
     const res = await request(app)
-      .patch('/users/me/password')
+      .patch('/api/v1/users/me/password')
       .set('authorization', `Bearer ${user.accessToken}`)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie)
@@ -468,7 +468,7 @@ describe('Session Testing', () => {
     const newPassword = genPassword();
 
     const res = await request(app)
-      .patch('/users/me/password')
+      .patch('/api/v1/users/me/password')
       .set('authorization', `Bearer ${tokenDevice1}`)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie)
@@ -481,7 +481,7 @@ describe('Session Testing', () => {
     expect(res.body.message).toBe('Password updated successfully.');
 
     const res_device_1 = await request(app)
-      .get('/users/me')
+      .get('/api/v1/users/me')
       .set('authorization', `Bearer ${tokenDevice1}`)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie);
@@ -490,7 +490,7 @@ describe('Session Testing', () => {
     expect(res_device_1.body.message).toBe('User data retrieved successfully');
 
     const res_device_2 = await request(app)
-      .get('/users/me')
+      .get('/api/v1/users/me')
       .set('authorization', `Bearer ${tokenDevice2}`)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie);
@@ -509,7 +509,7 @@ describe('Session Testing', () => {
     const new_Email = faker.internet.email();
 
     const res = await request(app)
-      .post('/users/users/me/email')
+      .post('/api/v1/users/me/email')
       .set('authorization', `Bearer ${user.accessToken}`)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie)
@@ -520,9 +520,11 @@ describe('Session Testing', () => {
 
     const token = await getToken(new_Email, 'send-verification-email');
 
-    const res_verify = await request(app).get('/api/v1/verify-email').query({
-      token,
-    });
+    const res_verify = await request(app)
+      .get('/api/v1/auth/verify-email')
+      .query({
+        token,
+      });
     expect(res_verify.status).toBe(200);
     expect(res_verify.body.message).toBe('User verified successfully');
 
@@ -541,7 +543,7 @@ describe('Session Testing', () => {
     const user_B = await createTestAccount();
 
     const res = await request(app)
-      .post('/users/users/me/email')
+      .post('/api/v1/users/me/email')
       .set('authorization', `Bearer ${user_A.accessToken}`)
       .set('X-CSRF-Token', user_A.csrfToken)
       .set('Cookie', user_A.csrfCookie)

@@ -50,7 +50,7 @@ describe('Test Suite for Billing Endpoints', () => {
     const cookieHeader = `${agent.refreshTokenCookie}; ${agent.csrfCookie}`;
 
     const res = await request(app)
-      .post('/billing/create-checkout-session')
+      .post('/api/v1/billing/create-checkout-session')
       .set('Authorization', `Bearer ${agent.accessToken}`)
       .set('Cookie', cookieHeader)
       .set('X-CSRF-Token', agent.csrfToken)
@@ -66,7 +66,7 @@ describe('Test Suite for Billing Endpoints', () => {
     const agent = await createTestAccount();
 
     const res = await request(app)
-      .get('/billing/pro-feature')
+      .get('/api/v1/billing/pro-feature')
       .set('Authorization', `Bearer ${agent.accessToken}`);
 
     expect(res.status).toBe(403);
@@ -87,7 +87,7 @@ describe('Test Suite for Billing Endpoints', () => {
     });
 
     const res = await request(app)
-      .get('/billing/pro-feature')
+      .get('/api/v1/billing/pro-feature')
       .set('Authorization', `Bearer ${agent.accessToken}`);
 
     expect(res.status).toBe(200);

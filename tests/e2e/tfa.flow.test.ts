@@ -10,7 +10,7 @@ describe('Test Suite for 2FA Setup', () => {
     const userData = await createTestAccount();
     const cookieHeader = `${userData.refreshTokenCookie}; ${userData.csrfCookie}`;
     const res = await request(app)
-      .post('/tfa/setup')
+      .post('/api/v1/auth//tfa/setup')
       .set('Accept', 'application/json')
       .set('authorization', `Bearer ${userData.accessToken}`)
       .set('Cookie', cookieHeader)
@@ -27,7 +27,7 @@ describe('Test Suite for 2FA Setup', () => {
     const userData = await createTestAccount();
     const cookieHeader = `${userData.refreshTokenCookie}; ${userData.csrfCookie}`;
     const res = await request(app)
-      .post('/tfa/setup')
+      .post('/api/v1/auth//tfa/setup')
       .set('Accept', 'application/json')
       .set('authorization', `Bearer ${userData.accessToken}`)
       .set('Cookie', cookieHeader)

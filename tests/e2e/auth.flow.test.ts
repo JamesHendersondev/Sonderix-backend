@@ -111,7 +111,7 @@ describe('Auth Verification | GET /verify-email', () => {
     const token = await getToken(body.email, 'send-verification-email');
 
     const verifyEmailAddress = await request(app).get(
-      `/verify-email?token=${token}`
+      `/api/v1/auth/verify-email?token=${token}`
     );
 
     expect(verifyEmailAddress.status).toBe(200);
@@ -139,7 +139,7 @@ describe('Auth Verification | GET /verify-email', () => {
     const token = await getToken(body.email, 'send-verification-email');
 
     const verifyEmailAddress_1 = await request(app).get(
-      `/verify-email?token=${token}`
+      `/api/v1/auth/verify-email?token=${token}`
     );
 
     expect(verifyEmailAddress_1.status).toBe(200);
@@ -148,7 +148,7 @@ describe('Auth Verification | GET /verify-email', () => {
     );
 
     const verifyEmailAddress = await request(app).get(
-      `/verify-email?token=${token}`
+      `/api/v1/auth/verify-email?token=${token}`
     );
 
     expect(verifyEmailAddress.status).toBe(
@@ -166,7 +166,7 @@ describe('Auth Verification | GET /verify-email', () => {
 
   it('should return an error for an invalid token', async () => {
     const verifyEmailAddress = await request(app).get(
-      '/verify-email?token=qZwCplRNK1E-8oMqP4V75GcWjpmJmcTsGidSFWE3wZk'
+      '/api/v1/auth/verify-email?token=qZwCplRNK1E-8oMqP4V75GcWjpmJmcTsGidSFWE3wZk'
     );
 
     expect(verifyEmailAddress.status).toBe(
@@ -217,7 +217,7 @@ describe('Auth Verification | GET /verify-email', () => {
     });
 
     const verifyEmailAddress = await request(app).get(
-      `/verify-email?token=${token}`
+      `/api/v1/auth/verify-email?token=${token}`
     );
 
     expect(verifyEmailAddress.status).toBe(
@@ -283,7 +283,7 @@ describe('Auth Login | POST /auth/login', () => {
 
     const token = await getToken(body.email, 'send-verification-email');
 
-    await request(app).get(`/verify-email?token=${token}`);
+    await request(app).get(`/api/v1/auth/verify-email?token=${token}`);
 
     delete body.name;
 
@@ -315,7 +315,7 @@ describe('Auth Login | POST /auth/login', () => {
 
     const token = await getToken(body.email, 'send-verification-email');
 
-    await request(app).get(`/verify-email?token=${token}`);
+    await request(app).get(`/api/v1/auth/verify-email?token=${token}`);
 
     await prisma.user.update({
       where: { email: body.email },
@@ -383,7 +383,7 @@ describe('Resend Verification | POST /auth/resend-verification', () => {
     const { password, name, ...rest } = body;
 
     const resendEmail = await request(app)
-      .post('/auth/resend-verification')
+      .post('/api/v1/auth/resend-verification')
       .send(rest);
 
     expect(resendEmail.status).toBe(200);
@@ -423,7 +423,7 @@ describe('Resend Verification | POST /auth/resend-verification', () => {
     const token = await getToken(body.email, 'send-verification-email');
 
     const verifyEmailAddress = await request(app).get(
-      `/verify-email?token=${token}`
+      `/api/v1/auth/verify-email?token=${token}`
     );
 
     expect(verifyEmailAddress.status).toBe(200);
@@ -433,7 +433,7 @@ describe('Resend Verification | POST /auth/resend-verification', () => {
     const { password, name, ...rest } = body;
 
     const resendEmail = await request(app)
-      .post('/auth/resend-verification')
+      .post('/api/v1/auth/resend-verification')
       .send(rest);
 
     expect(resendEmail.status).toBe(
@@ -453,7 +453,7 @@ describe('Resend Verification | POST /auth/resend-verification', () => {
     };
 
     const resendEmail = await request(app)
-      .post('/auth/resend-verification')
+      .post('/api/v1/auth/resend-verification')
       .send(body);
 
     expect(resendEmail.status).toBe(ErrorCodes.USER.USER_NOT_FOUND.statusCode);
@@ -479,7 +479,7 @@ describe('Session', () => {
     }
 
     const session = await request(app)
-      .get('/sessions')
+      .get('/api/v1/auth/sessions')
       .set('authorization', `Bearer ${user.accessToken}`)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie);
@@ -517,7 +517,7 @@ describe('Session', () => {
     const sessionId = await findUserSession(user.email);
 
     const sessionDel = await request(app)
-      .delete(`/sessions/${sessionId.id}`)
+      .delete(`/api/v1/auth/sessions/${sessionId.id}`)
       .set('authorization', `Bearer ${user.accessToken}`)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie);
@@ -525,7 +525,7 @@ describe('Session', () => {
     expect(sessionDel.status).toBe(204);
 
     const session = await request(app)
-      .get('/sessions')
+      .get('/api/v1/auth/sessions')
       .set('authorization', `Bearer ${user.accessToken}`)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie);
@@ -572,7 +572,7 @@ describe('Session', () => {
     }
 
     const sessionsDel = await request(app)
-      .post(`/sessions/others`)
+      .post(`/api/v1/auth/sessions/others`)
       .set('authorization', `Bearer ${user.accessToken}`)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie);
@@ -580,7 +580,7 @@ describe('Session', () => {
     expect(sessionsDel.status).toBe(204);
 
     const session = await request(app)
-      .get('/sessions')
+      .get('/api/v1/auth/sessions')
       .set('authorization', `Bearer ${user.accessToken}`)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie);
