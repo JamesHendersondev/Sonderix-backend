@@ -108,7 +108,7 @@ describe('Auth Verification | GET /verify-email', () => {
       throw Error('Missing or invalid fields in userData object');
     }
 
-    const token = await getToken(body.email);
+    const token = await getToken(body.email, 'send-verification-email');
 
     const verifyEmailAddress = await request(app).get(
       `/verify-email?token=${token}`
@@ -136,7 +136,7 @@ describe('Auth Verification | GET /verify-email', () => {
       throw Error('Missing or invalid fields in userData object');
     }
 
-    const token = await getToken(body.email);
+    const token = await getToken(body.email, 'send-verification-email');
 
     const verifyEmailAddress_1 = await request(app).get(
       `/verify-email?token=${token}`
@@ -200,7 +200,7 @@ describe('Auth Verification | GET /verify-email', () => {
       throw Error('Missing or invalid fields in userData object');
     }
 
-    const token = await getToken(body.email);
+    const token = await getToken(body.email, 'send-verification-email');
 
     if (!token) throw new Error('Verification Token Not found');
 
@@ -281,7 +281,7 @@ describe('Auth Login | POST /login', () => {
       throw Error('Missing or invalid fields in userData object');
     }
 
-    const token = await getToken(body.email);
+    const token = await getToken(body.email, 'send-verification-email');
 
     await request(app).get(`/verify-email?token=${token}`);
 
@@ -313,7 +313,7 @@ describe('Auth Login | POST /login', () => {
       throw Error('Missing or invalid fields in userData object');
     }
 
-    const token = await getToken(body.email);
+    const token = await getToken(body.email, 'send-verification-email');
 
     await request(app).get(`/verify-email?token=${token}`);
 
@@ -370,7 +370,11 @@ describe('Resend Verification | POST /resend-verification', () => {
       throw Error('Missing or invalid fields in userData object');
     }
 
-    const tokensBefore = await getToken(body.email, true);
+    const tokensBefore = await getToken(
+      body.email,
+      'send-verification-email',
+      true
+    );
 
     expect(tokensBefore).not.toBeUndefined();
     expect(tokensBefore?.length).toBe(1);
@@ -387,7 +391,11 @@ describe('Resend Verification | POST /resend-verification', () => {
       'A new verification email has been sent.'
     );
 
-    const tokensAfter = await getToken(body.email, true);
+    const tokensAfter = await getToken(
+      body.email,
+      'send-verification-email',
+      true
+    );
 
     expect(tokensAfter).not.toBeUndefined();
     expect(tokensAfter?.length).toBe(2);
@@ -412,7 +420,7 @@ describe('Resend Verification | POST /resend-verification', () => {
       throw Error('Missing or invalid fields in userData object');
     }
 
-    const token = await getToken(body.email);
+    const token = await getToken(body.email, 'send-verification-email');
 
     const verifyEmailAddress = await request(app).get(
       `/verify-email?token=${token}`

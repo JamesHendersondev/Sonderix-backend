@@ -516,7 +516,7 @@ describe('Session Testing', () => {
     expect(res.status).toBe(200);
     expect(res.body.message).toBe('Verification email sent to new address.');
 
-    const token = await getToken(new_Email);
+    const token = await getToken(new_Email, 'send-verification-email');
 
     const res_verify = await request(app).get('/verify-email').query({
       token,
