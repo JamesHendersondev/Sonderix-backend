@@ -1,12 +1,11 @@
 import request from 'supertest';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
 import app from '@/app';
 import type { DependencyCheck } from '@/modules/health/health.controller';
+import type { healthRepository } from '@/modules/health/health.repository';
 
-type HealthRepositoryModule =
-  typeof import('@/modules/health/health.repository');
-
-type HealthRepositoryInstance = HealthRepositoryModule['healthRepository'];
+type HealthRepositoryInstance = typeof healthRepository;
 
 const mockedHealthRepository = vi.hoisted(() => ({
   healthRepository: {
@@ -25,11 +24,10 @@ const {
   checkRedisStatus: mockedCheckRedisStatus,
 } = mockedHealthRepository.healthRepository;
 
-afterEach(() => {
-  vi.resetAllMocks();
-});
-
 describe('test /Health Route', () => {
+  afterEach(() => {
+    vi.resetAllMocks();
+  });
   it('should return 200 OK when all services are healthy', async () => {
     mockedCheckDatabaseStatus.mockResolvedValue({ status: 'ok' });
     mockedCheckRedisStatus.mockResolvedValue({ status: 'ok' });
@@ -41,7 +39,7 @@ describe('test /Health Route', () => {
 
     expect(Array.isArray(res.body.checks)).toBe(true);
 
-    const checks: DependencyCheck[] = res.body.checks;
+    const checks: DependencyCheck[] = res.body.checks as DependencyCheck[];
     const dbCheck = checks.find((c: DependencyCheck) => c.name === 'database');
     const redisCheck = checks.find((c: DependencyCheck) => c.name === 'redis');
 
@@ -69,7 +67,7 @@ describe('test /Health Route', () => {
     expect(res.status).toBe(503);
     expect(res.body.status).toBe('error');
 
-    const checks: DependencyCheck[] = res.body.checks;
+    const checks: DependencyCheck[] = res.body.checks as DependencyCheck[];
     const dbCheck = checks.find((c: DependencyCheck) => c.name === 'database');
 
     if (!dbCheck) {
@@ -95,7 +93,7 @@ describe('test /Health Route', () => {
     expect(res.status).toBe(503);
     expect(res.body.status).toBe('error');
 
-    const checks: DependencyCheck[] = res.body.checks;
+    const checks: DependencyCheck[] = res.body.checks as DependencyCheck[];
     const redisCheck = checks.find((c: DependencyCheck) => c.name === 'redis');
 
     if (!redisCheck) {

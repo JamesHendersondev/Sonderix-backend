@@ -1,8 +1,9 @@
+import { authenticator } from 'otplib';
+import request from 'supertest';
 import createTestAccount from 'tests/helpers/auth.helper';
 import { describe, expect, it } from 'vitest';
-import request from 'supertest';
+
 import app from '@/app';
-import { authenticator } from 'otplib';
 
 describe('Test Suite for 2FA Setup', () => {
   it('should successfully set up TOTP for a user', async () => {
@@ -41,7 +42,7 @@ describe('Test Suite for 2FA Setup', () => {
 
     //--
 
-    const secret = res.body.manualEntryCode;
+    const secret = res.body.manualEntryCode as string;
     const token = authenticator.generate(secret);
 
     const res_2 = await request(app)

@@ -1,10 +1,11 @@
-import emailQueue from '@/lib/queue';
-import type { SanitizedUser } from '@/modules/auth/auth.types';
-import ErrorCodes from '@/shared/constants/error-codes';
 import request from 'supertest';
 import createTestAccount, { genPassword } from 'tests/helpers/auth.helper';
+import getToken from 'tests/utils/emailQueue.util';
 import { describe, expect, it } from 'vitest';
+
 import app from '@/app';
+import type { SanitizedUser } from '@/modules/auth/auth.types';
+import ErrorCodes from '@/shared/constants/error-codes';
 
 describe('Test Suite for Password Reset | /forgot-password, /reset-password', () => {
   it('should send the password reset email when request is made', async () => {
@@ -20,11 +21,7 @@ describe('Test Suite for Password Reset | /forgot-password, /reset-password', ()
     );
     expect(res.body.code).toBe('PASSWORD_RESET_SENT');
 
-    const token: string = (await emailQueue.getJobs(['waiting'])).find(
-      (job) =>
-        job.data.email === userData.email &&
-        job.name === 'send-password-reset-email'
-    )?.data.token;
+    const token = await getToken(userData.email);
 
     expect(token).toBeDefined();
     expect(typeof token).toBe('string');
@@ -35,11 +32,7 @@ describe('Test Suite for Password Reset | /forgot-password, /reset-password', ()
 
     await request(app).post('/forgot-password').send({ email: userData.email });
 
-    const token: string = (await emailQueue.getJobs(['waiting'])).find(
-      (job) =>
-        job.data.email === userData.email &&
-        job.name === 'send-password-reset-email'
-    )?.data.token;
+    const token = await getToken(userData.email);
 
     const newPassword = genPassword();
 
@@ -74,11 +67,7 @@ describe('Test Suite for Password Reset | /forgot-password, /reset-password', ()
 
     await request(app).post('/forgot-password').send({ email: userData.email });
 
-    const token: string = (await emailQueue.getJobs(['waiting'])).find(
-      (job) =>
-        job.data.email === userData.email &&
-        job.name === 'send-password-reset-email'
-    )?.data.token;
+    const token = await getToken(userData.email);
 
     const newPassword = genPassword();
 
@@ -120,7 +109,8 @@ describe('Test Suite for Password Reset | /forgot-password, /reset-password', ()
       .set('Accept', 'application/json')
       .set('authorization', `Bearer ${userLoginNew.body.data.accessToken}`);
 
-    const userFetchedData: SanitizedUser = testNewAccessToken.body.user;
+    const userFetchedData: SanitizedUser = testNewAccessToken.body
+      .user as SanitizedUser;
     expect(testNewAccessToken.status).toBe(200);
     expect(testNewAccessToken.body.message).toBe(
       'User data retrieved successfully'

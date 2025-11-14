@@ -1,7 +1,8 @@
 import request from 'supertest';
-import { describe, expect, it } from 'vitest';
-import app from '@/app';
 import createTestAccount from 'tests/helpers/auth.helper';
+import { describe, expect, it } from 'vitest';
+
+import app from '@/app';
 import ErrorCodes from '@/shared/constants/error-codes';
 
 const extractCookie = (
@@ -48,7 +49,7 @@ describe('CSRF protection flow', () => {
       .get('/csrf-token')
       .set('Authorization', `Bearer ${user.accessToken}`);
 
-    const csrfToken = csrfResponse.body.csrfToken;
+    const csrfToken = csrfResponse.body.csrfToken as string;
     const csrfCookie = extractCookie(
       csrfResponse.headers['set-cookie'],
       '_csrf'
