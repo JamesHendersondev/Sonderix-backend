@@ -109,7 +109,7 @@ router.post(
  *               $ref: '#/components/schemas/ErrorResponse'
  */
 router.get(
-  '/api/v1/auth/verify-email',
+  '/verify-email',
   validate(validateSchema.verifyEmailSchema),
   controller.verifyEmail
 );
@@ -439,7 +439,7 @@ router.post('/logout', authMiddleware, controller.logout);
  *                         type: boolean
  */
 
-router.get('/api/v1/auth/sessions', authMiddleware, controller.listSessions);
+router.get('/sessions', authMiddleware, controller.listSessions);
 
 /**
  * @openapi
@@ -455,11 +455,7 @@ router.get('/api/v1/auth/sessions', authMiddleware, controller.listSessions);
  *         description: given specific session has been deleted.
  */
 
-router.delete(
-  '/api/v1/auth/sessions/:sessionId',
-  authMiddleware,
-  controller.revokeSession
-);
+router.delete('/sessions/:sessionId', authMiddleware, controller.revokeSession);
 
 /**
  * @openapi

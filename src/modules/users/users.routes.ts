@@ -342,7 +342,7 @@ router.patch(
 
 /**
  * @openapi
- * /me/password:
+ * /me/email:
  *   post:
  *     tags:
  *       - Users

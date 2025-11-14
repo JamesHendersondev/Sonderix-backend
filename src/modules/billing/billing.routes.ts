@@ -11,7 +11,7 @@ const router = express.Router();
 
 /**
  * @openapi
- * /billing/create-checkout-session:
+ * /create-checkout-session:
  *   post:
  *     tags:
  *       - Billing
@@ -66,7 +66,7 @@ router.post(
 
 /**
  * @openapi
- * /billing/pro-feature:
+ * /pro-feature:
  *   get:
  *     tags:
  *       - Billing
