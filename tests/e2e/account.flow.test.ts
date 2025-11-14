@@ -21,7 +21,7 @@ describe('Test Suite for Password Reset | /forgot-password, /reset-password', ()
     );
     expect(res.body.code).toBe('PASSWORD_RESET_SENT');
 
-    const token = await getToken(userData.email);
+    const token = await getToken(userData.email, 'send-password-reset-email');
 
     expect(token).toBeDefined();
     expect(typeof token).toBe('string');
@@ -32,7 +32,7 @@ describe('Test Suite for Password Reset | /forgot-password, /reset-password', ()
 
     await request(app).post('/forgot-password').send({ email: userData.email });
 
-    const token = await getToken(userData.email);
+    const token = await getToken(userData.email, 'send-password-reset-email');
 
     const newPassword = genPassword();
 
@@ -67,7 +67,7 @@ describe('Test Suite for Password Reset | /forgot-password, /reset-password', ()
 
     await request(app).post('/forgot-password').send({ email: userData.email });
 
-    const token = await getToken(userData.email);
+    const token = await getToken(userData.email, 'send-password-reset-email');
 
     const newPassword = genPassword();
 

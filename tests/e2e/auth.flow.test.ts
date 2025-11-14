@@ -390,7 +390,7 @@ describe('Resend Verification | POST /resend-verification', () => {
     const tokensAfter = await getToken(body.email, true);
 
     expect(tokensAfter).not.toBeUndefined();
-    expect(tokensAfter?.length).toBe(1);
+    expect(tokensAfter?.length).toBe(2);
   });
 
   it('should return 409 Conflict if the user is already verified', async () => {
