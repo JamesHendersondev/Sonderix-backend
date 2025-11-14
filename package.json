@@ -1,6 +1,7 @@
 {
   "name": "sonderix-backend",
   "version": "1.0.0",
+  "type": "module",
   "description": "Backend platform for the Sonderix service.",
   "private": true,
   "main": "dist/index.js",
