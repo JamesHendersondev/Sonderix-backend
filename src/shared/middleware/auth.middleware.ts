@@ -1,10 +1,10 @@
-import { NextFunction, Request, Response } from 'express';
+import type { NextFunction, Request, Response } from 'express';
+
+import { env } from '@/config/env';
+import { cacheRepository } from '@/modules/auth/auth.cache';
 import ErrorCodes from '@/shared/constants/error-codes';
 import AppError from '@/shared/utils/api-error';
 import * as jwtUtils from '@/shared/utils/jwt';
-import { Role } from '@prisma/client';
-import { env } from '@/config/env';
-import { cacheRepository } from '@/modules/auth/auth.cache';
 
 const authMiddleware = async (
   req: Request,
@@ -12,7 +12,9 @@ const authMiddleware = async (
   next: NextFunction
 ) => {
   const authHeader = req.get('Authorization');
-  const refreshToken = req.cookies[env.COOKIE_REFRESH_NAME];
+  const refreshToken = req.cookies[env.COOKIE_REFRESH_NAME] as
+    | string
+    | undefined;
 
   if (!authHeader && !refreshToken) {
     throw new AppError({
@@ -47,7 +49,7 @@ const authMiddleware = async (
   }
 
   req.user = {
-    role: userPayload.role as Role,
+    role: userPayload.role,
     userId: session?.userId,
     sessionID: session.id,
   };

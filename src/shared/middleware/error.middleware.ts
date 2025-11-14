@@ -1,11 +1,12 @@
-import { Request, Response, NextFunction } from 'express';
-import type { HttpError } from 'http-errors';
 import { format } from 'date-fns';
-import AppError from '@/shared/utils/api-error';
-import { logger } from '@/lib/logger';
+import type { Request, Response } from 'express';
+import type { HttpError } from 'http-errors';
+
 import { env } from '@/config/env';
+import { logger } from '@/lib/logger';
 import ErrorCodes from '@/shared/constants/error-codes';
 import { invalidCsrfTokenError } from '@/shared/middleware/csrf.middleware';
+import AppError from '@/shared/utils/api-error';
 
 interface ErrorDetails {
   name: string;
@@ -43,7 +44,7 @@ const formatDateTime = () => {
         ErrorCodes.GENERAL.INTERNAL_SERVER_ERROR.code
       );
     }
-    throw new Error(`An unexpected An unexpected error occurred: ${error}`);
+    throw new Error(`An unexpected error occurred: ${String(error)}`);
   }
 };
 
@@ -144,7 +145,10 @@ const handleError = (
       status: ErrorCodes.GENERAL.UNEXPECTED_ERROR.statusCode,
       code: ErrorCodes.GENERAL.UNEXPECTED_ERROR.code,
     };
-  } catch (err) {
+  } catch (err: unknown) {
+    if (err instanceof AppError) {
+      throw err;
+    }
     return {
       message: ErrorCodes.GENERAL.UNEXPECTED_ERROR.message,
       status: ErrorCodes.GENERAL.UNEXPECTED_ERROR.statusCode,
@@ -153,18 +157,14 @@ const handleError = (
   }
 };
 
-const errorMiddleware = async (
-  err: Error,
-  req: Request,
-  res: Response,
-  next: NextFunction
-): Promise<void> => {
-  const { message, code, status } = await handleError(err, req);
+const errorMiddleware = (err: Error, req: Request, res: Response): void => {
+  const { message, code, status } = handleError(err, req);
+
   if (res.headersSent) {
     return;
   }
 
-  if (code) res.status(status).json({ message, code });
+  res.status(status).json({ message, code });
 };
 
 export default errorMiddleware;
