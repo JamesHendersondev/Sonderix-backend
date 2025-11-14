@@ -1,14 +1,12 @@
+import type { Role } from '@prisma/client';
+import jwt from 'jsonwebtoken';
+import { describe, expect, it } from 'vitest';
+
 import { env } from '@/config/env';
 import ErrorCodes from '@/shared/constants/error-codes';
-import jwt, { SignOptions } from 'jsonwebtoken';
 import AppError from '@/shared/utils/api-error';
-import {
-  AccessTokenPayload,
-  signAccessToken,
-  verifyAccessToken,
-} from '@/shared/utils/jwt';
-import { Role } from '@prisma/client';
-import { describe, expect, it } from 'vitest';
+import type { AccessTokenPayload } from '@/shared/utils/jwt';
+import { signAccessToken, verifyAccessToken } from '@/shared/utils/jwt';
 
 describe('Test Suite for jwt Functions', () => {
   it('Test Suite for `signAccessToken` and `verifyAccessToken`', () => {
