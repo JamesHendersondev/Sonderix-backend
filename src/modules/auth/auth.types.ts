@@ -1,4 +1,4 @@
-import { User, VerificationTokenPurpose } from '@prisma/client';
+import type { User, VerificationTokenPurpose } from '@prisma/client';
 
 export type RegisterUserData = {
   name?: string;

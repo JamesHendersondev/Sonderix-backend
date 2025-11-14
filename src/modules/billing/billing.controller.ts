@@ -1,12 +1,13 @@
-import { RequestHandler } from 'express';
-import { stripe } from '@/config/stripe';
-import Stripe from 'stripe';
+import type { RequestHandler } from 'express';
+import type Stripe from 'stripe';
+
 import { env } from '@/config/env';
-import ErrorCodes from '@/shared/constants/error-codes';
-import AppError from '@/shared/utils/api-error';
+import { stripe } from '@/config/stripe';
+import type { createCheckoutSessionSchemaType } from '@/modules/billing/billing.dto';
 import * as billingService from '@/modules/billing/billing.service';
-import { TypedRequestHandler } from '@/shared/types/express.types';
-import { createCheckoutSessionSchemaType } from '@/modules/billing/billing.dto';
+import ErrorCodes from '@/shared/constants/error-codes';
+import type { TypedRequestHandler } from '@/shared/types/express.types';
+import AppError from '@/shared/utils/api-error';
 
 const handleStripeWebhook: RequestHandler = async (req, res, next) => {
   try {
@@ -25,11 +26,14 @@ const handleStripeWebhook: RequestHandler = async (req, res, next) => {
 
     try {
       event = stripe.webhooks.constructEvent(
-        req.body,
+        req.body as Buffer,
         signature,
         env.STRIPE_WEBHOOK_SECRET
       );
-    } catch (error) {
+    } catch (err: unknown) {
+      if (err instanceof AppError) {
+        throw err;
+      }
       throw new AppError({
         message: ErrorCodes.VALIDATION.INVALID_WEBHOOK_SIGNATURE.message,
         statusCode: ErrorCodes.VALIDATION.INVALID_WEBHOOK_SIGNATURE.statusCode,
@@ -66,4 +70,4 @@ const getProFeature: RequestHandler = (req, res) => {
   });
 };
 
-export { handleStripeWebhook, createCheckoutSession, getProFeature };
+export { createCheckoutSession, getProFeature, handleStripeWebhook };

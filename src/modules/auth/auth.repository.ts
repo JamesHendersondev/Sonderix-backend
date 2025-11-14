@@ -1,10 +1,12 @@
-import { BaseRepository } from '@/shared/utils/base-repository';
-import { cacheRepository } from './auth.cache';
-import { Prisma, Session } from '@prisma/client';
+import type { Prisma, Session } from '@prisma/client';
 import { isBefore, min } from 'date-fns';
+
 import { env } from '@/config/env';
-import AppError from '@/shared/utils/api-error';
 import ErrorCodes from '@/shared/constants/error-codes';
+import AppError from '@/shared/utils/api-error';
+import { BaseRepository } from '@/shared/utils/base-repository';
+
+import { cacheRepository } from './auth.cache';
 
 type UpdateSession = {
   sessionId: string;
@@ -87,8 +89,8 @@ class AuthRepository extends BaseRepository {
           userId,
           tokenHash: hashedToken,
           expires: min([
-            new Date(now + Number(env.REFRESH_TOKEN_ABSOLUTE_TTL) * 1000),
-            new Date(now + Number(env.REFRESH_TOKEN_IDLE_TTL) * 1000),
+            new Date(now + env.REFRESH_TOKEN_ABSOLUTE_TTL * 1000),
+            new Date(now + env.REFRESH_TOKEN_IDLE_TTL * 1000),
           ]),
         },
       });
@@ -238,7 +240,7 @@ class AuthRepository extends BaseRepository {
         async (sessionId) =>
           await cacheRepository
             .clearSessionCache(sessionId)
-            .catch((err: Error) => {
+            .catch((err: unknown) => {
               console.error(`Failed to clear session ${sessionId}:`, err);
             })
       );

@@ -1,10 +1,11 @@
-import express from 'express';
 import { Plan } from '@prisma/client';
+import express from 'express';
+
 import * as billingController from '@/modules/billing/billing.controller';
+import { createCheckoutSessionSchema } from '@/modules/billing/billing.dto';
 import authMiddleware from '@/shared/middleware/auth.middleware';
 import checkSubscription from '@/shared/middleware/subscription.middleware';
 import validate from '@/shared/middleware/validate.middleware';
-import { createCheckoutSessionSchema } from '@/modules/billing/billing.dto';
 
 const router = express.Router();
 
