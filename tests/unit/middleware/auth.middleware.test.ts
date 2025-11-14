@@ -1,11 +1,12 @@
 import type { Request, Response } from 'express';
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { cacheRepository } from '@/modules/auth/auth.cache';
+import ErrorCodes from '@/shared/constants/error-codes';
 import authMiddleware from '@/shared/middleware/auth.middleware';
 import AppError from '@/shared/utils/api-error';
-import * as jwtUtils from '@/shared/utils/jwt';
-import { cacheRepository } from '@/modules/auth/auth.cache';
 import type { AccessTokenPayload } from '@/shared/utils/jwt';
-import ErrorCodes from '@/shared/constants/error-codes';
+import * as jwtUtils from '@/shared/utils/jwt';
 
 vi.mock('@/modules/auth/auth.cache', () => ({
   cacheRepository: {

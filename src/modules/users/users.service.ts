@@ -63,16 +63,12 @@ const updateUserProfile = async (
   return updatedUser;
 };
 
-const generateAvatarUploadUrlService = async (
+const generateAvatarUploadUrlService = (
   userId: string,
   contentType: string,
   fileSize: number
-): Promise<GenerateSignedUploadType> => {
-  const createUrl = await generateAvatarUploadUrl(
-    userId,
-    contentType,
-    fileSize
-  );
+): GenerateSignedUploadType => {
+  const createUrl = generateAvatarUploadUrl(userId, contentType, fileSize);
 
   return createUrl;
 };
@@ -81,7 +77,7 @@ const confirmAvatarUpload = async (
   userId: string,
   uploadResult: ConfirmAvatarUploadPayload
 ): Promise<SanitizedUser> => {
-  const isVerified = await verifyUploadResponse(uploadResult);
+  const isVerified = verifyUploadResponse(uploadResult);
 
   if (!isVerified) {
     throw new AppError({

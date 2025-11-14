@@ -1,10 +1,11 @@
-import { PrismaClient } from '@prisma/client';
+import type { PrismaClient } from '@prisma/client';
 import type { Redis } from 'ioredis';
+
+import { logger } from '@/lib/logger';
 import prisma from '@/lib/prisma';
 import redis from '@/lib/redis';
-import AppError from '@/shared/utils/api-error';
 import ErrorCodes from '@/shared/constants/error-codes';
-import { logger } from '@/lib/logger';
+import AppError from '@/shared/utils/api-error';
 
 interface CacheOptions {
   key: string;
@@ -59,9 +60,9 @@ abstract class BaseRepository {
     }
   }
 
-  protected async setCache<T>(
+  protected async setCache(
     key: string,
-    value: T,
+    value: unknown,
     ttl: number = 3600
   ): Promise<void> {
     try {

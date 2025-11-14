@@ -1,4 +1,5 @@
 import '@/config/env';
+
 import { logger } from '@/lib/logger';
 import prisma from '@/lib/prisma';
 import redis from '@/lib/redis';
@@ -26,7 +27,7 @@ const pingRedis = async (): Promise<void> => {
     ]);
 
     if (result !== 'PONG') {
-      throw new Error(`Unexpected ping response: ${result}`);
+      throw new Error(`Unexpected ping response: ${String(result)}`);
     }
 
     console.log('    Redis connected');
