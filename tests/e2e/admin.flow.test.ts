@@ -22,7 +22,7 @@ describe('Test Suite for Admin User Listing', () => {
     const user_2 = await createTestAccount('MEMBER');
 
     const res = await request('admin.listUsers')
-      .set('Authorization', `Bearer ${user_2.accessToken}`)
+      .set('Authorization', user_2.accessToken)
       .set('Cookie', user_2.refreshTokenCookie);
 
     expect(res.status).toBe(ErrorCodes.GENERAL.FORBIDDEN.statusCode);

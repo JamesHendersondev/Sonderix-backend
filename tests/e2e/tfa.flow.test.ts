@@ -12,7 +12,7 @@ describe('Test Suite for 2FA Setup', () => {
     const res = await request(app)
       .post('/api/v1/tfa/setup')
       .set('Accept', 'application/json')
-      .set('authorization', `Bearer ${userData.accessToken}`)
+      .set('Authorization', userData.accessToken)
       .set('Cookie', cookieHeader)
       .set('X-CSRF-Token', userData.csrfToken);
     //
@@ -29,7 +29,7 @@ describe('Test Suite for 2FA Setup', () => {
     const res = await request(app)
       .post('/api/v1/tfa/setup')
       .set('Accept', 'application/json')
-      .set('authorization', `Bearer ${userData.accessToken}`)
+      .set('Authorization', userData.accessToken)
       .set('Cookie', cookieHeader)
       .set('X-CSRF-Token', userData.csrfToken);
 
@@ -48,7 +48,7 @@ describe('Test Suite for 2FA Setup', () => {
     const res_2 = await request(app)
       .post('/api/v1/tfa/enable')
       .set('Accept', 'application/json')
-      .set('authorization', `Bearer ${userData.accessToken}`)
+      .set('Authorization', userData.accessToken)
       .set('Cookie', cookieHeader)
       .set('X-CSRF-Token', userData.csrfToken)
       .send({

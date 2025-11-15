@@ -28,7 +28,7 @@ describe('CSRF protection flow', () => {
 
     const response = await request(app)
       .post('/api/v1/auth/logout')
-      .set('Authorization', `Bearer ${user.accessToken}`)
+      .set('Authorization', user.accessToken)
       .set('Cookie', user.refreshTokenCookie);
 
     expect(response.status).toBe(
@@ -47,7 +47,7 @@ describe('CSRF protection flow', () => {
 
     const csrfResponse = await request(app)
       .get('/api/v1/auth/csrf-token')
-      .set('Authorization', `Bearer ${user.accessToken}`);
+      .set('Authorization', user.accessToken);
 
     const csrfToken = csrfResponse.body.csrfToken as string;
     const csrfCookie = extractCookie(
@@ -57,7 +57,7 @@ describe('CSRF protection flow', () => {
 
     const response = await request(app)
       .post('/api/v1/auth/logout')
-      .set('Authorization', `Bearer ${user.accessToken}`)
+      .set('Authorization', user.accessToken)
       .set('Cookie', `${user.refreshTokenCookie}; ${csrfCookie}`)
       .set('X-CSRF-Token', csrfToken);
 
@@ -70,7 +70,7 @@ describe('CSRF protection flow', () => {
 
     const csrfResponse = await request(app)
       .get('/api/v1/auth/csrf-token')
-      .set('Authorization', `Bearer ${user.accessToken}`);
+      .set('Authorization', user.accessToken);
 
     const csrfCookie = extractCookie(
       csrfResponse.headers['set-cookie'],
@@ -79,7 +79,7 @@ describe('CSRF protection flow', () => {
 
     const response = await request(app)
       .post('/api/v1/auth/logout')
-      .set('Authorization', `Bearer ${user.accessToken}`)
+      .set('Authorization', user.accessToken)
       .set('Cookie', `${user.refreshTokenCookie}; ${csrfCookie}`)
       .set('X-CSRF-Token', 'invalid-token');
 

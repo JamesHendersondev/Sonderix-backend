@@ -1,13 +1,13 @@
 import { randomUUID } from 'node:crypto';
 
 import { Plan, SubscriptionStatus } from '@prisma/client';
-import request from 'supertest';
 import createTestAccount from 'tests/helpers/auth.helper';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import app from '@/app';
 import prisma from '@/lib/prisma';
 import { userGuardService } from '@/modules/users/user-guard.service';
+
+import request from '../utils/Wrapper/request';
 
 const { createSessionSpy, createCustomerSpy } = vi.hoisted(() => ({
   createSessionSpy: vi.fn().mockResolvedValue({
@@ -49,9 +49,8 @@ describe('Test Suite for Billing Endpoints', () => {
     const agent = await createTestAccount();
     const cookieHeader = `${agent.refreshTokenCookie}; ${agent.csrfCookie}`;
 
-    const res = await request(app)
-      .post('/api/v1/billing/create-checkout-session')
-      .set('Authorization', `Bearer ${agent.accessToken}`)
+    const res = await request('billing.createCheckoutSession')
+      .set('Authorization', agent.accessToken)
       .set('Cookie', cookieHeader)
       .set('X-CSRF-Token', agent.csrfToken)
       .send({ plan: 'PRO' });
@@ -65,9 +64,10 @@ describe('Test Suite for Billing Endpoints', () => {
   it('should deny access to a pro feature for a user without a subscription', async () => {
     const agent = await createTestAccount();
 
-    const res = await request(app)
-      .get('/api/v1/billing/pro-feature')
-      .set('Authorization', `Bearer ${agent.accessToken}`);
+    const res = await request('billing.proFeature').set(
+      'Authorization',
+      agent.accessToken
+    );
 
     expect(res.status).toBe(403);
   });
@@ -86,9 +86,10 @@ describe('Test Suite for Billing Endpoints', () => {
       },
     });
 
-    const res = await request(app)
-      .get('/api/v1/billing/pro-feature')
-      .set('Authorization', `Bearer ${agent.accessToken}`);
+    const res = await request('billing.proFeature').set(
+      'Authorization',
+      agent.accessToken
+    );
 
     expect(res.status).toBe(200);
   });

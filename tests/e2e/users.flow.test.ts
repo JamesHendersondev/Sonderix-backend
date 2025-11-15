@@ -69,7 +69,7 @@ describe('User Data Retrieval | GET /users/me', () => {
     const res = await request(app)
       .get('/api/v1/users/me')
       .set('Accept', 'application/json')
-      .set('authorization', `Bearer ${userData.accessToken}`);
+      .set('Authorization', userData.accessToken);
 
     const userFetchedData: SanitizedUser = res.body.user as SanitizedUser;
     expect(res.status).toBe(200);
@@ -138,7 +138,7 @@ describe('User Data Retrieval | GET /users/me', () => {
     const res = await request(app)
       .get('/api/v1/users/me')
       .set('Accept', 'application/json')
-      .set('authorization', `Bearer ${expiredToken}`);
+      .set('Authorization', expiredToken);
 
     expect(res.status).toBe(ErrorCodes.AUTH.TOKEN_EXPIRED.statusCode);
     expect(res.body.message).toBe(ErrorCodes.AUTH.TOKEN_EXPIRED.message);
@@ -151,7 +151,7 @@ describe('User Data Retrieval | GET /users/me', () => {
     const res = await request(app)
       .patch('/api/v1/users/me')
       .set('Accept', 'application/json')
-      .set('authorization', `Bearer ${user.accessToken}`)
+      .set('Authorization', user.accessToken)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie)
       .send({
@@ -184,7 +184,7 @@ describe('User Data Retrieval | GET /users/me', () => {
     const res = await request(app)
       .patch('/api/v1/users/me')
       .set('Accept', 'application/json')
-      .set('authorization', `Bearer ${user.accessToken}`)
+      .set('Authorization', user.accessToken)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie)
       .send({
@@ -202,7 +202,7 @@ describe('User Data Retrieval | GET /users/me', () => {
     const res = await request(app)
       .patch('/api/v1/users/me')
       .set('Accept', 'application/json')
-      .set('authorization', `Bearer ${user.accessToken}`)
+      .set('Authorization', user.accessToken)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie)
       .send({});
@@ -245,7 +245,7 @@ describe('Avatar Upload Flow', () => {
     const signedUrlRes = await request(app)
       .post('/api/v1/users/me/avatar-upload-url')
       .set('Accept', 'application/json')
-      .set('authorization', `Bearer ${user.accessToken}`)
+      .set('Authorization', user.accessToken)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie)
       .send({
@@ -264,7 +264,7 @@ describe('Avatar Upload Flow', () => {
     const confirmRes = await request(app)
       .post('/api/v1/users/me/avatar')
       .set('Accept', 'application/json')
-      .set('authorization', `Bearer ${user.accessToken}`)
+      .set('Authorization', user.accessToken)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie)
       .send(fakeCloudinaryResponse);
@@ -289,7 +289,7 @@ describe('Avatar Upload Flow', () => {
     const meRes = await request(app)
       .get('/api/v1/users/me')
       .set('Accept', 'application/json')
-      .set('authorization', `Bearer ${user.accessToken}`);
+      .set('Authorization', user.accessToken);
 
     expect(meRes.status).toBe(200);
     expect(meRes.body.user.avatarUrl).toBe(
@@ -313,7 +313,7 @@ describe('Avatar Upload Flow', () => {
     const signedUrlRes = await request(app)
       .post('/api/v1/users/me/avatar-upload-url')
       .set('Accept', 'application/json')
-      .set('authorization', `Bearer ${user.accessToken}`)
+      .set('Authorization', user.accessToken)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie)
       .send({
@@ -326,7 +326,7 @@ describe('Avatar Upload Flow', () => {
     const confirmRes = await request(app)
       .post('/api/v1/users/me/avatar')
       .set('Accept', 'application/json')
-      .set('authorization', `Bearer ${user.accessToken}`)
+      .set('Authorization', user.accessToken)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie)
       .send(fakeCloudinaryResponse);
@@ -347,7 +347,7 @@ describe('Avatar Upload Flow', () => {
     const meRes = await request(app)
       .get('/api/v1/users/me')
       .set('Accept', 'application/json')
-      .set('authorization', `Bearer ${user.accessToken}`);
+      .set('Authorization', user.accessToken);
 
     expect(meRes.status).toBe(200);
     expect(meRes.body.user.avatarUrl).toBeNull();
@@ -361,7 +361,7 @@ describe('Avatar Upload Flow', () => {
     const signedUrlRes = await request(app)
       .post('/api/v1/users/me/avatar-upload-url')
       .set('Accept', 'application/json')
-      .set('authorization', `Bearer ${user.accessToken}`)
+      .set('Authorization', user.accessToken)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie)
       .send({
@@ -374,7 +374,7 @@ describe('Avatar Upload Flow', () => {
     const confirmRes = await request(app)
       .post('/api/v1/users/me/avatar')
       .set('Accept', 'application/json')
-      .set('authorization', `Bearer ${user.accessToken}`)
+      .set('Authorization', user.accessToken)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie)
       .send(fakeCloudinaryResponse);
@@ -397,7 +397,7 @@ describe('Session Testing', () => {
 
     const res = await request(app)
       .patch('/api/v1/users/me/password')
-      .set('authorization', `Bearer ${user.accessToken}`)
+      .set('Authorization', user.accessToken)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie)
       .send({
@@ -436,7 +436,7 @@ describe('Session Testing', () => {
 
     const res = await request(app)
       .patch('/api/v1/users/me/password')
-      .set('authorization', `Bearer ${user.accessToken}`)
+      .set('Authorization', user.accessToken)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie)
       .send({
@@ -469,7 +469,7 @@ describe('Session Testing', () => {
 
     const res = await request(app)
       .patch('/api/v1/users/me/password')
-      .set('authorization', `Bearer ${tokenDevice1}`)
+      .set('Authorization', tokenDevice1)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie)
       .send({
@@ -482,7 +482,7 @@ describe('Session Testing', () => {
 
     const res_device_1 = await request(app)
       .get('/api/v1/users/me')
-      .set('authorization', `Bearer ${tokenDevice1}`)
+      .set('Authorization', tokenDevice1)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie);
 
@@ -491,7 +491,7 @@ describe('Session Testing', () => {
 
     const res_device_2 = await request(app)
       .get('/api/v1/users/me')
-      .set('authorization', `Bearer ${tokenDevice2}`)
+      .set('Authorization', tokenDevice2)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie);
 
@@ -510,7 +510,7 @@ describe('Session Testing', () => {
 
     const res = await request(app)
       .post('/api/v1/users/me/email')
-      .set('authorization', `Bearer ${user.accessToken}`)
+      .set('Authorization', user.accessToken)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie)
       .send({ newEmail: new_Email, currentPassword: user.password });
@@ -544,7 +544,7 @@ describe('Session Testing', () => {
 
     const res = await request(app)
       .post('/api/v1/users/me/email')
-      .set('authorization', `Bearer ${user_A.accessToken}`)
+      .set('Authorization', user_A.accessToken)
       .set('X-CSRF-Token', user_A.csrfToken)
       .set('Cookie', user_A.csrfCookie)
       .send({ newEmail: user_B.email, currentPassword: user_A.password });
