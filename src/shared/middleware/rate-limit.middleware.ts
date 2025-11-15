@@ -3,6 +3,7 @@ import type { RateLimiterRes } from 'rate-limiter-flexible';
 import { RateLimiterRedis } from 'rate-limiter-flexible';
 
 import redis from '@/lib/redis';
+import ErrorCodes from '@/shared/constants/error-codes';
 import AppError from '@/shared/utils/api-error';
 
 const authLimiter = new RateLimiterRedis({
@@ -68,13 +69,15 @@ const rateLimiterMiddleware = (
         const message =
           customMessage ||
           (limiter === authLimiter
-            ? 'Too many requests, please try again after 15 minutes.'
-            : 'You have sent too many requests in a given amount of time.');
+            ? ErrorCodes.GENERAL.AUTH_LIMIT_EXCEEDED.message
+            : ErrorCodes.GENERAL.API_LIMIT_EXCEEDED.message);
 
-        return res.status(429).json({
-          code: 'TOO_MANY_REQUESTS',
-          message,
-        });
+        return res
+          .status(ErrorCodes.GENERAL.API_LIMIT_EXCEEDED.statusCode)
+          .json({
+            code: ErrorCodes.GENERAL.API_LIMIT_EXCEEDED.code,
+            message,
+          });
       }
 
       if (error instanceof AppError) {

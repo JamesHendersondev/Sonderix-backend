@@ -57,6 +57,7 @@ import rateLimiterMiddleware, {
   apiLimiter,
   authLimiter,
 } from '@/shared/middleware/rate-limit.middleware';
+import ErrorCodes from '@/shared/constants/error-codes';
 
 interface MockRequest {
   ip?: string;
@@ -170,8 +171,8 @@ describe('rateLimiterMiddleware', () => {
 
     expect(res.status).toHaveBeenCalledWith(429);
     expect(res.json).toHaveBeenCalledWith({
-      code: 'TOO_MANY_REQUESTS',
-      message: 'You have sent too many requests in a given amount of time.',
+      code: ErrorCodes.GENERAL.API_LIMIT_EXCEEDED.code,
+      message: ErrorCodes.GENERAL.API_LIMIT_EXCEEDED.message,
     });
 
     expect(next).not.toHaveBeenCalled();
@@ -199,8 +200,8 @@ describe('rateLimiterMiddleware', () => {
     expect(res.status).toHaveBeenCalledWith(429);
 
     expect(res.json).toHaveBeenCalledWith({
-      code: 'TOO_MANY_REQUESTS',
-      message: 'Too many requests, please try again after 15 minutes.',
+      code: ErrorCodes.GENERAL.API_LIMIT_EXCEEDED.code,
+      message: ErrorCodes.GENERAL.AUTH_LIMIT_EXCEEDED.message,
     });
 
     expect(next).not.toHaveBeenCalled();
@@ -231,7 +232,7 @@ describe('rateLimiterMiddleware', () => {
     expect(res.status).toHaveBeenCalledWith(429);
 
     expect(res.json).toHaveBeenCalledWith({
-      code: 'TOO_MANY_REQUESTS',
+      code: ErrorCodes.GENERAL.API_LIMIT_EXCEEDED.code,
       message: customMessage,
     });
   });
