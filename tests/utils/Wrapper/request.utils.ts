@@ -54,6 +54,8 @@ const ENDPOINT_MAP = {
   'users.avatarConfirm': { path: '/users/me/avatar', method: 'POST' },
   'users.changePassword': { path: '/users/me/password', method: 'PATCH' },
   'users.changeEmail': { path: '/users/me/email', method: 'POST' },
+
+  'global.health': { path: '/health', method: 'GET' },
 } as const;
 
 const getEndpointConfig = (key: string): EndpointConfig | undefined => {

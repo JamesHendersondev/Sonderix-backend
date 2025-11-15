@@ -1,9 +1,9 @@
-import request from 'supertest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import app from '@/app';
 import type { DependencyCheck } from '@/modules/health/health.controller';
 import type { healthRepository } from '@/modules/health/health.repository';
+
+import request from '../utils/Wrapper/request';
 
 type HealthRepositoryInstance = typeof healthRepository;
 
@@ -32,7 +32,7 @@ describe('test /Health Route', () => {
     mockedCheckDatabaseStatus.mockResolvedValue({ status: 'ok' });
     mockedCheckRedisStatus.mockResolvedValue({ status: 'ok' });
 
-    const res = await request(app).get('/api/v1/health');
+    const res = await request('global.health');
 
     expect(res.status).toBe(200);
     expect(res.body.status).toBe('ok');
@@ -62,7 +62,7 @@ describe('test /Health Route', () => {
 
     mockedCheckRedisStatus.mockResolvedValueOnce({ status: 'ok' });
 
-    const res = await request(app).get('/api/v1/health');
+    const res = await request('global.health');
 
     expect(res.status).toBe(503);
     expect(res.body.status).toBe('error');
@@ -88,7 +88,7 @@ describe('test /Health Route', () => {
       error: 'Connection failed',
     });
 
-    const res = await request(app).get('/api/v1/health');
+    const res = await request('global.health');
 
     expect(res.status).toBe(503);
     expect(res.body.status).toBe('error');
