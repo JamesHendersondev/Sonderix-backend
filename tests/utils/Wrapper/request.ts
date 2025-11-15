@@ -24,6 +24,23 @@ const DEFAULT_HEADERS: Record<string, string> = {
   Accept: 'application/json',
 };
 
+/**
+ * Request Wrapper for Testing
+ *
+ * Features:
+ * 1. Endpoint shortcuts: request('auth.login') - Uses predefined ENDPOINT_MAP
+ * 2. Parametrized routes: request('auth.deleteSession', sessionId) - Auto-replaces :params
+ * 3. Direct paths: request().delete('/custom/path') - Bypass ENDPOINT_MAP
+ * 4. Base URL support: request().delete('base', '/sessions/123') - Prepends base path
+ * 5. Request logging: Detailed request/response logging (configurable)
+ *
+ * Usage:
+ * - Shorthand: request('auth.login').send({ email, password })
+ * - With param: request('auth.deleteSession', sessionId).set('Authorization', token)
+ * - Direct: request().post('/custom/endpoint').send(data)
+ * - With base: request().delete('base', '/sessions/123').set('Cookie', cookie)
+ */
+
 const enhanceRequest = (
   req: Test,
   headers: Record<string, string>,
