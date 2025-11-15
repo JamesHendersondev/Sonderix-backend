@@ -235,4 +235,24 @@ describe('rateLimiterMiddleware', () => {
       message: customMessage,
     });
   });
+
+  it('calls next() when limiter.consume throws an AppError instance', async () => {
+    const limiter = {
+      points: 10,
+
+      consume: vi.fn().mockRejectedValue(new AppError('app-level', 401)),
+    };
+
+    const req = makeReq();
+    const res = makeRes();
+    const next = vi.fn();
+
+    const mw = rateLimiterMiddleware(limiter as unknown as RateLimiterRedis);
+
+    await mw(req, res as unknown as Response, next);
+
+    expect(next).toHaveBeenCalledTimes(1);
+
+    expect(res.status).not.toHaveBeenCalledWith(429);
+  });
 });
