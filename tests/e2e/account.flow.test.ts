@@ -11,9 +11,9 @@ describe('Test Suite for Password Reset | account.forgotPassword, account.resetP
   it('should send the password reset email when request is made', async () => {
     const userData = await createTestAccount();
 
-    const res = await request()
-      .post('account.forgotPassword')
-      .send({ email: userData.email });
+    const res = await request('account.forgotPassword').send({
+      email: userData.email,
+    });
 
     expect(res.status).toBe(200);
     expect(res.body.message).toBe(
@@ -30,17 +30,16 @@ describe('Test Suite for Password Reset | account.forgotPassword, account.resetP
   it('should reset the password and block the old password login', async () => {
     const userData = await createTestAccount();
 
-    await request()
-      .post('account.forgotPassword')
-      .send({ email: userData.email });
+    await request('account.forgotPassword').send({ email: userData.email });
 
     const token = await getToken(userData.email, 'send-password-reset-email');
 
     const newPassword = genPassword();
 
-    const resResetPassword = await request()
-      .post('account.resetPassword')
-      .send({ token, password: newPassword });
+    const resResetPassword = await request('account.resetPassword').send({
+      token,
+      password: newPassword,
+    });
 
     expect(resResetPassword.status).toBe(200);
     expect(resResetPassword.body.message).toBe(
@@ -50,7 +49,7 @@ describe('Test Suite for Password Reset | account.forgotPassword, account.resetP
     //---------------
     // Try to login with Old Password and get an Error
 
-    const userLoginOld = await request().post('/auth/login').send({
+    const userLoginOld = await request('auth.login').send({
       email: userData.email,
       password: userData.password,
     });
@@ -67,22 +66,21 @@ describe('Test Suite for Password Reset | account.forgotPassword, account.resetP
   it('should allow login with new password and refresh the session tokens', async () => {
     const userData = await createTestAccount();
 
-    await request()
-      .post('account.forgotPassword')
-      .send({ email: userData.email });
+    await request('account.forgotPassword').send({ email: userData.email });
 
     const token = await getToken(userData.email, 'send-password-reset-email');
 
     const newPassword = genPassword();
 
-    await request()
-      .post('account.resetPassword')
-      .send({ token, password: newPassword });
+    await request('account.resetPassword').send({
+      token,
+      password: newPassword,
+    });
 
     //---------------
     // Try to login with new Password and successful login
 
-    const userLoginNew = await request().post('/auth/login').send({
+    const userLoginNew = await request('auth.login').send({
       email: userData.email,
       password: newPassword,
     });
@@ -92,8 +90,7 @@ describe('Test Suite for Password Reset | account.forgotPassword, account.resetP
     expect(typeof userLoginNew.body.data.accessToken).toBe('string');
 
     // should Reject the Old AccessToken
-    const testOldAccessToken = await request()
-      .get('/users/me')
+    const testOldAccessToken = await request('users.me')
       .set('Accept', 'application/json')
       .set('authorization', `Bearer ${userData.accessToken}`);
 
@@ -108,8 +105,7 @@ describe('Test Suite for Password Reset | account.forgotPassword, account.resetP
     );
 
     // should accept the New AccessToken
-    const testNewAccessToken = await request()
-      .get('/users/me')
+    const testNewAccessToken = await request('users.me')
       .set('Accept', 'application/json')
       .set('authorization', `Bearer ${userLoginNew.body.data.accessToken}`);
 
