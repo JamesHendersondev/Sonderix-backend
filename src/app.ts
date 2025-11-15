@@ -27,6 +27,7 @@ if (!env.CORS_ORIGIN) {
 }
 
 const app = express();
+app.set('trust proxy', 1);
 
 app.use(metricsMiddleware);
 app.use(httpLogger);
