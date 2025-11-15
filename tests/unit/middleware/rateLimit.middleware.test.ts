@@ -2,7 +2,15 @@
 
 import type { NextFunction, Request, Response } from 'express';
 import type { RateLimiterRedis } from 'rate-limiter-flexible';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 
 import AppError from '@/shared/utils/api-error';
 import type Redis from 'ioredis';
@@ -58,6 +66,8 @@ import rateLimiterMiddleware, {
   authLimiter,
 } from '@/shared/middleware/rate-limit.middleware';
 import ErrorCodes from '@/shared/constants/error-codes';
+import createTestAccount from 'tests/helpers/auth.helper';
+import request from 'tests/utils/Wrapper/request';
 
 interface MockRequest {
   ip?: string;
@@ -103,7 +113,7 @@ const makeRes = (): MockResponse => {
   return res;
 };
 
-describe('rateLimiterMiddleware', () => {
+describe('rateLimiterMiddleware via Mock', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -284,5 +294,56 @@ describe('rateLimiterMiddleware', () => {
     expect(next).toHaveBeenCalledWith(expect.any(Error));
 
     consoleErrorSpy.mockRestore();
+  });
+});
+
+describe('Rate Limiting on Login', () => {
+  let rateLimiterMiddleware;
+  let redis;
+  let AppError;
+  let RateLimiterRedis;
+
+  beforeAll(async () => {
+    vi.unmock('rate-limiter-flexible');
+    vi.unmock('@/shared/utils/api-error');
+    vi.unmock('@/lib/redis');
+
+    const redisModule = await import('@/lib/redis');
+    redis = redisModule.default;
+
+    const appErrorModule = await import('@/shared/utils/api-error');
+    AppError = appErrorModule.default;
+
+    const rateLimiterModule = await import('rate-limiter-flexible');
+    RateLimiterRedis = rateLimiterModule.RateLimiterRedis;
+
+    const middlewareModule = await import(
+      '@/shared/middleware/rate-limit.middleware'
+    );
+    rateLimiterMiddleware = middlewareModule.default;
+  });
+
+  it('should return 429 after too many requests', async () => {
+    const user = await createTestAccount();
+
+    const MAX_REQUESTS = 11;
+    let lastResponse;
+
+    for (let i = 0; i < MAX_REQUESTS + 1; i++) {
+      lastResponse = await request('auth.login').send({
+        email: user.email,
+        password: user.password,
+      });
+    }
+
+    expect(lastResponse?.status).toBe(
+      ErrorCodes.GENERAL.AUTH_LIMIT_EXCEEDED.statusCode
+    );
+    expect(lastResponse?.body.message).toBe(
+      ErrorCodes.GENERAL.AUTH_LIMIT_EXCEEDED.message
+    );
+    expect(lastResponse?.body.code).toBe(
+      ErrorCodes.GENERAL.AUTH_LIMIT_EXCEEDED.code
+    );
   });
 });

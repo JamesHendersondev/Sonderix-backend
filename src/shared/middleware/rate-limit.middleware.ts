@@ -22,14 +22,20 @@ const apiLimiter = new RateLimiterRedis({
   blockDuration: 0,
 });
 
-interface RateLimiterError extends Error {
+interface RateLimiterError {
   msBeforeNext: number;
+  remainingPoints: number;
+  consumedPoints: number;
+  isFirstInDuration: boolean;
 }
 
 const isRateLimiterError = (error: unknown): error is RateLimiterError => {
   return (
-    error instanceof Error &&
+    typeof error === 'object' &&
+    error !== null &&
     'msBeforeNext' in error &&
+    'remainingPoints' in error &&
+    'consumedPoints' in error &&
     typeof (error as RateLimiterError).msBeforeNext === 'number'
   );
 };
@@ -66,22 +72,25 @@ const rateLimiterMiddleware = (
           'Retry-After': retryAfter.toString(),
         });
 
-        const message =
-          customMessage ||
-          (limiter === authLimiter
-            ? ErrorCodes.GENERAL.AUTH_LIMIT_EXCEEDED.message
-            : ErrorCodes.GENERAL.API_LIMIT_EXCEEDED.message);
+        const errorCode =
+          limiter === authLimiter
+            ? ErrorCodes.GENERAL.AUTH_LIMIT_EXCEEDED
+            : ErrorCodes.GENERAL.API_LIMIT_EXCEEDED;
 
-        return res
-          .status(ErrorCodes.GENERAL.API_LIMIT_EXCEEDED.statusCode)
-          .json({
-            code: ErrorCodes.GENERAL.API_LIMIT_EXCEEDED.code,
+        const message = customMessage || errorCode.message;
+
+        return next(
+          new AppError({
             message,
-          });
+            statusCode: errorCode.statusCode,
+            code: errorCode.code,
+            isOperational: true,
+          })
+        );
       }
 
       if (error instanceof AppError) {
-        return next();
+        return next(error);
       }
 
       console.error('Rate limiter unexpected error:', error);
