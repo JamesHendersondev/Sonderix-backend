@@ -3,8 +3,7 @@ import type { RateLimiterRes } from 'rate-limiter-flexible';
 import { RateLimiterRedis } from 'rate-limiter-flexible';
 
 import redis from '@/lib/redis';
-
-import AppError from '../utils/api-error';
+import AppError from '@/shared/utils/api-error';
 
 const authLimiter = new RateLimiterRedis({
   storeClient: redis,
