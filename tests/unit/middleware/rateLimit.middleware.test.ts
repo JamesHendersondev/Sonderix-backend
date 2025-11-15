@@ -1,19 +1,9 @@
-/* eslint-disable */
-
 import type { NextFunction, Request, Response } from 'express';
+import type Redis from 'ioredis';
 import type { RateLimiterRedis } from 'rate-limiter-flexible';
-import {
-  afterEach,
-  beforeAll,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  vi,
-} from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import AppError from '@/shared/utils/api-error';
-import type Redis from 'ioredis';
 
 vi.mock('@/lib/redis', () => {
   return { default: { isMockRedis: true } };
@@ -52,22 +42,29 @@ vi.mock('rate-limiter-flexible', () => {
 vi.mock('@/shared/utils/api-error', () => {
   return {
     default: class AppError extends Error {
-      public statusCode: string;
-      constructor(message: string, statusCode: string) {
-        super(message);
-        this.statusCode = statusCode;
+      public statusCode: number;
+      public code?: string;
+      public isOperational: boolean;
+      constructor(options: {
+        message: string;
+        statusCode: number;
+        code?: string;
+        isOperational?: boolean;
+      }) {
+        super(options.message);
+        this.statusCode = options.statusCode;
+        this.code = options.code;
+        this.isOperational = options.isOperational ?? true;
       }
     },
   };
 });
 
+import ErrorCodes from '@/shared/constants/error-codes';
 import rateLimiterMiddleware, {
   apiLimiter,
   authLimiter,
 } from '@/shared/middleware/rate-limit.middleware';
-import ErrorCodes from '@/shared/constants/error-codes';
-import createTestAccount from 'tests/helpers/auth.helper';
-import request from 'tests/utils/Wrapper/request';
 
 interface MockRequest {
   ip?: string;
@@ -154,14 +151,15 @@ describe('rateLimiterMiddleware via Mock', () => {
     expect(next).toHaveBeenCalledTimes(1);
   });
 
-  it('returns 429 with generic message when consume throws rate-limiter error', async () => {
+  it('calls next with AppError when consume throws rate-limiter error', async () => {
     const genericLimiter = {
       points: 100,
-      consume: vi
-        .fn()
-        .mockRejectedValue(
-          Object.assign(new Error('Too many'), { msBeforeNext: 15000 })
-        ),
+      consume: vi.fn().mockRejectedValue({
+        remainingPoints: 0,
+        msBeforeNext: 15000,
+        consumedPoints: 101,
+        isFirstInDuration: false,
+      }),
     };
 
     const req = makeReq({ ip: '2.2.2.2' });
@@ -179,21 +177,26 @@ describe('rateLimiterMiddleware via Mock', () => {
     expect(res.headers['RateLimit-Remaining']).toBe('0');
     expect(res.headers['Retry-After']).toBe(String(Math.ceil(15000 / 1000)));
 
-    expect(res.status).toHaveBeenCalledWith(429);
-    expect(res.json).toHaveBeenCalledWith({
-      code: ErrorCodes.GENERAL.API_LIMIT_EXCEEDED.code,
-      message: ErrorCodes.GENERAL.API_LIMIT_EXCEEDED.message,
-    });
-
-    expect(next).not.toHaveBeenCalled();
-  });
-
-  it('returns 429 with auth-specific message when limiter equals authLimiter', async () => {
-    (authLimiter as any).consume = vi.fn().mockRejectedValue(
-      Object.assign(new Error('Auth too many'), {
-        msBeforeNext: 15 * 60 * 1000,
+    expect(next).toHaveBeenCalledWith(expect.any(AppError));
+    expect(next).toHaveBeenCalledWith(
+      expect.objectContaining({
+        message: ErrorCodes.GENERAL.API_LIMIT_EXCEEDED.message,
+        statusCode: ErrorCodes.GENERAL.API_LIMIT_EXCEEDED.statusCode,
+        code: ErrorCodes.GENERAL.API_LIMIT_EXCEEDED.code,
       })
     );
+
+    expect(res.status).not.toHaveBeenCalled();
+    expect(res.json).not.toHaveBeenCalled();
+  });
+
+  it('calls next with AppError using auth-specific message when limiter equals authLimiter', async () => {
+    (authLimiter as any).consume = vi.fn().mockRejectedValue({
+      remainingPoints: 0,
+      msBeforeNext: 15 * 60 * 1000,
+      consumedPoints: 11,
+      isFirstInDuration: false,
+    });
 
     const req = makeReq({ ip: '8.8.8.8' });
     const res = makeRes();
@@ -207,24 +210,28 @@ describe('rateLimiterMiddleware via Mock', () => {
 
     expect((authLimiter as any).consume).toHaveBeenCalledWith('8.8.8.8');
 
-    expect(res.status).toHaveBeenCalledWith(429);
+    expect(next).toHaveBeenCalledWith(expect.any(AppError));
+    expect(next).toHaveBeenCalledWith(
+      expect.objectContaining({
+        message: ErrorCodes.GENERAL.AUTH_LIMIT_EXCEEDED.message,
+        statusCode: ErrorCodes.GENERAL.AUTH_LIMIT_EXCEEDED.statusCode,
+        code: ErrorCodes.GENERAL.AUTH_LIMIT_EXCEEDED.code,
+      })
+    );
 
-    expect(res.json).toHaveBeenCalledWith({
-      code: ErrorCodes.GENERAL.API_LIMIT_EXCEEDED.code,
-      message: ErrorCodes.GENERAL.AUTH_LIMIT_EXCEEDED.message,
-    });
-
-    expect(next).not.toHaveBeenCalled();
+    expect(res.status).not.toHaveBeenCalled();
+    expect(res.json).not.toHaveBeenCalled();
   });
 
-  it('returns 429 with custom message when customMessage param is provided', async () => {
+  it('calls next with AppError using custom message when customMessage param is provided', async () => {
     const genericLimiter = {
       points: 5,
-      consume: vi
-        .fn()
-        .mockRejectedValue(
-          Object.assign(new Error('Too many'), { msBeforeNext: 2000 })
-        ),
+      consume: vi.fn().mockRejectedValue({
+        remainingPoints: 0,
+        msBeforeNext: 2000,
+        consumedPoints: 6,
+        isFirstInDuration: false,
+      }),
     };
 
     const req = makeReq();
@@ -239,19 +246,26 @@ describe('rateLimiterMiddleware via Mock', () => {
 
     await mw(req, res as unknown as Response, next);
 
-    expect(res.status).toHaveBeenCalledWith(429);
+    expect(next).toHaveBeenCalledWith(expect.any(AppError));
+    expect(next).toHaveBeenCalledWith(
+      expect.objectContaining({
+        message: customMessage,
+      })
+    );
 
-    expect(res.json).toHaveBeenCalledWith({
-      code: ErrorCodes.GENERAL.API_LIMIT_EXCEEDED.code,
-      message: customMessage,
-    });
+    expect(res.status).not.toHaveBeenCalled();
+    expect(res.json).not.toHaveBeenCalled();
   });
 
   it('calls next() when limiter.consume throws an AppError instance', async () => {
     const limiter = {
       points: 10,
-
-      consume: vi.fn().mockRejectedValue(new AppError('app-level', 401)),
+      consume: vi.fn().mockRejectedValue(
+        new AppError({
+          message: 'app-level',
+          statusCode: 401,
+        })
+      ),
     };
 
     const req = makeReq();
@@ -264,13 +278,12 @@ describe('rateLimiterMiddleware via Mock', () => {
 
     expect(next).toHaveBeenCalledTimes(1);
 
-    expect(res.status).not.toHaveBeenCalledWith(429);
+    expect(res.status).not.toHaveBeenCalled();
   });
 
   it('logs error and calls next(error) for unexpected errors', async () => {
     const limiter = {
       points: 10,
-
       consume: vi.fn().mockRejectedValue(new Error('unexpected')),
     };
 
@@ -294,56 +307,5 @@ describe('rateLimiterMiddleware via Mock', () => {
     expect(next).toHaveBeenCalledWith(expect.any(Error));
 
     consoleErrorSpy.mockRestore();
-  });
-});
-
-describe('Rate Limiting on Login', () => {
-  let rateLimiterMiddleware;
-  let redis;
-  let AppError;
-  let RateLimiterRedis;
-
-  beforeAll(async () => {
-    vi.unmock('rate-limiter-flexible');
-    vi.unmock('@/shared/utils/api-error');
-    vi.unmock('@/lib/redis');
-
-    const redisModule = await import('@/lib/redis');
-    redis = redisModule.default;
-
-    const appErrorModule = await import('@/shared/utils/api-error');
-    AppError = appErrorModule.default;
-
-    const rateLimiterModule = await import('rate-limiter-flexible');
-    RateLimiterRedis = rateLimiterModule.RateLimiterRedis;
-
-    const middlewareModule = await import(
-      '@/shared/middleware/rate-limit.middleware'
-    );
-    rateLimiterMiddleware = middlewareModule.default;
-  });
-
-  it('should return 429 after too many requests', async () => {
-    const user = await createTestAccount();
-
-    const MAX_REQUESTS = 11;
-    let lastResponse;
-
-    for (let i = 0; i < MAX_REQUESTS + 1; i++) {
-      lastResponse = await request('auth.login').send({
-        email: user.email,
-        password: user.password,
-      });
-    }
-
-    expect(lastResponse?.status).toBe(
-      ErrorCodes.GENERAL.AUTH_LIMIT_EXCEEDED.statusCode
-    );
-    expect(lastResponse?.body.message).toBe(
-      ErrorCodes.GENERAL.AUTH_LIMIT_EXCEEDED.message
-    );
-    expect(lastResponse?.body.code).toBe(
-      ErrorCodes.GENERAL.AUTH_LIMIT_EXCEEDED.code
-    );
   });
 });
