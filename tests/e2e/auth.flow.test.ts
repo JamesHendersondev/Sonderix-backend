@@ -2,24 +2,18 @@ import { faker } from '@faker-js/faker';
 import { subMinutes } from 'date-fns';
 import jwt from 'jsonwebtoken';
 import request from 'supertest';
-import createTestAccount, { findUserSession } from 'tests/helpers/auth.helper';
+import createTestAccount, {
+  findUserSession,
+  genPassword,
+} from 'tests/helpers/auth.helper';
 import getToken from 'tests/utils/emailQueue.util';
 import { describe, expect, it } from 'vitest';
 
 import app from '@/app';
 import prisma from '@/lib/prisma';
-import { passwordRegex } from '@/modules/account/account.dto';
 import type { RegisterUserInputType } from '@/modules/auth/auth.dto';
 import type { SanitizedUser } from '@/modules/auth/auth.types';
 import ErrorCodes from '@/shared/constants/error-codes';
-
-const genPassword = (): string => {
-  const pwd = faker.internet.password({
-    length: 16,
-    pattern: /[\d!#$%&()*@A-Z^a-z]/,
-  });
-  return passwordRegex.test(pwd) ? pwd : genPassword();
-};
 
 describe('Auth registration | POST /register', () => {
   it('should register a new user successfully with valid data', async () => {
@@ -64,9 +58,7 @@ describe('Auth registration | POST /register', () => {
     const user = await request(app).post('/api/v1/auth/register').send(body);
 
     expect(user.status).toBe(ErrorCodes.USER.USER_ALREADY_EXISTS.statusCode);
-
     expect(typeof user.body).toBe('object');
-
     expect(user.body.message).toBe(ErrorCodes.USER.USER_ALREADY_EXISTS.message);
     expect(user.body.code).toBe(ErrorCodes.USER.USER_ALREADY_EXISTS.code);
   });
@@ -81,7 +73,6 @@ describe('Auth registration | POST /register', () => {
     const user = await request(app).post('/api/v1/auth/register').send(body);
 
     expect(user.status).toBe(ErrorCodes.VALIDATION.VALIDATION_ERROR.statusCode);
-
     expect(user.body.message).toBe('Validation error: Invalid email address');
     expect(user.body.code).toBe(ErrorCodes.VALIDATION.VALIDATION_ERROR.code);
   });
