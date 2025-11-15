@@ -1,18 +1,18 @@
 import createTestAccount, { genPassword } from 'tests/helpers/auth.helper';
-import getToken from 'tests/utils/emailQueue.util';
+import getToken from 'tests/utils/emailQueue.utils';
 import { describe, expect, it } from 'vitest';
 
 import type { SanitizedUser } from '@/modules/auth/auth.types';
 import ErrorCodes from '@/shared/constants/error-codes';
 
-import request from '../utils/superTestWrapper';
+import request from '../utils/Wrapper/request';
 
-describe('Test Suite for Password Reset | /account/forgot-password, /account/reset-password', () => {
+describe('Test Suite for Password Reset | account.forgotPassword, account.resetPassword', () => {
   it('should send the password reset email when request is made', async () => {
     const userData = await createTestAccount();
 
     const res = await request()
-      .post('/account/forgot-password')
+      .post('account.forgotPassword')
       .send({ email: userData.email });
 
     expect(res.status).toBe(200);
@@ -31,7 +31,7 @@ describe('Test Suite for Password Reset | /account/forgot-password, /account/res
     const userData = await createTestAccount();
 
     await request()
-      .post('/account/forgot-password')
+      .post('account.forgotPassword')
       .send({ email: userData.email });
 
     const token = await getToken(userData.email, 'send-password-reset-email');
@@ -39,7 +39,7 @@ describe('Test Suite for Password Reset | /account/forgot-password, /account/res
     const newPassword = genPassword();
 
     const resResetPassword = await request()
-      .post('/account/reset-password')
+      .post('account.resetPassword')
       .send({ token, password: newPassword });
 
     expect(resResetPassword.status).toBe(200);
@@ -68,7 +68,7 @@ describe('Test Suite for Password Reset | /account/forgot-password, /account/res
     const userData = await createTestAccount();
 
     await request()
-      .post('/account/forgot-password')
+      .post('account.forgotPassword')
       .send({ email: userData.email });
 
     const token = await getToken(userData.email, 'send-password-reset-email');
@@ -76,7 +76,7 @@ describe('Test Suite for Password Reset | /account/forgot-password, /account/res
     const newPassword = genPassword();
 
     await request()
-      .post('/account/reset-password')
+      .post('account.resetPassword')
       .send({ token, password: newPassword });
 
     //---------------

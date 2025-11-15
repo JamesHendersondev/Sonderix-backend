@@ -6,7 +6,7 @@ import createTestAccount, {
   findUserSession,
   genPassword,
 } from 'tests/helpers/auth.helper';
-import getToken from 'tests/utils/emailQueue.util';
+import getToken from 'tests/utils/emailQueue.utils';
 import { describe, expect, it } from 'vitest';
 
 import app from '@/app';
