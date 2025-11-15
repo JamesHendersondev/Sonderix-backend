@@ -1,6 +1,14 @@
 import type { NextFunction, Request, Response } from 'express';
 import type Redis from 'ioredis';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 
 import AppError from '@/shared/utils/api-error';
 
@@ -22,14 +30,11 @@ vi.mock('@/config/env', () => {
   };
 });
 
-const mockConsume = vi.fn().mockResolvedValue({
-  remainingPoints: 1,
-  msBeforeNext: 1000,
-});
+const mockConsume = vi.fn();
 
 vi.mock('rate-limiter-flexible', () => {
   return {
-    RateLimiterRedis: class {
+    RateLimiterRedis: class MockRateLimiterRedis {
       public points: number;
       public keyPrefix: string;
       public storeClient: Redis;
@@ -123,6 +128,12 @@ const makeRes = (): MockResponse => {
 };
 
 describe('rateLimiterMiddleware', () => {
+  beforeAll(() => {
+    process.env.NODE_ENV = 'test';
+    process.env.AUTH_POINT = '10';
+    process.env.API_POINT = '100';
+  });
+
   beforeEach(() => {
     vi.clearAllMocks();
     mockConsume.mockResolvedValue({
@@ -132,10 +143,7 @@ describe('rateLimiterMiddleware', () => {
   });
 
   afterEach(() => {
-    mockConsume.mockResolvedValue({
-      remainingPoints: 1,
-      msBeforeNext: 1000,
-    });
+    mockConsume.mockClear();
   });
 
   describe('apiLimiter', () => {
@@ -362,6 +370,11 @@ describe('rateLimiterMiddleware', () => {
 
   describe('IP address handling', () => {
     it('uses req.ip when available', async () => {
+      mockConsume.mockResolvedValue({
+        remainingPoints: 1,
+        msBeforeNext: 1000,
+      });
+
       const req = makeReq({ ip: '1.2.3.4' });
       const res = makeRes();
       const next = vi.fn();
@@ -374,6 +387,11 @@ describe('rateLimiterMiddleware', () => {
     });
 
     it('falls back to socket.remoteAddress when req.ip is not available', async () => {
+      mockConsume.mockResolvedValue({
+        remainingPoints: 1,
+        msBeforeNext: 1000,
+      });
+
       const req = makeReq({
         ip: undefined,
         socket: { remoteAddress: '5.6.7.8' },
@@ -389,6 +407,11 @@ describe('rateLimiterMiddleware', () => {
     });
 
     it('uses "unknown" when neither ip nor remoteAddress is available', async () => {
+      mockConsume.mockResolvedValue({
+        remainingPoints: 1,
+        msBeforeNext: 1000,
+      });
+
       const req = makeReq({
         ip: undefined,
         socket: { remoteAddress: undefined },
