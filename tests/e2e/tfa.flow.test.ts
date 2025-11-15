@@ -1,16 +1,14 @@
 import { authenticator } from 'otplib';
-import request from 'supertest';
 import createTestAccount from 'tests/helpers/auth.helper';
 import { describe, expect, it } from 'vitest';
 
-import app from '@/app';
+import request from '../utils/Wrapper/request';
 
 describe('Test Suite for 2FA Setup', () => {
   it('should successfully set up TOTP for a user', async () => {
     const userData = await createTestAccount();
     const cookieHeader = `${userData.refreshTokenCookie}; ${userData.csrfCookie}`;
-    const res = await request(app)
-      .post('/api/v1/tfa/setup')
+    const res = await request('tfa.setup')
       .set('Accept', 'application/json')
       .set('Authorization', userData.accessToken)
       .set('Cookie', cookieHeader)
@@ -26,8 +24,7 @@ describe('Test Suite for 2FA Setup', () => {
   it('should successfully enable TOTP for a user', async () => {
     const userData = await createTestAccount();
     const cookieHeader = `${userData.refreshTokenCookie}; ${userData.csrfCookie}`;
-    const res = await request(app)
-      .post('/api/v1/tfa/setup')
+    const res = await request('tfa.setup')
       .set('Accept', 'application/json')
       .set('Authorization', userData.accessToken)
       .set('Cookie', cookieHeader)
@@ -45,8 +42,7 @@ describe('Test Suite for 2FA Setup', () => {
     const secret = res.body.manualEntryCode as string;
     const token = authenticator.generate(secret);
 
-    const res_2 = await request(app)
-      .post('/api/v1/tfa/enable')
+    const res_2 = await request('tfa.enable')
       .set('Accept', 'application/json')
       .set('Authorization', userData.accessToken)
       .set('Cookie', cookieHeader)
