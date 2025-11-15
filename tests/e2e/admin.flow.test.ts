@@ -1,19 +1,17 @@
-import request from 'supertest';
 import createTestAccount from 'tests/helpers/auth.helper';
 import { describe, expect, it } from 'vitest';
 
-import app from '@/app';
 import ErrorCodes from '@/shared/constants/error-codes';
+
+import request from '../utils/Wrapper/request';
 
 describe('Test Suite for Admin User Listing', () => {
   it('should allow an ADMIN user to list all users', async () => {
     await createTestAccount();
     const admin = await createTestAccount('ADMIN');
 
-    const res = await request(app)
-      .get('/api/v1/admin/users')
-      .set('Accept', 'application/json')
-      .set('authorization', `Bearer ${admin.accessToken}`)
+    const res = await request('admin.listUsers')
+      .set('Authorization', `Bearer ${admin.accessToken}`)
       .set('Cookie', admin.refreshTokenCookie);
 
     expect(res.status).toBe(200);
@@ -23,10 +21,8 @@ describe('Test Suite for Admin User Listing', () => {
     await createTestAccount();
     const user_2 = await createTestAccount('MEMBER');
 
-    const res = await request(app)
-      .get('/api/v1/admin/users')
-      .set('Accept', 'application/json')
-      .set('authorization', `Bearer ${user_2.accessToken}`)
+    const res = await request('admin.listUsers')
+      .set('Authorization', `Bearer ${user_2.accessToken}`)
       .set('Cookie', user_2.refreshTokenCookie);
 
     expect(res.status).toBe(ErrorCodes.GENERAL.FORBIDDEN.statusCode);

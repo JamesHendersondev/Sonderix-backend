@@ -1,11 +1,16 @@
+import type { Application } from 'express';
 import type { Test } from 'supertest';
-import type supertest from 'supertest';
+import supertest from 'supertest';
+
+import app from '@/app';
 
 import type {
   EndpointConfig,
   EndpointKey,
   ResolvedEndpoint,
 } from './request.type';
+
+const defaultApp: Application | null = app;
 
 const ENDPOINT_MAP = {
   'account.forgotPassword': {
@@ -85,6 +90,18 @@ const resolveEndpoint = (
   return { path: `/${shorthand.replaceAll('.', '/')}`, method: null };
 };
 
+const getAgent = (app: Application | null): ReturnType<typeof supertest> => {
+  const targetApp = app || defaultApp;
+
+  if (!targetApp) {
+    throw new Error(
+      'Application instance is required. Ensure your Express app is initialized or pass it to request(app)'
+    );
+  }
+
+  return supertest(targetApp);
+};
+
 interface LogRequestOptions {
   req: Test;
   method: string | null;
@@ -151,6 +168,7 @@ const attachRequestLogger = ({
 export {
   attachRequestLogger,
   ENDPOINT_MAP,
+  getAgent,
   getEndpointConfig,
   normalizePath,
   resolveEndpoint,

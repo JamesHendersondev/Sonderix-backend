@@ -2,6 +2,22 @@ import type { Test } from 'supertest';
 
 import type { ENDPOINT_MAP } from './request.utils';
 
+declare module 'supertest' {
+  interface Test {
+    set(
+      field:
+        | 'Authorization'
+        | 'X-CSRF-Token'
+        | 'Cookie'
+        | 'Accept'
+        | 'Content-Type',
+      value: string
+    ): this;
+    set(field: string, value: string | string[]): this;
+    set(field: Record<string, string | string[]>): this;
+  }
+}
+
 type HttpMethod =
   | 'GET'
   | 'POST'
