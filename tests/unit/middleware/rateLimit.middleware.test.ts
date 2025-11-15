@@ -255,4 +255,33 @@ describe('rateLimiterMiddleware', () => {
 
     expect(res.status).not.toHaveBeenCalledWith(429);
   });
+
+  it('logs error and calls next(error) for unexpected errors', async () => {
+    const limiter = {
+      points: 10,
+
+      consume: vi.fn().mockRejectedValue(new Error('unexpected')),
+    };
+
+    const req = makeReq();
+    const res = makeRes();
+    const next = vi.fn();
+
+    const consoleErrorSpy = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+
+    const mw = rateLimiterMiddleware(limiter as unknown as RateLimiterRedis);
+
+    await mw(req, res as unknown as Response, next as NextFunction);
+
+    expect(consoleErrorSpy).toHaveBeenCalledWith(
+      'Rate limiter unexpected error:',
+      expect.any(Error)
+    );
+
+    expect(next).toHaveBeenCalledWith(expect.any(Error));
+
+    consoleErrorSpy.mockRestore();
+  });
 });
