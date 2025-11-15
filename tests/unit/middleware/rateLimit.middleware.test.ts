@@ -205,4 +205,34 @@ describe('rateLimiterMiddleware', () => {
 
     expect(next).not.toHaveBeenCalled();
   });
+
+  it('returns 429 with custom message when customMessage param is provided', async () => {
+    const genericLimiter = {
+      points: 5,
+      consume: vi
+        .fn()
+        .mockRejectedValue(
+          Object.assign(new Error('Too many'), { msBeforeNext: 2000 })
+        ),
+    };
+
+    const req = makeReq();
+    const res = makeRes();
+    const next = vi.fn();
+    const customMessage = 'Please cool down and wait a bit.';
+
+    const mw = rateLimiterMiddleware(
+      genericLimiter as unknown as RateLimiterRedis,
+      customMessage
+    );
+
+    await mw(req, res as unknown as Response, next);
+
+    expect(res.status).toHaveBeenCalledWith(429);
+
+    expect(res.json).toHaveBeenCalledWith({
+      code: 'TOO_MANY_REQUESTS',
+      message: customMessage,
+    });
+  });
 });
