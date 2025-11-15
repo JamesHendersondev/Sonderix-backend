@@ -1,7 +1,6 @@
 import { faker } from '@faker-js/faker';
 import { subMinutes } from 'date-fns';
 import jwt from 'jsonwebtoken';
-import request from 'supertest';
 import createTestAccount, {
   findUserSession,
   genPassword,
@@ -9,11 +8,12 @@ import createTestAccount, {
 import getToken from 'tests/utils/emailQueue.utils';
 import { describe, expect, it } from 'vitest';
 
-import app from '@/app';
 import prisma from '@/lib/prisma';
 import type { RegisterUserInputType } from '@/modules/auth/auth.dto';
 import type { SanitizedUser } from '@/modules/auth/auth.types';
 import ErrorCodes from '@/shared/constants/error-codes';
+
+import request from '../utils/Wrapper/request';
 
 describe('Auth registration | POST /register', () => {
   it('should register a new user successfully with valid data', async () => {
@@ -23,7 +23,7 @@ describe('Auth registration | POST /register', () => {
       name: faker.person.firstName(),
     };
 
-    const user = await request(app).post('/api/v1/auth/register').send(body);
+    const user = await request('auth.register').send(body);
 
     const userData: SanitizedUser = user.body.data as SanitizedUser;
 
@@ -43,7 +43,7 @@ describe('Auth registration | POST /register', () => {
       name: faker.person.firstName(),
     };
 
-    const user_1 = await request(app).post('/api/v1/auth/register').send(body);
+    const user_1 = await request('auth.register').send(body);
 
     const userData: SanitizedUser = user_1.body.data as SanitizedUser;
 
@@ -55,7 +55,7 @@ describe('Auth registration | POST /register', () => {
       throw Error('Missing or invalid fields in userData object');
     }
 
-    const user = await request(app).post('/api/v1/auth/register').send(body);
+    const user = await request('auth.register').send(body);
 
     expect(user.status).toBe(ErrorCodes.USER.USER_ALREADY_EXISTS.statusCode);
     expect(typeof user.body).toBe('object');
@@ -70,7 +70,7 @@ describe('Auth registration | POST /register', () => {
       name: faker.person.firstName(),
     };
 
-    const user = await request(app).post('/api/v1/auth/register').send(body);
+    const user = await request('auth.register').send(body);
 
     expect(user.status).toBe(ErrorCodes.VALIDATION.VALIDATION_ERROR.statusCode);
     expect(user.body.message).toBe('Validation error: Invalid email address');
@@ -87,7 +87,7 @@ describe('Auth Verification | GET /verify-email', () => {
       password: genPassword(),
       name: faker.person.firstName(),
     };
-    const user_1 = await request(app).post('/api/v1/auth/register').send(body);
+    const user_1 = await request('auth.register').send(body);
 
     const userData: SanitizedUser = user_1.body.data as SanitizedUser;
 
@@ -101,9 +101,9 @@ describe('Auth Verification | GET /verify-email', () => {
 
     const token = await getToken(body.email, 'send-verification-email');
 
-    const verifyEmailAddress = await request(app).get(
-      `/api/v1/auth/verify-email?token=${token}`
-    );
+    const verifyEmailAddress = await request('auth.verifyEmail').query({
+      token,
+    });
 
     expect(verifyEmailAddress.status).toBe(200);
     expect(verifyEmailAddress.body.message).toBe('User verified successfully');
@@ -115,7 +115,7 @@ describe('Auth Verification | GET /verify-email', () => {
       password: genPassword(),
       name: faker.person.firstName(),
     };
-    const user_1 = await request(app).post('/api/v1/auth/register').send(body);
+    const user_1 = await request('auth.register').send(body);
 
     const userData: SanitizedUser = user_1.body.data as SanitizedUser;
 
@@ -129,18 +129,18 @@ describe('Auth Verification | GET /verify-email', () => {
 
     const token = await getToken(body.email, 'send-verification-email');
 
-    const verifyEmailAddress_1 = await request(app).get(
-      `/api/v1/auth/verify-email?token=${token}`
-    );
+    const verifyEmailAddress_1 = await request('auth.verifyEmail').query({
+      token,
+    });
 
     expect(verifyEmailAddress_1.status).toBe(200);
     expect(verifyEmailAddress_1.body.message).toBe(
       'User verified successfully'
     );
 
-    const verifyEmailAddress = await request(app).get(
-      `/api/v1/auth/verify-email?token=${token}`
-    );
+    const verifyEmailAddress = await request('auth.verifyEmail').query({
+      token,
+    });
 
     expect(verifyEmailAddress.status).toBe(
       ErrorCodes.AUTH.INVALID_VERIFICATION_TOKEN.statusCode
@@ -156,9 +156,9 @@ describe('Auth Verification | GET /verify-email', () => {
   });
 
   it('should return an error for an invalid token', async () => {
-    const verifyEmailAddress = await request(app).get(
-      '/api/v1/auth/verify-email?token=qZwCplRNK1E-8oMqP4V75GcWjpmJmcTsGidSFWE3wZk'
-    );
+    const verifyEmailAddress = await request('auth.verifyEmail').query({
+      token: 'qZwCplRNK1E-8oMqP4V75GcWjpmJmcTsGidSFWE3wZk',
+    });
 
     expect(verifyEmailAddress.status).toBe(
       ErrorCodes.AUTH.INVALID_VERIFICATION_TOKEN.statusCode
@@ -179,7 +179,7 @@ describe('Auth Verification | GET /verify-email', () => {
       password: genPassword(),
       name: faker.person.firstName(),
     };
-    const user_1 = await request(app).post('/api/v1/auth/register').send(body);
+    const user_1 = await request('auth.register').send(body);
 
     const userData: SanitizedUser = user_1.body.data as SanitizedUser;
 
@@ -207,9 +207,9 @@ describe('Auth Verification | GET /verify-email', () => {
       },
     });
 
-    const verifyEmailAddress = await request(app).get(
-      `/api/v1/auth/verify-email?token=${token}`
-    );
+    const verifyEmailAddress = await request('auth.verifyEmail').query({
+      token,
+    });
 
     expect(verifyEmailAddress.status).toBe(
       ErrorCodes.AUTH.VERIFICATION_TOKEN_EXPIRED.statusCode
@@ -233,7 +233,7 @@ describe('Auth Login | POST /auth/login', () => {
       name: faker.person.firstName(),
     };
 
-    const user_1 = await request(app).post('/api/v1/auth/register').send(body);
+    const user_1 = await request('auth.register').send(body);
 
     const userData: SanitizedUser = user_1.body.data as SanitizedUser;
 
@@ -247,7 +247,7 @@ describe('Auth Login | POST /auth/login', () => {
 
     delete body.name;
 
-    const login = await request(app).post('/api/v1/auth/login').send(body);
+    const login = await request('auth.login').send(body);
 
     expect(login.status).toBe(ErrorCodes.AUTH.EMAIL_NOT_VERIFIED.statusCode);
     expect(login.body.message).toBe(ErrorCodes.AUTH.EMAIL_NOT_VERIFIED.message);
@@ -260,7 +260,7 @@ describe('Auth Login | POST /auth/login', () => {
       password: genPassword(),
       name: faker.person.firstName(),
     };
-    const user_1 = await request(app).post('/api/v1/auth/register').send(body);
+    const user_1 = await request('auth.register').send(body);
 
     const userData: SanitizedUser = user_1.body.data as SanitizedUser;
 
@@ -274,11 +274,11 @@ describe('Auth Login | POST /auth/login', () => {
 
     const token = await getToken(body.email, 'send-verification-email');
 
-    await request(app).get(`/api/v1/auth/verify-email?token=${token}`);
+    await request('auth.verifyEmail').query({ token });
 
     delete body.name;
 
-    const login = await request(app).post('/api/v1/auth/login').send(body);
+    const login = await request('auth.login').send(body);
 
     expect(login.status).toBe(200);
     expect(login.body.message).toBe('User Login Successfully');
@@ -292,7 +292,7 @@ describe('Auth Login | POST /auth/login', () => {
       password: genPassword(),
       name: faker.person.firstName(),
     };
-    const user_1 = await request(app).post('/api/v1/auth/register').send(body);
+    const user_1 = await request('auth.register').send(body);
 
     const userData: SanitizedUser = user_1.body.data as SanitizedUser;
 
@@ -306,7 +306,7 @@ describe('Auth Login | POST /auth/login', () => {
 
     const token = await getToken(body.email, 'send-verification-email');
 
-    await request(app).get(`/api/v1/auth/verify-email?token=${token}`);
+    await request('auth.verifyEmail').query({ token });
 
     await prisma.user.update({
       where: { email: body.email },
@@ -330,7 +330,7 @@ describe('Auth Login | POST /auth/login', () => {
 
     delete body.name;
 
-    const login = await request(app).post('/api/v1/auth/login').send(body);
+    const login = await request('auth.login').send(body);
 
     expect(login.status).toBe(200);
     expect(login.body.message).toBe(
@@ -349,7 +349,7 @@ describe('Resend Verification | POST /auth/resend-verification', () => {
       name: faker.person.firstName(),
     };
 
-    const user_1 = await request(app).post('/api/v1/auth/register').send(body);
+    const user_1 = await request('auth.register').send(body);
 
     const userData: SanitizedUser = user_1.body.data as SanitizedUser;
 
@@ -373,9 +373,7 @@ describe('Resend Verification | POST /auth/resend-verification', () => {
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { password, name, ...rest } = body;
 
-    const resendEmail = await request(app)
-      .post('/api/v1/auth/resend-verification')
-      .send(rest);
+    const resendEmail = await request('auth.resendVerification').send(rest);
 
     expect(resendEmail.status).toBe(200);
     expect(resendEmail.body.message).toBe(
@@ -399,7 +397,7 @@ describe('Resend Verification | POST /auth/resend-verification', () => {
       name: faker.person.firstName(),
     };
 
-    const user_1 = await request(app).post('/api/v1/auth/register').send(body);
+    const user_1 = await request('auth.register').send(body);
 
     const userData: SanitizedUser = user_1.body.data as SanitizedUser;
 
@@ -413,9 +411,9 @@ describe('Resend Verification | POST /auth/resend-verification', () => {
 
     const token = await getToken(body.email, 'send-verification-email');
 
-    const verifyEmailAddress = await request(app).get(
-      `/api/v1/auth/verify-email?token=${token}`
-    );
+    const verifyEmailAddress = await request('auth.verifyEmail').query({
+      token,
+    });
 
     expect(verifyEmailAddress.status).toBe(200);
     expect(verifyEmailAddress.body.message).toBe('User verified successfully');
@@ -423,9 +421,7 @@ describe('Resend Verification | POST /auth/resend-verification', () => {
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { password, name, ...rest } = body;
 
-    const resendEmail = await request(app)
-      .post('/api/v1/auth/resend-verification')
-      .send(rest);
+    const resendEmail = await request('auth.resendVerification').send(rest);
 
     expect(resendEmail.status).toBe(
       ErrorCodes.AUTH.EMAIL_ALREADY_VERIFIED.statusCode
@@ -443,9 +439,7 @@ describe('Resend Verification | POST /auth/resend-verification', () => {
       email: faker.internet.email(),
     };
 
-    const resendEmail = await request(app)
-      .post('/api/v1/auth/resend-verification')
-      .send(body);
+    const resendEmail = await request('auth.resendVerification').send(body);
 
     expect(resendEmail.status).toBe(ErrorCodes.USER.USER_NOT_FOUND.statusCode);
     expect(resendEmail.body.message).toBe(
@@ -459,7 +453,7 @@ describe('Session', () => {
   it('List and Identify Current Session', async () => {
     const user = await createTestAccount();
 
-    const res_login = await request(app).post('/api/v1/auth/login').send({
+    const res_login = await request('auth.login').send({
       email: user.email,
       password: user.password,
     });
@@ -469,9 +463,8 @@ describe('Session', () => {
       throw new Error('Invalid register response');
     }
 
-    const session = await request(app)
-      .get('/api/v1/auth/sessions')
-      .set('authorization', `Bearer ${user.accessToken}`)
+    const session = await request('auth.sessions')
+      .set('Authorization', user.accessToken)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie);
     const decoded = jwt.decode(user.accessToken);
@@ -495,7 +488,7 @@ describe('Session', () => {
   it('Verify a user can revoke one of their other sessions.', async () => {
     const user = await createTestAccount();
 
-    const res_login = await request(app).post('/api/v1/auth/login').send({
+    const res_login = await request('auth.login').send({
       email: user.email,
       password: user.password,
     });
@@ -507,17 +500,15 @@ describe('Session', () => {
 
     const sessionId = await findUserSession(user.email);
 
-    const sessionDel = await request(app)
-      .delete(`/api/v1/auth/sessions/${sessionId.id}`)
-      .set('authorization', `Bearer ${user.accessToken}`)
+    const sessionDel = await request('auth.deleteSession', sessionId.id)
+      .set('Authorization', user.accessToken)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie);
 
     expect(sessionDel.status).toBe(204);
 
-    const session = await request(app)
-      .get('/api/v1/auth/sessions')
-      .set('authorization', `Bearer ${user.accessToken}`)
+    const session = await request('auth.sessions')
+      .set('Authorization', user.accessToken)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie);
 
@@ -542,7 +533,7 @@ describe('Session', () => {
   it('Verify the "panic button" functionality.', async () => {
     const user = await createTestAccount();
 
-    const res_login = await request(app).post('/api/v1/auth/login').send({
+    const res_login = await request('auth.login').send({
       email: user.email,
       password: user.password,
     });
@@ -552,7 +543,7 @@ describe('Session', () => {
       throw new Error('Invalid register response');
     }
 
-    const res_login_2 = await request(app).post('/api/v1/auth/login').send({
+    const res_login_2 = await request('auth.login').send({
       email: user.email,
       password: user.password,
     });
@@ -562,17 +553,15 @@ describe('Session', () => {
       throw new Error('Invalid register response');
     }
 
-    const sessionsDel = await request(app)
-      .post(`/api/v1/auth/sessions/others`)
-      .set('authorization', `Bearer ${user.accessToken}`)
+    const sessionsDel = await request('auth.deleteOtherSessions')
+      .set('Authorization', user.accessToken)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie);
 
     expect(sessionsDel.status).toBe(204);
 
-    const session = await request(app)
-      .get('/api/v1/auth/sessions')
-      .set('authorization', `Bearer ${user.accessToken}`)
+    const session = await request('auth.sessions')
+      .set('Authorization', user.accessToken)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie);
 

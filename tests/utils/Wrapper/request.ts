@@ -1,3 +1,4 @@
+/* eslint-disable security/detect-object-injection */
 import type { Application } from 'express';
 import type { Test } from 'supertest';
 import type supertest from 'supertest';
@@ -65,6 +66,15 @@ const enhanceRequest = (
 
     if (value === undefined) {
       return req;
+    }
+
+    if (field.toLowerCase() === 'authorization' && typeof value === 'string') {
+      const trimmedValue = value.trim();
+      if (!trimmedValue.toLowerCase().startsWith('bearer ')) {
+        const bearerValue = `Bearer ${trimmedValue}`;
+        requestHeaders[field] = bearerValue;
+        return originalSet(field, bearerValue);
+      }
     }
 
     if (Array.isArray(value)) {
@@ -154,7 +164,7 @@ const makeRequest = (
 };
 
 interface ShorthandRequest {
-  (endpoint: EndpointKey): Test;
+  (endpoint: EndpointKey, param?: string): Test;
 }
 
 const createShorthandRequest = (
@@ -166,8 +176,8 @@ const createShorthandRequest = (
   const enableLogging = options.log ?? LOG_REQUESTS;
   const agent = getAgent(app);
 
-  return (endpoint: EndpointKey): Test => {
-    const resolved = resolveEndpoint(endpoint, null);
+  return (endpoint: EndpointKey, param?: string): Test => {
+    const resolved = resolveEndpoint(endpoint, param ?? null);
 
     if (!resolved.method) {
       throw new Error(`Endpoint "${endpoint}" not found in ENDPOINT_MAP`);
@@ -188,6 +198,7 @@ const createShorthandRequest = (
         endpoint,
         fullPath,
         basePath,
+        param: param ?? null,
       }
     );
   };
@@ -203,11 +214,33 @@ const createRequest = (
   const agent = getAgent(app);
 
   const buildMethod = (method: Lowercase<HttpMethod>): RequestMethod => {
-    return (endpoint: string, param: string | null = null): Test => {
-      const resolved = resolveEndpoint(endpoint, param);
-      const fullPath = resolved.path.startsWith('/api/')
-        ? resolved.path
-        : normalizePath(basePath, resolved.path);
+    return (pathOrBase: string, pathOrParam?: string | null): Test => {
+      let fullPath: string;
+      let endpoint: string;
+      let param: string | null = null;
+
+      if (pathOrBase.startsWith('/')) {
+        fullPath = pathOrBase;
+        endpoint = pathOrBase;
+      } else if (pathOrBase === 'base' && pathOrParam?.startsWith('/')) {
+        fullPath = normalizePath(basePath, pathOrParam);
+        endpoint = pathOrParam;
+      } else {
+        param = pathOrParam ?? null;
+        const resolved = resolveEndpoint(pathOrBase, param);
+
+        if (!resolved.method) {
+          fullPath = pathOrBase.startsWith('/api/')
+            ? pathOrBase
+            : normalizePath(basePath, pathOrBase);
+          endpoint = pathOrBase;
+        } else {
+          fullPath = resolved.path.startsWith('/api/')
+            ? resolved.path
+            : normalizePath(basePath, resolved.path);
+          endpoint = pathOrBase;
+        }
+      }
 
       return makeRequest(agent, method, fullPath, headers, enableLogging, {
         method: method.toUpperCase(),
@@ -230,7 +263,7 @@ const createRequest = (
   };
 };
 
-function request(endpoint: EndpointKey): Test;
+function request(endpoint: EndpointKey, param?: string): Test;
 
 function request(
   app?: Application | null,
@@ -239,11 +272,15 @@ function request(
 
 function request(
   appOrEndpoint?: Application | EndpointKey | null,
-  options: RequestOptions = {}
+  paramOrOptions?: string | RequestOptions
 ): Test | ReturnType<typeof createRequest> {
   if (typeof appOrEndpoint === 'string') {
-    return createShorthandRequest(null, options)(appOrEndpoint);
+    const param =
+      typeof paramOrOptions === 'string' ? paramOrOptions : undefined;
+    return createShorthandRequest(null, {})(appOrEndpoint, param);
   }
+
+  const options = typeof paramOrOptions === 'object' ? paramOrOptions : {};
   return createRequest(appOrEndpoint ?? null, options);
 }
 

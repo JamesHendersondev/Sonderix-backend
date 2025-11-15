@@ -11,7 +11,7 @@ describe('Test Suite for Admin User Listing', () => {
     const admin = await createTestAccount('ADMIN');
 
     const res = await request('admin.listUsers')
-      .set('Authorization', `Bearer ${admin.accessToken}`)
+      .set('Authorization', admin.accessToken)
       .set('Cookie', admin.refreshTokenCookie);
 
     expect(res.status).toBe(200);

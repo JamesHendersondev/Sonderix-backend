@@ -2,12 +2,12 @@ import { faker } from '@faker-js/faker';
 import type { Session, User } from '@prisma/client';
 import { Role } from '@prisma/client';
 import type { Response } from 'supertest';
-import request from 'supertest';
 
-import app from '@/app';
 import prisma from '@/lib/prisma';
 import { passwordRegex } from '@/modules/account/account.dto';
 import type { RegisterUserInputType } from '@/modules/auth/auth.dto';
+
+import request from '../utils/Wrapper/request';
 
 // Password Utils
 
@@ -113,9 +113,8 @@ const createTestAccount = async (
   try {
     const accountInformation = makeRegisterBody();
 
-    const res_register = await request(app)
-      .post('/api/v1/auth/register')
-      .send(accountInformation);
+    const res_register =
+      await request('auth.register').send(accountInformation);
     if (!res_register.body.data) {
       console.error('Error: Register User', res_register.body);
       throw new Error('Invalid register response');
@@ -124,7 +123,7 @@ const createTestAccount = async (
     const updatedUser = await updateUser(role, accountInformation.email);
     //--
 
-    const res_login = await request(app).post('/api/v1/auth/login').send({
+    const res_login = await request('auth.login').send({
       email: accountInformation.email,
       password: accountInformation.password,
     });
@@ -138,9 +137,10 @@ const createTestAccount = async (
 
     const cookie = cookieParse(res_login);
 
-    const csrfRes = await request(app)
-      .get('/api/v1/auth/csrf-token')
-      .set('Authorization', `Bearer ${res_login.body.data.accessToken}`);
+    const csrfRes = await request('auth.csrfToken').set(
+      'Authorization',
+      res_login.body.data.accessToken as string
+    );
 
     const csrfCookie = cookieParse(csrfRes, '_csrf');
     const csrfToken = csrfRes.body?.csrfToken as string;
