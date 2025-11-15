@@ -90,9 +90,10 @@ describe('Test Suite for Password Reset | account.forgotPassword, account.resetP
     expect(typeof userLoginNew.body.data.accessToken).toBe('string');
 
     // should Reject the Old AccessToken
-    const testOldAccessToken = await request('users.me')
-      .set('Accept', 'application/json')
-      .set('Authorization', userData.accessToken);
+    const testOldAccessToken = await request('users.me').set(
+      'Authorization',
+      userData.accessToken
+    );
 
     expect(testOldAccessToken.status).toBe(
       ErrorCodes.AUTH.SESSION_NOT_FOUND.statusCode
@@ -105,9 +106,10 @@ describe('Test Suite for Password Reset | account.forgotPassword, account.resetP
     );
 
     // should accept the New AccessToken
-    const testNewAccessToken = await request('users.me')
-      .set('Accept', 'application/json')
-      .set('Authorization', userLoginNew.body.data.accessToken as string);
+    const testNewAccessToken = await request('users.me').set(
+      'Authorization',
+      userLoginNew.body.data.accessToken as string
+    );
 
     const userFetchedData: SanitizedUser = testNewAccessToken.body
       .user as SanitizedUser;

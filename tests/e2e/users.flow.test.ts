@@ -66,9 +66,10 @@ describe('User Data Retrieval | GET /users/me', () => {
   it('should successfully fetch the authenticated user profile', async () => {
     const userData = await createTestAccount();
 
-    const res = await request('users.me')
-      .set('Accept', 'application/json')
-      .set('Authorization', userData.accessToken);
+    const res = await request('users.me').set(
+      'Authorization',
+      userData.accessToken
+    );
 
     const userFetchedData: SanitizedUser = res.body.user as SanitizedUser;
     expect(res.status).toBe(200);
@@ -84,7 +85,7 @@ describe('User Data Retrieval | GET /users/me', () => {
   });
 
   it('should Send Error | Auth Header Missing', async () => {
-    const res = await request('users.me').set('Accept', 'application/json');
+    const res = await request('users.me');
 
     expect(res.status).toBe(ErrorCodes.GENERAL.UNAUTHORIZED.statusCode);
     expect(res.body.message).toBe(ErrorCodes.GENERAL.UNAUTHORIZED.message);
@@ -92,12 +93,10 @@ describe('User Data Retrieval | GET /users/me', () => {
   });
 
   it('should Send Error | Auth Token Invalid', async () => {
-    const res = await request('users.me')
-      .set('Accept', 'application/json')
-      .set(
-        'authorization',
-        `Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiJjbWdkMnJyZzMwMDAwdnZjd3BkMGt2cTlpIiwicm9sZSI6Ik1FTUJFUiIsImlhdCI6MTc1OTYzMDg4NiwiZXhwIjoxNzU5NjM0NDg2fQ.YprqYWXU_SPzCjkjaxjn3ccyVlVqmkZH5GjpHHlz6IM`
-      );
+    const res = await request('users.me').set(
+      'authorization',
+      `Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiJjbWdkMnJyZzMwMDAwdnZjd3BkMGt2cTlpIiwicm9sZSI6Ik1FTUJFUiIsImlhdCI6MTc1OTYzMDg4NiwiZXhwIjoxNzU5NjM0NDg2fQ.YprqYWXU_SPzCjkjaxjn3ccyVlVqmkZH5GjpHHlz6IM`
+    );
 
     expect(res.status).toBe(ErrorCodes.AUTH.INVALID_TOKEN.statusCode);
     expect(res.body.message).toBe(ErrorCodes.AUTH.INVALID_TOKEN.message);
@@ -131,9 +130,7 @@ describe('User Data Retrieval | GET /users/me', () => {
       noTimestamp: true,
     });
 
-    const res = await request('users.me')
-      .set('Accept', 'application/json')
-      .set('Authorization', expiredToken);
+    const res = await request('users.me').set('Authorization', expiredToken);
 
     expect(res.status).toBe(ErrorCodes.AUTH.TOKEN_EXPIRED.statusCode);
     expect(res.body.message).toBe(ErrorCodes.AUTH.TOKEN_EXPIRED.message);
@@ -144,7 +141,6 @@ describe('User Data Retrieval | GET /users/me', () => {
     const user = await createTestAccount();
 
     const res = await request('users.me')
-      .set('Accept', 'application/json')
       .set('Authorization', user.accessToken)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie)
@@ -161,7 +157,6 @@ describe('User Data Retrieval | GET /users/me', () => {
     const user = await createTestAccount();
 
     const res = await request('users.me')
-      .set('Accept', 'application/json')
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie)
       .send({
@@ -175,7 +170,6 @@ describe('User Data Retrieval | GET /users/me', () => {
     const user = await createTestAccount();
 
     const res = await request('users.me')
-      .set('Accept', 'application/json')
       .set('Authorization', user.accessToken)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie)
@@ -192,7 +186,6 @@ describe('User Data Retrieval | GET /users/me', () => {
     const user = await createTestAccount();
 
     const res = await request('users.me')
-      .set('Accept', 'application/json')
       .set('Authorization', user.accessToken)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie)
@@ -234,7 +227,6 @@ describe('Avatar Upload Flow', () => {
     const user = await createTestAccount();
 
     const signedUrlRes = await request('users.avatarUploadUrl')
-      .set('Accept', 'application/json')
       .set('Authorization', user.accessToken)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie)
@@ -252,7 +244,6 @@ describe('Avatar Upload Flow', () => {
     });
 
     const confirmRes = await request('users.avatarConfirm')
-      .set('Accept', 'application/json')
       .set('Authorization', user.accessToken)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie)
@@ -275,9 +266,10 @@ describe('Avatar Upload Flow', () => {
     );
     expect(mockDeleteAsset).not.toHaveBeenCalled();
 
-    const meRes = await request('users.me')
-      .set('Accept', 'application/json')
-      .set('Authorization', user.accessToken);
+    const meRes = await request('users.me').set(
+      'Authorization',
+      user.accessToken
+    );
 
     expect(meRes.status).toBe(200);
     expect(meRes.body.user.avatarUrl).toBe(
@@ -299,7 +291,6 @@ describe('Avatar Upload Flow', () => {
     const user = await createTestAccount();
 
     const signedUrlRes = await request('users.avatarUploadUrl')
-      .set('Accept', 'application/json')
       .set('Authorization', user.accessToken)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie)
@@ -311,7 +302,6 @@ describe('Avatar Upload Flow', () => {
     expect(signedUrlRes.status).toBe(200);
 
     const confirmRes = await request('users.avatarConfirm')
-      .set('Accept', 'application/json')
       .set('Authorization', user.accessToken)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie)
@@ -330,9 +320,10 @@ describe('Avatar Upload Flow', () => {
       fakeCloudinaryResponse.public_id
     );
 
-    const meRes = await request('users.me')
-      .set('Accept', 'application/json')
-      .set('Authorization', user.accessToken);
+    const meRes = await request('users.me').set(
+      'Authorization',
+      user.accessToken
+    );
 
     expect(meRes.status).toBe(200);
     expect(meRes.body.user.avatarUrl).toBeNull();
@@ -344,7 +335,6 @@ describe('Avatar Upload Flow', () => {
     const user = await createTestAccount();
 
     const signedUrlRes = await request('users.avatarUploadUrl')
-      .set('Accept', 'application/json')
       .set('Authorization', user.accessToken)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie)
@@ -356,7 +346,6 @@ describe('Avatar Upload Flow', () => {
     expect(signedUrlRes.status).toBe(200);
 
     const confirmRes = await request('users.avatarConfirm')
-      .set('Accept', 'application/json')
       .set('Authorization', user.accessToken)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie)

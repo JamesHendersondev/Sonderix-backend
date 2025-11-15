@@ -9,7 +9,6 @@ describe('Test Suite for 2FA Setup', () => {
     const userData = await createTestAccount();
     const cookieHeader = `${userData.refreshTokenCookie}; ${userData.csrfCookie}`;
     const res = await request('tfa.setup')
-      .set('Accept', 'application/json')
       .set('Authorization', userData.accessToken)
       .set('Cookie', cookieHeader)
       .set('X-CSRF-Token', userData.csrfToken);
@@ -25,7 +24,6 @@ describe('Test Suite for 2FA Setup', () => {
     const userData = await createTestAccount();
     const cookieHeader = `${userData.refreshTokenCookie}; ${userData.csrfCookie}`;
     const res = await request('tfa.setup')
-      .set('Accept', 'application/json')
       .set('Authorization', userData.accessToken)
       .set('Cookie', cookieHeader)
       .set('X-CSRF-Token', userData.csrfToken);
@@ -43,7 +41,6 @@ describe('Test Suite for 2FA Setup', () => {
     const token = authenticator.generate(secret);
 
     const res_2 = await request('tfa.enable')
-      .set('Accept', 'application/json')
       .set('Authorization', userData.accessToken)
       .set('Cookie', cookieHeader)
       .set('X-CSRF-Token', userData.csrfToken)
