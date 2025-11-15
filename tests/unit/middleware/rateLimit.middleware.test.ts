@@ -176,4 +176,33 @@ describe('rateLimiterMiddleware', () => {
 
     expect(next).not.toHaveBeenCalled();
   });
+
+  it('returns 429 with auth-specific message when limiter equals authLimiter', async () => {
+    (authLimiter as any).consume = vi.fn().mockRejectedValue(
+      Object.assign(new Error('Auth too many'), {
+        msBeforeNext: 15 * 60 * 1000,
+      })
+    );
+
+    const req = makeReq({ ip: '8.8.8.8' });
+    const res = makeRes();
+    const next = vi.fn();
+
+    const mw = rateLimiterMiddleware(
+      authLimiter as unknown as RateLimiterRedis
+    );
+
+    await mw(req, res as unknown as Response, next);
+
+    expect((authLimiter as any).consume).toHaveBeenCalledWith('8.8.8.8');
+
+    expect(res.status).toHaveBeenCalledWith(429);
+
+    expect(res.json).toHaveBeenCalledWith({
+      code: 'TOO_MANY_REQUESTS',
+      message: 'Too many requests, please try again after 15 minutes.',
+    });
+
+    expect(next).not.toHaveBeenCalled();
+  });
 });
