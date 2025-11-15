@@ -142,4 +142,38 @@ describe('rateLimiterMiddleware', () => {
     expect(res.headers['RateLimit-Remaining']).toBe('42');
     expect(next).toHaveBeenCalledTimes(1);
   });
+
+  it('returns 429 with generic message when consume throws rate-limiter error', async () => {
+    const genericLimiter = {
+      points: 100,
+      consume: vi
+        .fn()
+        .mockRejectedValue(
+          Object.assign(new Error('Too many'), { msBeforeNext: 15000 })
+        ),
+    };
+
+    const req = makeReq({ ip: '2.2.2.2' });
+    const res = makeRes();
+    const next = vi.fn();
+
+    const mw = rateLimiterMiddleware(
+      genericLimiter as unknown as RateLimiterRedis
+    );
+
+    await mw(req, res as unknown as Response, next);
+
+    expect(res.set).toHaveBeenCalled();
+    expect(res.headers['RateLimit-Limit']).toBe(String(genericLimiter.points));
+    expect(res.headers['RateLimit-Remaining']).toBe('0');
+    expect(res.headers['Retry-After']).toBe(String(Math.ceil(15000 / 1000)));
+
+    expect(res.status).toHaveBeenCalledWith(429);
+    expect(res.json).toHaveBeenCalledWith({
+      code: 'TOO_MANY_REQUESTS',
+      message: 'You have sent too many requests in a given amount of time.',
+    });
+
+    expect(next).not.toHaveBeenCalled();
+  });
 });
