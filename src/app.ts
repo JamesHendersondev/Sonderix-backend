@@ -20,10 +20,7 @@ import userRouter from '@/modules/users/users.routes';
 import { csrfProtection } from '@/shared/middleware/csrf.middleware';
 import errorMiddleware from '@/shared/middleware/error.middleware';
 import notFound from '@/shared/middleware/not-found.middleware';
-import rateLimiterMiddleware, {
-  apiLimiter,
-  authLimiter,
-} from '@/shared/middleware/rate-limit.middleware';
+import rateLimiterMiddleware from '@/shared/middleware/rate-limit.middleware';
 
 const origin = env.CORS_ORIGIN || 'http://localhost:3000/';
 if (!env.CORS_ORIGIN) {
@@ -57,12 +54,12 @@ app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(openApiSpecification));
 const apiV1Router = express.Router();
 
 apiV1Router.use('/', healthRouter);
-apiV1Router.use('/auth', rateLimiterMiddleware(authLimiter), authRouter);
-apiV1Router.use('/users', rateLimiterMiddleware(apiLimiter), userRouter);
-apiV1Router.use('/account', rateLimiterMiddleware(apiLimiter), accountRouter);
-apiV1Router.use('/tfa', rateLimiterMiddleware(apiLimiter), tfaRouter);
-apiV1Router.use('/admin', rateLimiterMiddleware(apiLimiter), adminRouter);
-apiV1Router.use('/billing', rateLimiterMiddleware(apiLimiter), billingRouter);
+apiV1Router.use('/auth', rateLimiterMiddleware('authLimiter'), authRouter);
+apiV1Router.use('/users', rateLimiterMiddleware('apiLimiter'), userRouter);
+apiV1Router.use('/account', rateLimiterMiddleware('apiLimiter'), accountRouter);
+apiV1Router.use('/tfa', rateLimiterMiddleware('apiLimiter'), tfaRouter);
+apiV1Router.use('/admin', rateLimiterMiddleware('apiLimiter'), adminRouter);
+apiV1Router.use('/billing', rateLimiterMiddleware('apiLimiter'), billingRouter);
 
 // Mount the versioned API router onto the main app
 app.use('/api/v1', apiV1Router);

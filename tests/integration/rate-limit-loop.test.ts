@@ -1,11 +1,19 @@
 import request from 'tests/utils/Wrapper/request';
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import ErrorCodes from '@/shared/constants/error-codes';
 
 describe('Rate Limiting on Login', () => {
+  beforeAll(() => {
+    process.env.AUTH_POINT = String(3);
+    process.env.API_POINT = String(5);
+  });
+  afterAll(() => {
+    process.env.AUTH_POINT = undefined;
+    process.env.API_POINT = undefined;
+  });
   it('should return 429 after too many requests auth Route', async () => {
-    const MAX_REQUESTS = 10;
+    const MAX_REQUESTS = 3;
     let lastResponse;
 
     for (let i = 0; i < MAX_REQUESTS + 1; i++) {
@@ -23,7 +31,7 @@ describe('Rate Limiting on Login', () => {
     );
   });
   it('should return 429 after too many requests Other Routes', async () => {
-    const MAX_REQUESTS = 100;
+    const MAX_REQUESTS = 5;
     let lastResponse;
 
     for (let i = 0; i < MAX_REQUESTS + 1; i++) {

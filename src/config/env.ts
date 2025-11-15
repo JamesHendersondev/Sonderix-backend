@@ -174,6 +174,16 @@ const envSchema = z.object({
   }, z.boolean().optional()),
   SMTP_FALLBACK_USER: z.string().optional(),
   SMTP_FALLBACK_PASS: z.string().optional(),
+
+  // Rate Limit (point mean max req)
+  AUTH_POINT: z
+    .string()
+    .transform((val) => Number(val))
+    .optional(),
+  API_POINT: z
+    .string()
+    .transform((val) => Number(val))
+    .optional(),
 });
 
 const parsedEnv = envSchema.safeParse(process.env);
