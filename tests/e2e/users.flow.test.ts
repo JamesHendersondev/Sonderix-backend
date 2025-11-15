@@ -140,7 +140,7 @@ describe('User Data Retrieval | GET /users/me', () => {
   it("should successfully update the user's name when authenticated", async () => {
     const user = await createTestAccount();
 
-    const res = await request('users.me')
+    const res = await request('users.updateMe')
       .set('Authorization', user.accessToken)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie)
@@ -169,7 +169,7 @@ describe('User Data Retrieval | GET /users/me', () => {
   it('should return 400 Bad Request for invalid data', async () => {
     const user = await createTestAccount();
 
-    const res = await request('users.me')
+    const res = await request('users.updateMe')
       .set('Authorization', user.accessToken)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie)
@@ -185,7 +185,7 @@ describe('User Data Retrieval | GET /users/me', () => {
   it('should handle an empty request body gracefully', async () => {
     const user = await createTestAccount();
 
-    const res = await request('users.me')
+    const res = await request('users.updateMe')
       .set('Authorization', user.accessToken)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie)
