@@ -94,7 +94,7 @@ describe('User Data Retrieval | GET /users/me', () => {
 
   it('should Send Error | Auth Token Invalid', async () => {
     const res = await request('users.me').set(
-      'authorization',
+      'Authorization',
       `Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiJjbWdkMnJyZzMwMDAwdnZjd3BkMGt2cTlpIiwicm9sZSI6Ik1FTUJFUiIsImlhdCI6MTc1OTYzMDg4NiwiZXhwIjoxNzU5NjM0NDg2fQ.YprqYWXU_SPzCjkjaxjn3ccyVlVqmkZH5GjpHHlz6IM`
     );
 
