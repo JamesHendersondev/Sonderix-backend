@@ -24,12 +24,19 @@ const checkHealth = async (_req: Request, res: Response): Promise<void> => {
   ];
 
   const hasError = checks.some((check) => check.status === 'error');
-
-  sendResponse(res, 'S-HEALTH.CHECK_SUCCESS', {
-    status: hasError ? 'error' : 'ok',
-    timestamp,
-    checks,
-  });
+  if (hasError) {
+    sendResponse(res, 'S-HEALTH.CHECK_FAILURE', {
+      status: 'error',
+      timestamp,
+      checks,
+    });
+  } else {
+    sendResponse(res, 'S-HEALTH.CHECK_SUCCESS', {
+      status: 'ok',
+      timestamp,
+      checks,
+    });
+  }
 };
 
 export { checkHealth };

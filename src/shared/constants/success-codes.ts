@@ -173,6 +173,16 @@ const successCodes = {
         checks: 'Array of dependency check results (database, redis).',
       },
     },
+    CHECK_FAILURE: {
+      code: 'HEALTH_CHECK_NOT_OK',
+      message: 'System health check Not successful.',
+      statusCode: 503,
+      sendFields: {
+        status: 'String status ("error").',
+        timestamp: 'ISO string of the check time.',
+        checks: 'Array of dependency check results (database, redis).',
+      },
+    },
   },
 
   // =================================

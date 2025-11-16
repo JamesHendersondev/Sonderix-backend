@@ -35,11 +35,11 @@ describe('test /Health Route', () => {
     const res = await request('global.health');
 
     expect(res.status).toBe(200);
-    expect(res.body.status).toBe('ok');
+    expect(res.body.data.status).toBe('ok');
 
-    expect(Array.isArray(res.body.checks)).toBe(true);
+    expect(Array.isArray(res.body.data.checks)).toBe(true);
 
-    const checks: DependencyCheck[] = res.body.checks as DependencyCheck[];
+    const checks: DependencyCheck[] = res.body.data.checks as DependencyCheck[];
     const dbCheck = checks.find((c: DependencyCheck) => c.name === 'database');
     const redisCheck = checks.find((c: DependencyCheck) => c.name === 'redis');
 
@@ -65,9 +65,9 @@ describe('test /Health Route', () => {
     const res = await request('global.health');
 
     expect(res.status).toBe(503);
-    expect(res.body.status).toBe('error');
+    expect(res.body.data.status).toBe('error');
 
-    const checks: DependencyCheck[] = res.body.checks as DependencyCheck[];
+    const checks: DependencyCheck[] = res.body.data.checks as DependencyCheck[];
     const dbCheck = checks.find((c: DependencyCheck) => c.name === 'database');
 
     if (!dbCheck) {
@@ -91,9 +91,9 @@ describe('test /Health Route', () => {
     const res = await request('global.health');
 
     expect(res.status).toBe(503);
-    expect(res.body.status).toBe('error');
+    expect(res.body.data.status).toBe('error');
 
-    const checks: DependencyCheck[] = res.body.checks as DependencyCheck[];
+    const checks: DependencyCheck[] = res.body.data.checks as DependencyCheck[];
     const redisCheck = checks.find((c: DependencyCheck) => c.name === 'redis');
 
     if (!redisCheck) {
