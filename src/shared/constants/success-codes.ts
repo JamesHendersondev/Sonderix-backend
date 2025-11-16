@@ -50,7 +50,7 @@ const successCodes = {
           email: "The user's email.",
           name: "The user's name.",
           role: "The user's role.",
-          isemailVerified:
+          isEmailVerified:
             'Boolean indicating email verification status (false).',
         },
       },
@@ -258,7 +258,7 @@ type SuccessModule = keyof typeof successCodes;
 type SuccessCode<T extends SuccessModule> = keyof (typeof successCodes)[T];
 
 export type SuccessPath = {
-  [M in SuccessModule]: `${M}.${SuccessCode<M> & string}`;
+  [M in SuccessModule]: `S-${M}.${SuccessCode<M> & string}`;
 }[SuccessModule];
 
 export interface ApiResponse {

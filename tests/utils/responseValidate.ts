@@ -1,7 +1,5 @@
 /* eslint-disable */
 
-import type { Response } from 'express';
-
 import { env } from '@/config/env';
 import type {
   ApiResponse,
@@ -10,6 +8,11 @@ import type {
 import successCodes from '@/shared/constants/success-codes';
 import type { ErrorPath } from '@/shared/constants/error-codes';
 import ErrorCodes from '@/shared/constants/error-codes';
+import { expect } from 'vitest';
+import type { Response } from 'supertest';
+
+const stripSuccessPrefix = (val: string) =>
+  val.startsWith('S-') ? val.slice(2) : val;
 
 const successCodeParse = (val: SuccessPath): ApiResponse => {
   const parts = val.split('.') as [string, string];
@@ -32,15 +35,22 @@ const errorCodeParse = (val: ErrorPath): ApiResponse => {
 };
 
 const isSuccessPath = (val: SuccessPath | ErrorPath): val is SuccessPath => {
-  const [category, action] = val.split('.') as [string, string];
+  if (!val.startsWith('S-')) return false;
+  const [category, action] = stripSuccessPrefix(val).split('.') as [
+    string,
+    string,
+  ];
   const categoryObj = (successCodes as any)[category];
-  return !!categoryObj && typeof categoryObj[action] !== 'undefined';
+  return !!categoryObj && action in categoryObj;
 };
 
-const validateResponse = (type: SuccessPath | ErrorPath) => {
-  const parsedVal = isSuccessPath(type)
+const validateResponse = (type: SuccessPath | ErrorPath, res: Response) => {
+  const _type = isSuccessPath(type)
     ? successCodeParse(type)
     : errorCodeParse(type as ErrorPath);
-};
 
+  expect(res.body.code).toBe(_type.code);
+  expect(res.body.message).toBe(_type.message);
+  expect(res.statusCode).toBe(_type.statusCode);
+};
 export default validateResponse;

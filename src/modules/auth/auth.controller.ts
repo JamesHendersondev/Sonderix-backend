@@ -9,11 +9,14 @@ import type {
   VerifyEmailInputType,
 } from '@/modules/auth/auth.dto';
 import * as authService from '@/modules/auth/auth.service';
-import type { SanitizedUser } from '@/modules/auth/auth.types';
+import type {
+  RegisterResponseData,
+  SanitizedUser,
+} from '@/modules/auth/auth.types';
 import ErrorCodes from '@/shared/constants/error-codes';
 import type { TypedRequestHandler } from '@/shared/types/express.types';
 import AppError from '@/shared/utils/api-error';
-import sendResponse from '@/shared/utils/response.util';
+/* import sendResponse from '@/shared/utils/response.util'; */
 
 const clearRefreshTokenCookie = (res: Response) => {
   res.cookie(env.COOKIE_REFRESH_NAME, '', {
@@ -32,15 +35,21 @@ const register: TypedRequestHandler<RegisterUserInputType> = async (
 ) => {
   try {
     const user: SanitizedUser = await authService.registerUser(req.body);
-    const responseData = {
+
+    const responseData: RegisterResponseData = {
       email: user.email,
       name: user.name,
       role: user.role,
-      isemailVerified: false,
+      isEmailVerified: false,
     };
-    sendResponse(res, 'AUTH.REGISTER', {
+
+    res
+      .status(201)
+      .json({ message: 'User registered successfully', data: responseData });
+
+    /* sendResponse(res, 'S-AUTH.REGISTER', {
       data: responseData,
-    });
+    }); */
   } catch (error) {
     next(error);
   }
@@ -61,7 +70,7 @@ const verifyEmail: TypedRequestHandler<VerifyEmailInputType> = async (
 
     res.status(200).json({ message: 'User verified successfully' });
 
-    sendResponse(res, 'AUTH.EMAIL_VERIFIED');
+    /* sendResponse(res, 'S-AUTH.EMAIL_VERIFIED'); */
   } catch (error) {
     next(error);
   }

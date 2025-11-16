@@ -1,4 +1,4 @@
-import type { User, VerificationTokenPurpose } from '@prisma/client';
+import type { Role, User, VerificationTokenPurpose } from '@prisma/client';
 
 export type RegisterUserData = {
   name?: string;
@@ -24,3 +24,12 @@ export type SanitizedUser = Pick<
   User,
   'id' | 'email' | 'name' | 'role' | 'emailVerified' | 'avatarUrl'
 >;
+
+// Response Type
+
+export interface RegisterResponseData {
+  email: string;
+  name: string | null;
+  role: Role;
+  isEmailVerified: boolean;
+}
