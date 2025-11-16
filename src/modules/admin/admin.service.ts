@@ -1,12 +1,12 @@
 import { adminRepository } from '@/modules/admin/admin.repository';
 import type {
-  ListUsersResponse,
+  ListUsersResponseData,
   QueryOptions,
 } from '@/modules/admin/admin.types';
 
 const listUsers = async (
   query: QueryOptions = {}
-): Promise<ListUsersResponse> => {
+): Promise<ListUsersResponseData> => {
   const normalizedQuery: QueryOptions = { ...query };
   const { users, total, page, limit } =
     await adminRepository.fetchUsers(normalizedQuery);

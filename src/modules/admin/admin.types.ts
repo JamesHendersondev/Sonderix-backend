@@ -16,7 +16,9 @@ export type RepositoryUserResult = {
   limit: number;
 };
 
-export type ListUsersResponse = {
+// Response Type
+
+export interface ListUsersResponseData {
   data: User[];
   pagination: {
     totalUsers: number;
@@ -24,4 +26,4 @@ export type ListUsersResponse = {
     currentPage: number;
     limit: number;
   };
-};
+}

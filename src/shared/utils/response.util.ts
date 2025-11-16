@@ -20,6 +20,13 @@ import type {
   SessionRefreshedResponseData,
   TfaVerifiedResponseData,
 } from '@/modules/auth/auth.types';
+import { ListUsersResponseData } from '@/modules/admin/admin.types';
+import { CheckoutUrlResponseData } from '@/modules/billing/billing.types';
+import { HealthResponseData } from '@/modules/health/health.types';
+import {
+  InitiateResponseData,
+  SetupCompleteResponseData,
+} from '@/modules/tfa/tfa.types';
 
 interface SetRefreshTokenOptions {
   token: string;
@@ -31,6 +38,7 @@ interface ResponseOptions {
   delRefreshToken?: boolean;
 }
 
+// Auth
 type RegisterRequiredData = 'S-AUTH.REGISTER';
 type LoginRequiredData = 'S-AUTH.LOGIN_SUCCESS';
 type LoginTfaRequiredData = 'S-AUTH.LOGIN_TFA_REQUIRED';
@@ -38,6 +46,19 @@ type TfaVerifiedRequiredData = 'S-AUTH.TFA_VERIFIED';
 type SessionRefreshRequiredData = 'S-AUTH.SESSION_REFRESHED';
 type CsrfGeneratedRequiredData = 'S-AUTH.CSRF_TOKEN_GENERATED';
 type ListSessionsRequiredData = 'S-AUTH.SESSIONS_LISTED';
+
+// Admin
+type ListUsersRequiredData = 'S-ADMIN.USERS_LISTED';
+
+// Billing
+type CheckoutUrlRequiredData = 'S-BILLING.CHECKOUT_SESSION_CREATED';
+
+// Heath
+type GetHeathRequiredData = 'S-HEALTH.CHECK_SUCCESS';
+
+// Tfa
+type InitiateRequiredData = 'S-TFA.SETUP_INITIATED';
+type CompleteRequiredData = 'S-TFA.SETUP_COMPLETED';
 
 type requiredParams<T extends SuccessPath> =
   // AUTH
@@ -67,7 +88,45 @@ type requiredParams<T extends SuccessPath> =
                     data: ListSessionsResponseData,
                     options?: ResponseOptions,
                   ]
-                : [route: T, data?: object, options?: ResponseOptions];
+                : // ADMIN
+                  T extends ListUsersRequiredData
+                  ? [
+                      route: T,
+                      data: ListUsersResponseData,
+                      options?: ResponseOptions,
+                    ]
+                  : // Billing
+                    T extends CheckoutUrlRequiredData
+                    ? [
+                        route: T,
+                        data: CheckoutUrlResponseData,
+                        options?: ResponseOptions,
+                      ]
+                    : // Health
+                      T extends GetHeathRequiredData
+                      ? [
+                          route: T,
+                          data: HealthResponseData,
+                          options?: ResponseOptions,
+                        ]
+                      : // TFA
+                        T extends InitiateRequiredData
+                        ? [
+                            route: T,
+                            data: InitiateResponseData,
+                            options?: ResponseOptions,
+                          ]
+                        : T extends CompleteRequiredData
+                          ? [
+                              route: T,
+                              data: SetupCompleteResponseData,
+                              options?: ResponseOptions,
+                            ]
+                          : [
+                              route: T,
+                              data?: object,
+                              options?: ResponseOptions,
+                            ];
 
 const sendResponse = <T extends SuccessPath>(
   res: Response,
