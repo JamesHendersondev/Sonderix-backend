@@ -230,3 +230,9 @@ const ErrorCodes = {
 };
 
 export default ErrorCodes;
+
+type ErrorModule = keyof typeof ErrorCodes;
+type ErrorCode<T extends ErrorModule> = keyof (typeof ErrorCodes)[T];
+export type ErrorPath = {
+  [M in ErrorModule]: `${M}.${ErrorCode<M> & string}`;
+}[ErrorModule];
