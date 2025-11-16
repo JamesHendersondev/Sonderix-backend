@@ -2,6 +2,7 @@
 import { faker } from '@faker-js/faker';
 import { subMinutes } from 'date-fns';
 import jwt from 'jsonwebtoken';
+import { authenticator } from 'otplib';
 import createTestAccount, {
   findUserSession,
   genPassword,
@@ -441,7 +442,7 @@ describe('Session', () => {
 
     const decodeJwt = decoded as jwt.JwtPayload & { sid: string };
 
-    expect(session.status).toBe(200);
+    validateResponse('S-AUTH.SESSIONS_LISTED', session);
     expect(session.body.data.sessions).toBeDefined();
     expect(session.body.data.sessions.length).toBe(2);
     expect(
@@ -471,7 +472,7 @@ describe('Session', () => {
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie);
 
-    expect(sessionDel.status).toBe(204);
+    validateResponse('S-AUTH.SESSION_REVOKED', sessionDel);
 
     const session = await request('auth.sessions')
       .set('Authorization', user.accessToken)
@@ -486,7 +487,7 @@ describe('Session', () => {
 
     const decodeJwt = decoded as jwt.JwtPayload & { sid: string };
 
-    expect(session.status).toBe(200);
+    validateResponse('S-AUTH.SESSIONS_LISTED', session);
     expect(session.body.data.sessions).toBeDefined();
     expect(session.body.data.sessions.length).toBe(1);
     expect(
@@ -524,12 +525,14 @@ describe('Session', () => {
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie);
 
-    expect(sessionsDel.status).toBe(204);
+    validateResponse('S-AUTH.OTHER_SESSIONS_REVOKED', sessionsDel);
 
     const session = await request('auth.sessions')
       .set('Authorization', user.accessToken)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie);
+
+    validateResponse('S-AUTH.SESSIONS_LISTED', session);
 
     const decoded = jwt.decode(user.accessToken);
 
@@ -547,5 +550,108 @@ describe('Session', () => {
         (s: { isCurrent: boolean }) => s.isCurrent
       )[0].id
     ).toEqual(decodeJwt.sid);
+  });
+
+  it('Verify the "Refreshing" Refresh Token (Rotation) functionality.', async () => {
+    const user = await createTestAccount();
+
+    const rotate = await request('auth.refresh')
+      .set('Cookie', `${user.refreshTokenCookie}; ${user.csrfCookie}`)
+      .set('X-CSRF-Token', user.accessToken);
+
+    validateResponse('S-AUTH.SESSION_REFRESHED', rotate);
+  });
+
+  it('Verify the "Refreshing" Refresh Token Error.', async () => {
+    const user = await createTestAccount();
+
+    const rotate = await request('auth.refresh')
+      .set('Cookie', user.csrfCookie)
+      .set('X-CSRF-Token', user.accessToken);
+
+    expect(rotate.status).toBe(
+      ErrorCodes.AUTH.REFRESH_TOKEN_NOT_FOUND.statusCode
+    );
+    expect(rotate.body.code).toBe(ErrorCodes.AUTH.REFRESH_TOKEN_NOT_FOUND.code);
+    expect(rotate.body.message).toBe(
+      ErrorCodes.AUTH.REFRESH_TOKEN_NOT_FOUND.message
+    );
+  });
+
+  it('Verify the "Refreshing" Refresh Token Error by sending Invalid Refresh Token', async () => {
+    const user = await createTestAccount();
+
+    const rotate = await request('auth.refresh')
+      .set(
+        'Cookie',
+        `refresh_token=4JqroV_RupQ_2NMWKg532Vpia5xvqjPMEVbhw9TaDqw; ${user.csrfCookie}`
+      )
+      .set('X-CSRF-Token', user.accessToken);
+
+    expect(rotate.status).toBe(ErrorCodes.AUTH.SESSION_NOT_FOUND.statusCode);
+    expect(rotate.body.code).toBe(ErrorCodes.AUTH.SESSION_NOT_FOUND.code);
+    expect(rotate.body.message).toBe(ErrorCodes.AUTH.SESSION_NOT_FOUND.message);
+  });
+
+  it('verify 2fa', async () => {
+    const userData = await createTestAccount();
+
+    const cookieHeader = `${userData.refreshTokenCookie}; ${userData.csrfCookie}`;
+    const res = await request('tfa.setup')
+      .set('Authorization', userData.accessToken)
+      .set('Cookie', cookieHeader)
+      .set('X-CSRF-Token', userData.csrfToken);
+
+    validateResponse('S-TFA.SETUP_INITIATED', res);
+
+    //--
+
+    const secret = res.body.data.manualEntryCode as string;
+    const token = authenticator.generate(secret);
+
+    const res_2 = await request('tfa.enable')
+      .set('Authorization', userData.accessToken)
+      .set('Cookie', cookieHeader)
+      .set('X-CSRF-Token', userData.csrfToken)
+      .send({
+        token: token,
+      });
+
+    validateResponse('S-TFA.SETUP_COMPLETED', res_2);
+    expect(Array.isArray(res_2.body.data.recoveryCodes)).toBe(true);
+
+    // --
+
+    const login = await request('auth.login').send({
+      email: userData.email,
+      password: userData.password,
+    });
+
+    validateResponse('S-AUTH.LOGIN_TFA_REQUIRED', login);
+    const token_2 = authenticator.generate(secret);
+
+    const csrfRes = await request('auth.csrfToken').set(
+      'Authorization',
+      login.body.data.challengeToken as string
+    );
+
+    const headerValue = csrfRes.headers['set-cookie'];
+
+    const cookies: string[] = Array.isArray(headerValue)
+      ? headerValue
+      : [headerValue];
+
+    const csrfCookie = cookies[0].split(';')[0];
+    const csrfToken = csrfRes.body.data.csrfToken as string;
+
+    const verify2Fa = await request('auth.verify2fa')
+      .set('Cookie', csrfCookie)
+      .set('X-CSRF-Token', csrfToken)
+      .send({
+        challengeToken: login.body.data.challengeToken as string,
+        tfaCode: token_2,
+      });
+
+    validateResponse('S-AUTH.TFA_VERIFIED', verify2Fa);
   });
 });

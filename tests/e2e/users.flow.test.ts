@@ -234,7 +234,7 @@ describe('Avatar Upload Flow', () => {
         fileSize: 1_449_272,
       });
 
-    expect(signedUrlRes.status).toBe(200);
+    validateResponse('S-USERS.AVATAR_UPLOAD_URL_GENERATED', signedUrlRes);
     expect(signedUrlRes.body.data).toMatchObject({
       user: {
         signature: 'mock-signature',
@@ -250,7 +250,8 @@ describe('Avatar Upload Flow', () => {
       .set('Cookie', user.csrfCookie)
       .send(fakeCloudinaryResponse);
 
-    expect(confirmRes.status).toBe(200);
+    validateResponse('S-USERS.AVATAR_UPLOAD_CONFIRMED', confirmRes);
+
     expect(confirmRes.body.data.user.avatarUrl).toBe(
       'https://res.cloudinary.com/mock/image/upload/v12345/user_avatars/mock-public-id.png'
     );
@@ -300,7 +301,7 @@ describe('Avatar Upload Flow', () => {
         fileSize: 1_449_272,
       });
 
-    expect(signedUrlRes.status).toBe(200);
+    validateResponse('S-USERS.AVATAR_UPLOAD_URL_GENERATED', signedUrlRes);
 
     const confirmRes = await request('users.avatarConfirm')
       .set('Authorization', user.accessToken)
@@ -344,7 +345,7 @@ describe('Avatar Upload Flow', () => {
         fileSize: 1_449_272,
       });
 
-    expect(signedUrlRes.status).toBe(200);
+    validateResponse('S-USERS.AVATAR_UPLOAD_URL_GENERATED', signedUrlRes);
 
     const confirmRes = await request('users.avatarConfirm')
       .set('Authorization', user.accessToken)

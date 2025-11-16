@@ -127,11 +127,14 @@ const successCodes = {
     },
     SESSION_REVOKED: {
       code: 'SESSION_REVOKED_SUCCESSFULLY',
-      statusCode: 204,
+      message: 'The user session was revoked successfully.',
+      statusCode: 200,
     },
+
     OTHER_SESSIONS_REVOKED: {
       code: 'ALL_OTHER_SESSIONS_REVOKED',
-      statusCode: 204,
+      message: 'All other active user sessions were revoked successfully.',
+      statusCode: 200,
     },
   },
 

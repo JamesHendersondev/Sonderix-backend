@@ -36,7 +36,6 @@ export interface RegisterResponseData {
 
 export interface LoginTfaResponseData {
   tfaRequired: boolean;
-  accessToken: string;
   challengeToken: string;
 }
 

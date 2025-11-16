@@ -65,7 +65,6 @@ const login: TypedRequestHandler<LoginInputType> = async (req, res, next) => {
     if (loginResult.tfaRequired) {
       const responseData: LoginTfaResponseData = {
         tfaRequired: true,
-        accessToken: loginResult.challengeToken,
         challengeToken: loginResult.challengeToken,
       };
 
@@ -228,7 +227,12 @@ const revokeSession = async (
     }
     await authService.revokeSession(sessionId, userId);
 
-    sendResponse(res, 'S-AUTH.SESSION_REVOKED');
+    return res.status(200).json({
+      code: 'SESSION_REVOKED_SUCCESSFULLY',
+      message: 'The user session was revoked successfully.',
+    });
+
+    /* sendResponse(res, 'S-AUTH.SESSION_REVOKED'); */
   } catch (error) {
     next(error);
   }

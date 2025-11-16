@@ -50,6 +50,8 @@ describe('CSRF protection flow', () => {
       user.accessToken
     );
 
+    validateResponse('S-AUTH.CSRF_TOKEN_GENERATED', csrfResponse);
+
     const csrfToken = csrfResponse.body.data.csrfToken as string;
     const csrfCookie = extractCookie(
       csrfResponse.headers['set-cookie'],
@@ -72,6 +74,8 @@ describe('CSRF protection flow', () => {
       'Authorization',
       user.accessToken
     );
+
+    validateResponse('S-AUTH.CSRF_TOKEN_GENERATED', csrfResponse);
 
     const csrfCookie = extractCookie(
       csrfResponse.headers['set-cookie'],
