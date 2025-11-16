@@ -357,7 +357,7 @@ router.patch(
  *             $ref: '#/components/schemas/UpdateEmailSchema'
  *     responses:
  *       '200':
- *         description: Verification email sent to new address.
+ *         description: A verification link has been sent to your new email address to confirm the change.
  *         content:
  *           application/json:
  *             schema:

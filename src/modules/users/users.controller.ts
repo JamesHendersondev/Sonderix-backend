@@ -9,6 +9,7 @@ import type {
 } from '@/modules/users/users.dto';
 import * as usersService from '@/modules/users/users.service';
 import type { TypedRequestHandler } from '@/shared/types/express.types';
+import sendResponse from '@/shared/utils/response.util';
 
 const getMe = async (req: Request, res: Response, next: NextFunction) => {
   try {
@@ -16,10 +17,7 @@ const getMe = async (req: Request, res: Response, next: NextFunction) => {
 
     const user = await usersService.getUserProfile(userId);
 
-    res.status(200).json({
-      message: 'User data retrieved successfully',
-      user,
-    });
+    sendResponse(res, 'S-USERS.PROFILE_FETCHED', user);
   } catch (err: unknown) {
     next(err);
   }
@@ -36,10 +34,7 @@ const updateMe: TypedRequestHandler<updateUserSchemaType> = async (
 
     const updatedUser = await usersService.updateUserProfile(userid, name);
 
-    res.status(200).json({
-      message: 'User name Updated successfully',
-      user: updatedUser,
-    });
+    sendResponse(res, 'S-USERS.PROFILE_UPDATED', updatedUser);
   } catch (err: unknown) {
     next(err);
   }
@@ -58,7 +53,11 @@ const getAvatarUploadUrl: TypedRequestHandler<
       fileSize
     );
 
-    res.status(200).json(signedUploadParams);
+    sendResponse(
+      res,
+      'S-USERS.AVATAR_UPLOAD_URL_GENERATED',
+      signedUploadParams
+    );
   } catch (err: unknown) {
     next(err);
   }
@@ -76,7 +75,7 @@ const confirmAvatarUpload: TypedRequestHandler<
       uploadResult
     );
 
-    res.status(200).json(updatedUserProfile);
+    sendResponse(res, 'S-USERS.AVATAR_UPLOAD_CONFIRMED', updatedUserProfile);
   } catch (err: unknown) {
     next(err);
   }
@@ -98,7 +97,7 @@ const updatePassword: TypedRequestHandler<updatePasswordSchemaType> = async (
       newPassword
     );
 
-    res.status(200).json({ message: 'Password updated successfully.' });
+    sendResponse(res, 'S-USERS.PASSWORD_UPDATED');
   } catch (err: unknown) {
     next(err);
   }
@@ -113,9 +112,7 @@ const requestEmailChange: TypedRequestHandler<
 
     await usersService.requestEmailChange(userId, newEmail, currentPassword);
 
-    res
-      .status(200)
-      .json({ message: 'Verification email sent to new address.' });
+    sendResponse(res, 'S-USERS.EMAIL_CHANGE_REQUESTED');
   } catch (err: unknown) {
     next(err);
   }

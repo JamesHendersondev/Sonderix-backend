@@ -2,7 +2,6 @@ import createTestAccount, { genPassword } from 'tests/helpers/auth.helper';
 import getToken from 'tests/utils/emailQueue.utils';
 import { describe, expect, it } from 'vitest';
 
-import type { SanitizedUser } from '@/modules/auth/auth.types';
 import ErrorCodes from '@/shared/constants/error-codes';
 
 import validateResponse from '../utils/responseValidate';
@@ -109,20 +108,6 @@ describe('Test Suite for Password Reset | account.forgotPassword, account.resetP
       userLoginNew.body.data.accessToken as string
     );
 
-    const userFetchedData: SanitizedUser = testNewAccessToken.body
-      .user as SanitizedUser;
-    expect(testNewAccessToken.status).toBe(200);
-    expect(testNewAccessToken.body.message).toBe(
-      'User data retrieved successfully'
-    );
-    expect(testNewAccessToken.body.user).toBeDefined();
-
-    if (
-      !userFetchedData.role ||
-      !userFetchedData.name ||
-      !userFetchedData.email
-    ) {
-      throw Error('Missing or invalid fields in userData object');
-    }
+    validateResponse('S-USERS.PROFILE_FETCHED', testNewAccessToken);
   });
 });

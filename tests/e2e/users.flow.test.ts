@@ -149,9 +149,7 @@ describe('User Data Retrieval | GET /users/me', () => {
         name: 'john',
       });
 
-    expect(res.status).toBe(200);
-    expect(res.body.message).toBe('User name Updated successfully');
-    expect(res.body.user.name).toBe('john');
+    validateResponse('S-USERS.PROFILE_UPDATED', res);
   });
 
   it('should return 401 Unauthorized if no token is provided', async () => {
@@ -377,8 +375,7 @@ describe('Session Testing', () => {
         newPassword: newPassword,
       });
 
-    expect(res.status).toBe(200);
-    expect(res.body.message).toBe('Password updated successfully.');
+    validateResponse('S-USERS.PASSWORD_UPDATED', res);
 
     const res_login = await request('auth.login').send({
       email: user.email,
@@ -443,16 +440,14 @@ describe('Session Testing', () => {
         newPassword: newPassword,
       });
 
-    expect(res.status).toBe(200);
-    expect(res.body.message).toBe('Password updated successfully.');
+    validateResponse('S-USERS.PASSWORD_UPDATED', res);
 
     const res_device_1 = await request('users.me')
       .set('Authorization', tokenDevice1)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie);
 
-    expect(res_device_1.status).toBe(200);
-    expect(res_device_1.body.message).toBe('User data retrieved successfully');
+    validateResponse('S-USERS.PROFILE_FETCHED', res_device_1);
 
     const res_device_2 = await request('users.me')
       .set('Authorization', tokenDevice2)
@@ -478,8 +473,7 @@ describe('Session Testing', () => {
       .set('Cookie', user.csrfCookie)
       .send({ newEmail: new_Email, currentPassword: user.password });
 
-    expect(res.status).toBe(200);
-    expect(res.body.message).toBe('Verification email sent to new address.');
+    validateResponse('S-USERS.EMAIL_CHANGE_REQUESTED', res);
 
     const token = await getToken(new_Email, 'send-verification-email');
 
