@@ -100,8 +100,7 @@ describe('Auth Verification | GET /verify-email', () => {
       token,
     });
 
-    expect(verifyEmailAddress.status).toBe(200);
-    expect(verifyEmailAddress.body.message).toBe('User verified successfully');
+    validateResponse('S-AUTH.EMAIL_VERIFIED', verifyEmailAddress);
   });
 
   it('should return an error for a used token', async () => {
@@ -126,10 +125,7 @@ describe('Auth Verification | GET /verify-email', () => {
       token,
     });
 
-    expect(verifyEmailAddress_1.status).toBe(200);
-    expect(verifyEmailAddress_1.body.message).toBe(
-      'User verified successfully'
-    );
+    validateResponse('S-AUTH.EMAIL_VERIFIED', verifyEmailAddress_1);
 
     const verifyEmailAddress = await request('auth.verifyEmail').query({
       token,
@@ -267,10 +263,7 @@ describe('Auth Login | POST /auth/login', () => {
 
     const login = await request('auth.login').send(body);
 
-    expect(login.status).toBe(200);
-    expect(login.body.message).toBe('User Login Successfully');
-    expect(login.body.data.tfaRequired).toBe(false);
-    expect(typeof login.body.data.accessToken).toBe('string');
+    validateResponse('S-AUTH.LOGIN_SUCCESS', login);
   });
 
   it('should return a 2FA challenge for a user with 2FA enabled', async () => {
@@ -317,12 +310,7 @@ describe('Auth Login | POST /auth/login', () => {
 
     const login = await request('auth.login').send(body);
 
-    expect(login.status).toBe(200);
-    expect(login.body.message).toBe(
-      'Password verified. Please complete the second factor'
-    );
-    expect(login.body.data.tfaRequired).toBe(true);
-    expect(typeof login.body.data.accessToken).toBe('string');
+    validateResponse('S-AUTH.LOGIN_TFA_REQUIRED', login);
   });
 });
 
@@ -396,8 +384,7 @@ describe('Resend Verification | POST /auth/resend-verification', () => {
       token,
     });
 
-    expect(verifyEmailAddress.status).toBe(200);
-    expect(verifyEmailAddress.body.message).toBe('User verified successfully');
+    validateResponse('S-AUTH.EMAIL_VERIFIED', verifyEmailAddress);
 
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { password, name, ...rest } = body;

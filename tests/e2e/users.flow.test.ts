@@ -13,6 +13,7 @@ import { env } from '@/config/env';
 import type { SanitizedUser } from '@/modules/auth/auth.types';
 import ErrorCodes from '@/shared/constants/error-codes';
 
+import validateResponse from '../utils/responseValidate';
 import request from '../utils/Wrapper/request';
 
 vi.mock('@/shared/utils/storage/providers/cloudinary', () => ({
@@ -395,9 +396,7 @@ describe('Session Testing', () => {
       password: newPassword,
     });
 
-    expect(res_newLogin.status).toBe(200);
-    expect(res_newLogin.body.data).toBeDefined();
-    expect(res_newLogin.body.message).toBe('User Login Successfully');
+    validateResponse('S-AUTH.LOGIN_SUCCESS', res_newLogin);
   });
 
   it('Ensure the system rejects a password change attempt if the current password is wrong.', async () => {
@@ -429,9 +428,7 @@ describe('Session Testing', () => {
       password: user.password,
     });
 
-    expect(res_login.status).toBe(200);
-    expect(res_login.body.data).toBeDefined();
-    expect(res_login.body.message).toBe('User Login Successfully');
+    validateResponse('S-AUTH.LOGIN_SUCCESS', res_login);
 
     const tokenDevice2 = res_login.body.data.accessToken as string;
 
@@ -489,17 +486,14 @@ describe('Session Testing', () => {
     const res_verify = await request('auth.verifyEmail').query({
       token,
     });
-    expect(res_verify.status).toBe(200);
-    expect(res_verify.body.message).toBe('User verified successfully');
+    validateResponse('S-AUTH.EMAIL_VERIFIED', res_verify);
 
     const res_newLogin = await request('auth.login').send({
       email: new_Email,
       password: user.password,
     });
 
-    expect(res_newLogin.status).toBe(200);
-    expect(res_newLogin.body.data).toBeDefined();
-    expect(res_newLogin.body.message).toBe('User Login Successfully');
+    validateResponse('S-AUTH.LOGIN_SUCCESS', res_newLogin);
   });
 
   it('Ensure a user cannot claim an email address already registered to another user.', async () => {

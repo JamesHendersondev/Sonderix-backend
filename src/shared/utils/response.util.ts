@@ -28,7 +28,7 @@ import {
   SetupCompleteResponseData,
 } from '@/modules/tfa/tfa.types';
 import {
-  AvatarUploadCOnfirmedResponseData,
+  AvatarUploadConfirmedResponseData,
   AvatarUploadUrlResponseData,
   ProfileFetchedResponseData,
   ProfileUpdateResponseData,
@@ -156,7 +156,7 @@ type requiredParams<T extends SuccessPath> =
                                 : T extends AvatarUploadConfirmRequiredData
                                   ? [
                                       route: T,
-                                      data: AvatarUploadCOnfirmedResponseData,
+                                      data: AvatarUploadConfirmedResponseData,
                                       options?: ResponseOptions,
                                     ]
                                   : [

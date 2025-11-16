@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import type { SanitizedUser } from '@/modules/auth/auth.types';
 import ErrorCodes from '@/shared/constants/error-codes';
 
+import validateResponse from '../utils/responseValidate';
 import request from '../utils/Wrapper/request';
 
 describe('Test Suite for Password Reset | account.forgotPassword, account.resetPassword', () => {
@@ -84,10 +85,7 @@ describe('Test Suite for Password Reset | account.forgotPassword, account.resetP
       email: userData.email,
       password: newPassword,
     });
-    expect(userLoginNew.status).toBe(200);
-    expect(userLoginNew.body.message).toBe('User Login Successfully');
-    expect(userLoginNew.body.data.tfaRequired).toBe(false);
-    expect(typeof userLoginNew.body.data.accessToken).toBe('string');
+    validateResponse('S-AUTH.LOGIN_SUCCESS', userLoginNew);
 
     // should Reject the Old AccessToken
     const testOldAccessToken = await request('users.me').set(

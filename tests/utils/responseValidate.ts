@@ -1,6 +1,5 @@
 /* eslint-disable */
 
-import { env } from '@/config/env';
 import type {
   ApiResponse,
   SuccessPath,
@@ -10,6 +9,28 @@ import type { ErrorPath } from '@/shared/constants/error-codes';
 import ErrorCodes from '@/shared/constants/error-codes';
 import { expect } from 'vitest';
 import type { Response } from 'supertest';
+import type {
+  CsrfGenerateResponseData,
+  ListSessionsResponseData,
+  LoginResponseData,
+  LoginTfaResponseData,
+  RegisterResponseData,
+  SessionRefreshedResponseData,
+  TfaVerifiedResponseData,
+} from '@/modules/auth/auth.types';
+import { ListUsersResponseData } from '@/modules/admin/admin.types';
+import { CheckoutUrlResponseData } from '@/modules/billing/billing.types';
+import { HealthResponseData } from '@/modules/health/health.types';
+import {
+  InitiateResponseData,
+  SetupCompleteResponseData,
+} from '@/modules/tfa/tfa.types';
+import {
+  AvatarUploadConfirmedResponseData,
+  AvatarUploadUrlResponseData,
+  ProfileFetchedResponseData,
+  ProfileUpdateResponseData,
+} from '@/modules/users/user.types';
 
 const stripSuccessPrefix = (val: string) =>
   val.startsWith('S-') ? val.slice(2) : val;

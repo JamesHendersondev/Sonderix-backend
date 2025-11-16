@@ -45,10 +45,6 @@ const register: TypedRequestHandler<RegisterUserInputType> = async (
       isEmailVerified: false,
     };
 
-    /*  res
-      .status(201)
-      .json({ message: 'User registered successfully', data: responseData }); */
-
     sendResponse(res, 'S-AUTH.REGISTER', responseData);
   } catch (error) {
     next(error);
@@ -68,9 +64,7 @@ const verifyEmail: TypedRequestHandler<VerifyEmailInputType> = async (
 
     await authService.verifyEmail(token);
 
-    res.status(200).json({ message: 'User verified successfully' });
-
-    /* sendResponse(res, 'S-AUTH.EMAIL_VERIFIED'); */
+    sendResponse(res, 'S-AUTH.EMAIL_VERIFIED');
   } catch (error) {
     next(error);
   }
@@ -88,10 +82,7 @@ const login: TypedRequestHandler<LoginInputType> = async (req, res, next) => {
         challengeToken: loginResult.challengeToken,
       };
 
-      res.status(200).json({
-        message: 'Password verified. Please complete the second factor',
-        data: responseData,
-      });
+      sendResponse(res, 'S-AUTH.LOGIN_TFA_REQUIRED', responseData);
       return;
     }
 
@@ -110,10 +101,7 @@ const login: TypedRequestHandler<LoginInputType> = async (req, res, next) => {
       accessToken,
     };
 
-    res.status(200).json({
-      message: 'User Login Successfully',
-      data: responseData,
-    });
+    sendResponse(res, 'S-AUTH.LOGIN_SUCCESS', responseData);
   } catch (error) {
     next(error);
   }

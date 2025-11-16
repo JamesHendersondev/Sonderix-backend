@@ -10,4 +10,4 @@ export type ProfileUpdateResponseData = SanitizedUser;
 
 export type AvatarUploadUrlResponseData = GenerateSignedUploadType;
 
-export type AvatarUploadCOnfirmedResponseData = SanitizedUser;
+export type AvatarUploadConfirmedResponseData = SanitizedUser;
