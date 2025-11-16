@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import ErrorCodes from '@/shared/constants/error-codes';
 
+import validateResponse from '../utils/responseValidate';
 import request from '../utils/Wrapper/request';
 
 const extractCookie = (
@@ -61,7 +62,7 @@ describe('CSRF protection flow', () => {
       .set('X-CSRF-Token', csrfToken);
 
     expect(response.status).toBe(200);
-    expect(response.body.message).toBe('user logout Successfully.');
+    validateResponse('S-AUTH.LOGOUT_SUCCESS', response);
   });
 
   it('should reject a POST request with an invalid CSRF token', async () => {
