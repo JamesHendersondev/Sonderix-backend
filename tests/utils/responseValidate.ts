@@ -17,7 +17,8 @@ const stripSuccessPrefix = (val: string) =>
 const successCodeParse = (val: SuccessPath): ApiResponse => {
   const parts = val.split('.') as [string, string];
   const [category, action] = parts;
-  const categoryObj = successCodes[category as keyof typeof successCodes];
+  const categoryObj =
+    successCodes[category.replace(/^S-/, '') as keyof typeof successCodes];
   const successCode = categoryObj?.[
     action as keyof typeof categoryObj
   ] as ApiResponse;
@@ -27,7 +28,8 @@ const successCodeParse = (val: SuccessPath): ApiResponse => {
 const errorCodeParse = (val: ErrorPath): ApiResponse => {
   const parts = val.split('.') as [string, string];
   const [category, action] = parts;
-  const categoryObj = ErrorCodes[category as keyof typeof ErrorCodes];
+  const categoryObj =
+    ErrorCodes[category.replace(/^E-/, '') as keyof typeof ErrorCodes];
   const ErrorCode = categoryObj?.[
     action as keyof typeof categoryObj
   ] as ApiResponse;
@@ -49,6 +51,7 @@ const validateResponse = (type: SuccessPath | ErrorPath, res: Response) => {
     ? successCodeParse(type)
     : errorCodeParse(type as ErrorPath);
 
+  expect(res.body).toBeDefined();
   expect(res.body.code).toBe(_type.code);
   expect(res.body.message).toBe(_type.message);
   expect(res.statusCode).toBe(_type.statusCode);

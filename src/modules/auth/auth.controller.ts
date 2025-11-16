@@ -45,9 +45,9 @@ const register: TypedRequestHandler<RegisterUserInputType> = async (
       isEmailVerified: false,
     };
 
-    res
+    /*  res
       .status(201)
-      .json({ message: 'User registered successfully', data: responseData });
+      .json({ message: 'User registered successfully', data: responseData }); */
 
     sendResponse(res, 'S-AUTH.REGISTER', responseData);
   } catch (error) {

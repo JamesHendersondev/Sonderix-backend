@@ -13,6 +13,7 @@ import type { RegisterUserInputType } from '@/modules/auth/auth.dto';
 import type { SanitizedUser } from '@/modules/auth/auth.types';
 import ErrorCodes from '@/shared/constants/error-codes';
 
+import validateResponse from '../utils/responseValidate';
 import request from '../utils/Wrapper/request';
 
 describe('Auth registration | POST /register', () => {
@@ -27,9 +28,7 @@ describe('Auth registration | POST /register', () => {
 
     const userData: SanitizedUser = user.body.data as SanitizedUser;
 
-    expect(user.status).toBe(201);
-    expect(user.body).toBeDefined();
-    expect(user.body.message).toBe('User registered successfully');
+    validateResponse('S-AUTH.REGISTER', user);
 
     if (!userData.role || !userData.name || !userData.email) {
       throw Error('Missing or invalid fields in userData object');
@@ -47,9 +46,7 @@ describe('Auth registration | POST /register', () => {
 
     const userData: SanitizedUser = user_1.body.data as SanitizedUser;
 
-    expect(user_1.status).toBe(201);
-    expect(user_1.body).toBeDefined();
-    expect(user_1.body.message).toBe('User registered successfully');
+    validateResponse('S-AUTH.REGISTER', user_1);
 
     if (!userData.role || !userData.name || !userData.email) {
       throw Error('Missing or invalid fields in userData object');
@@ -91,9 +88,7 @@ describe('Auth Verification | GET /verify-email', () => {
 
     const userData: SanitizedUser = user_1.body.data as SanitizedUser;
 
-    expect(user_1.status).toBe(201);
-    expect(user_1.body).toBeDefined();
-    expect(user_1.body.message).toBe('User registered successfully');
+    validateResponse('S-AUTH.REGISTER', user_1);
 
     if (!userData.role || !userData.name || !userData.email) {
       throw Error('Missing or invalid fields in userData object');
@@ -119,9 +114,7 @@ describe('Auth Verification | GET /verify-email', () => {
 
     const userData: SanitizedUser = user_1.body.data as SanitizedUser;
 
-    expect(user_1.status).toBe(201);
-    expect(user_1.body).toBeDefined();
-    expect(user_1.body.message).toBe('User registered successfully');
+    validateResponse('S-AUTH.REGISTER', user_1);
 
     if (!userData.role || !userData.name || !userData.email) {
       throw Error('Missing or invalid fields in userData object');
@@ -183,9 +176,7 @@ describe('Auth Verification | GET /verify-email', () => {
 
     const userData: SanitizedUser = user_1.body.data as SanitizedUser;
 
-    expect(user_1.status).toBe(201);
-    expect(user_1.body).toBeDefined();
-    expect(user_1.body.message).toBe('User registered successfully');
+    validateResponse('S-AUTH.REGISTER', user_1);
 
     if (!userData.role || !userData.name || !userData.email) {
       throw Error('Missing or invalid fields in userData object');
@@ -237,9 +228,7 @@ describe('Auth Login | POST /auth/login', () => {
 
     const userData: SanitizedUser = user_1.body.data as SanitizedUser;
 
-    expect(user_1.status).toBe(201);
-    expect(user_1.body).toBeDefined();
-    expect(user_1.body.message).toBe('User registered successfully');
+    validateResponse('S-AUTH.REGISTER', user_1);
 
     if (!userData.role || !userData.name || !userData.email) {
       throw Error('Missing or invalid fields in userData object');
@@ -264,9 +253,7 @@ describe('Auth Login | POST /auth/login', () => {
 
     const userData: SanitizedUser = user_1.body.data as SanitizedUser;
 
-    expect(user_1.status).toBe(201);
-    expect(user_1.body).toBeDefined();
-    expect(user_1.body.message).toBe('User registered successfully');
+    validateResponse('S-AUTH.REGISTER', user_1);
 
     if (!userData.role || !userData.name || !userData.email) {
       throw Error('Missing or invalid fields in userData object');
@@ -296,9 +283,7 @@ describe('Auth Login | POST /auth/login', () => {
 
     const userData: SanitizedUser = user_1.body.data as SanitizedUser;
 
-    expect(user_1.status).toBe(201);
-    expect(user_1.body).toBeDefined();
-    expect(user_1.body.message).toBe('User registered successfully');
+    validateResponse('S-AUTH.REGISTER', user_1);
 
     if (!userData.role || !userData.name || !userData.email) {
       throw Error('Missing or invalid fields in userData object');
@@ -353,9 +338,7 @@ describe('Resend Verification | POST /auth/resend-verification', () => {
 
     const userData: SanitizedUser = user_1.body.data as SanitizedUser;
 
-    expect(user_1.status).toBe(201);
-    expect(user_1.body).toBeDefined();
-    expect(user_1.body.message).toBe('User registered successfully');
+    validateResponse('S-AUTH.REGISTER', user_1);
 
     if (!userData.role || !userData.name || !userData.email) {
       throw Error('Missing or invalid fields in userData object');
@@ -401,9 +384,7 @@ describe('Resend Verification | POST /auth/resend-verification', () => {
 
     const userData: SanitizedUser = user_1.body.data as SanitizedUser;
 
-    expect(user_1.status).toBe(201);
-    expect(user_1.body).toBeDefined();
-    expect(user_1.body.message).toBe('User registered successfully');
+    validateResponse('S-AUTH.REGISTER', user_1);
 
     if (!userData.role || !userData.name || !userData.email) {
       throw Error('Missing or invalid fields in userData object');

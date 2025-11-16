@@ -174,7 +174,8 @@ const sendResponse = <T extends SuccessPath>(
 
   const parts = route.split('.') as [string, string];
   const [category, action] = parts;
-  const categoryObj = successCodes[category as keyof typeof successCodes];
+  const categoryObj =
+    successCodes[category.replace(/^S-/, '') as keyof typeof successCodes];
   const successCode = categoryObj?.[
     action as keyof typeof categoryObj
   ] as ApiResponse;
