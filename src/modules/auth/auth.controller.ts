@@ -48,9 +48,6 @@ const verifyEmail: TypedRequestHandler<VerifyEmailInputType> = async (
 ) => {
   try {
     const { token } = req.query;
-    if (!token) {
-      return res.status(400).json({ message: 'Token not found' });
-    }
 
     await authService.verifyEmail(token);
 
@@ -158,14 +155,6 @@ const refreshSession = async (
     const { accessToken, refreshToken, refreshExpires } =
       await authService.sessionRefresh(oldRefreshToken);
 
-    res.cookie(env.COOKIE_REFRESH_NAME, refreshToken, {
-      httpOnly: true,
-      secure: env.COOKIE_SECURE,
-      sameSite: env.COOKIE_SAMESITE,
-      path: env.COOKIE_REFRESH_PATH,
-      maxAge: Math.max(0, new Date(refreshExpires).getTime() - Date.now()),
-    });
-
     sendResponse(
       res,
       'S-AUTH.SESSION_REFRESHED',
@@ -214,7 +203,6 @@ const listSessions = async (
   try {
     const { userId, sessionID } = req.user;
     const sessions = await authService.listUserSessions(userId, sessionID);
-    res.status(200).json({ sessions });
     sendResponse(res, 'S-AUTH.SESSIONS_LISTED', sessions);
   } catch (error) {
     next(error);
