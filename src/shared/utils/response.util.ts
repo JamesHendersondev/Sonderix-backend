@@ -1,16 +1,8 @@
-/* eslint-disable */
-
 import type { Response } from 'express';
 
 import { env } from '@/config/env';
-import type {
-  ApiResponse,
-  SuccessPath,
-} from '@/shared/constants/success-codes';
-import successCodes from '@/shared/constants/success-codes';
-
+import type { ListUsersResponseData } from '@/modules/admin/admin.types';
 // API Route specific Response Types:
-
 import type {
   CsrfGenerateResponseData,
   ListSessionsResponseData,
@@ -20,19 +12,23 @@ import type {
   SessionRefreshedResponseData,
   TfaVerifiedResponseData,
 } from '@/modules/auth/auth.types';
-import { ListUsersResponseData } from '@/modules/admin/admin.types';
-import { CheckoutUrlResponseData } from '@/modules/billing/billing.types';
-import { HealthResponseData } from '@/modules/health/health.types';
-import {
+import type { CheckoutUrlResponseData } from '@/modules/billing/billing.types';
+import type { HealthResponseData } from '@/modules/health/health.types';
+import type {
   InitiateResponseData,
   SetupCompleteResponseData,
 } from '@/modules/tfa/tfa.types';
-import {
+import type {
   AvatarUploadConfirmedResponseData,
   AvatarUploadUrlResponseData,
   ProfileFetchedResponseData,
   ProfileUpdateResponseData,
 } from '@/modules/users/user.types';
+import type {
+  ApiResponse,
+  SuccessPath,
+} from '@/shared/constants/success-codes';
+import successCodes from '@/shared/constants/success-codes';
 
 interface SetRefreshTokenOptions {
   token: string;

@@ -208,7 +208,7 @@ export default defineConfig(
       'vitest/max-nested-describe': ['error', { max: 3 }],
       'vitest/no-disabled-tests': 'warn',
       'vitest/require-top-level-describe': 'off',
-      'vitest/expect-expect': 'warn',
+      'vitest/expect-expect': 'off',
       '@typescript-eslint/no-unused-expressions': 'off',
       '@typescript-eslint/no-explicit-any': 'off',
       '@typescript-eslint/no-unsafe-member-access': 'off',

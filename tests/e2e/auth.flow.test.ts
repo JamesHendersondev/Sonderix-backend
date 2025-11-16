@@ -1,4 +1,3 @@
-/* eslint-disable vitest/expect-expect */
 import { faker } from '@faker-js/faker';
 import { subMinutes } from 'date-fns';
 import jwt from 'jsonwebtoken';
