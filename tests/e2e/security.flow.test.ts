@@ -50,7 +50,7 @@ describe('CSRF protection flow', () => {
       user.accessToken
     );
 
-    const csrfToken = csrfResponse.body.csrfToken as string;
+    const csrfToken = csrfResponse.body.data.csrfToken as string;
     const csrfCookie = extractCookie(
       csrfResponse.headers['set-cookie'],
       '_csrf'
