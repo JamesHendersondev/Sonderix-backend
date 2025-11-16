@@ -72,9 +72,9 @@ describe('User Data Retrieval | GET /users/me', () => {
       userData.accessToken
     );
 
-    const userFetchedData: SanitizedUser = res.body.user as SanitizedUser;
-    expect(res.status).toBe(200);
-    expect(res.body.user).toBeDefined();
+    const userFetchedData: SanitizedUser = res.body.data.user as SanitizedUser;
+
+    validateResponse('S-USERS.PROFILE_FETCHED', res);
 
     if (
       !userFetchedData.role ||
@@ -235,11 +235,13 @@ describe('Avatar Upload Flow', () => {
       });
 
     expect(signedUrlRes.status).toBe(200);
-    expect(signedUrlRes.body).toMatchObject({
-      signature: 'mock-signature',
-      publicId: 'user_avatars/mock-public-id',
-      folder: 'user_avatars',
-      allowedFormats: ['png', 'jpg', 'jpeg'],
+    expect(signedUrlRes.body.data).toMatchObject({
+      user: {
+        signature: 'mock-signature',
+        publicId: 'user_avatars/mock-public-id',
+        folder: 'user_avatars',
+        allowedFormats: ['png', 'jpg', 'jpeg'],
+      },
     });
 
     const confirmRes = await request('users.avatarConfirm')
@@ -249,7 +251,7 @@ describe('Avatar Upload Flow', () => {
       .send(fakeCloudinaryResponse);
 
     expect(confirmRes.status).toBe(200);
-    expect(confirmRes.body.avatarUrl).toBe(
+    expect(confirmRes.body.data.user.avatarUrl).toBe(
       'https://res.cloudinary.com/mock/image/upload/v12345/user_avatars/mock-public-id.png'
     );
 
@@ -271,7 +273,7 @@ describe('Avatar Upload Flow', () => {
     );
 
     expect(meRes.status).toBe(200);
-    expect(meRes.body.user.avatarUrl).toBe(
+    expect(meRes.body.data.user.avatarUrl).toBe(
       'https://res.cloudinary.com/mock/image/upload/v12345/user_avatars/mock-public-id.png'
     );
   });
@@ -325,7 +327,7 @@ describe('Avatar Upload Flow', () => {
     );
 
     expect(meRes.status).toBe(200);
-    expect(meRes.body.user.avatarUrl).toBeNull();
+    expect(meRes.body.data.user.avatarUrl).toBeNull();
   });
 
   it('should reject the upload if the Cloudinary signature is invalid', async () => {

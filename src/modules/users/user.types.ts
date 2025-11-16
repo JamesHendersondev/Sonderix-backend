@@ -4,10 +4,10 @@ import type { GenerateSignedUploadType } from '@/shared/utils/storage/providers/
 
 import type { SanitizedUser } from '../auth/auth.types';
 
-export type ProfileFetchedResponseData = SanitizedUser;
+export type ProfileFetchedResponseData = { user: SanitizedUser };
 
-export type ProfileUpdateResponseData = SanitizedUser;
+export type ProfileUpdateResponseData = { user: SanitizedUser };
 
-export type AvatarUploadUrlResponseData = GenerateSignedUploadType;
+export type AvatarUploadUrlResponseData = { user: GenerateSignedUploadType };
 
-export type AvatarUploadConfirmedResponseData = SanitizedUser;
+export type AvatarUploadConfirmedResponseData = { user: SanitizedUser };

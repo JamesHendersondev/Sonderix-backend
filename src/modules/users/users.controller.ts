@@ -17,7 +17,7 @@ const getMe = async (req: Request, res: Response, next: NextFunction) => {
 
     const user = await usersService.getUserProfile(userId);
 
-    sendResponse(res, 'S-USERS.PROFILE_FETCHED', user);
+    sendResponse(res, 'S-USERS.PROFILE_FETCHED', { user: user });
   } catch (err: unknown) {
     next(err);
   }
@@ -34,7 +34,7 @@ const updateMe: TypedRequestHandler<updateUserSchemaType> = async (
 
     const updatedUser = await usersService.updateUserProfile(userid, name);
 
-    sendResponse(res, 'S-USERS.PROFILE_UPDATED', updatedUser);
+    sendResponse(res, 'S-USERS.PROFILE_UPDATED', { user: updatedUser });
   } catch (err: unknown) {
     next(err);
   }
@@ -53,11 +53,9 @@ const getAvatarUploadUrl: TypedRequestHandler<
       fileSize
     );
 
-    sendResponse(
-      res,
-      'S-USERS.AVATAR_UPLOAD_URL_GENERATED',
-      signedUploadParams
-    );
+    sendResponse(res, 'S-USERS.AVATAR_UPLOAD_URL_GENERATED', {
+      user: signedUploadParams,
+    });
   } catch (err: unknown) {
     next(err);
   }
@@ -75,7 +73,9 @@ const confirmAvatarUpload: TypedRequestHandler<
       uploadResult
     );
 
-    sendResponse(res, 'S-USERS.AVATAR_UPLOAD_CONFIRMED', updatedUserProfile);
+    sendResponse(res, 'S-USERS.AVATAR_UPLOAD_CONFIRMED', {
+      user: updatedUserProfile,
+    });
   } catch (err: unknown) {
     next(err);
   }
