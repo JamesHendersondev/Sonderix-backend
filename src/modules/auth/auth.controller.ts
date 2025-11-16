@@ -203,7 +203,7 @@ const listSessions = async (
   try {
     const { userId, sessionID } = req.user;
     const sessions = await authService.listUserSessions(userId, sessionID);
-    sendResponse(res, 'S-AUTH.SESSIONS_LISTED', sessions);
+    sendResponse(res, 'S-AUTH.SESSIONS_LISTED', { sessions: sessions });
   } catch (error) {
     next(error);
   }

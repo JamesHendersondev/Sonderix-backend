@@ -143,7 +143,7 @@ const createTestAccount = async (
     );
 
     const csrfCookie = cookieParse(csrfRes, '_csrf');
-    const csrfToken = csrfRes.body?.csrfToken as string;
+    const csrfToken = csrfRes.body.data.csrfToken as string;
 
     if (typeof csrfToken !== 'string' || !csrfToken) {
       throw new Error('Failed to retrieve CSRF token for test account');

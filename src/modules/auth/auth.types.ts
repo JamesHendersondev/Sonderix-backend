@@ -57,12 +57,14 @@ export interface CsrfGenerateResponseData {
   csrfToken: string;
 }
 
-export interface SessionData {
+export type SessionData = {
   id: string;
   ipAddress: string | null;
   device: string | null;
   lastUsedAt: Date;
   isCurrent: boolean;
-}
+};
 
-export type ListSessionsResponseData = SessionData[] | [];
+export type ListSessionsResponseData = {
+  sessions: SessionData[];
+};

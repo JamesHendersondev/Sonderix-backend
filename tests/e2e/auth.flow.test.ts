@@ -1,3 +1,4 @@
+/* eslint-disable vitest/expect-expect */
 import { faker } from '@faker-js/faker';
 import { subMinutes } from 'date-fns';
 import jwt from 'jsonwebtoken';
@@ -346,10 +347,7 @@ describe('Resend Verification | POST /auth/resend-verification', () => {
 
     const resendEmail = await request('auth.resendVerification').send(rest);
 
-    expect(resendEmail.status).toBe(200);
-    expect(resendEmail.body.message).toBe(
-      'A new verification email has been sent.'
-    );
+    validateResponse('S-AUTH.EMAIL_VERIFICATION_RESENT', resendEmail);
 
     const tokensAfter = await getToken(
       body.email,
@@ -444,10 +442,10 @@ describe('Session', () => {
     const decodeJwt = decoded as jwt.JwtPayload & { sid: string };
 
     expect(session.status).toBe(200);
-    expect(session.body.sessions).toBeDefined();
-    expect(session.body.sessions.length).toBe(2);
+    expect(session.body.data.sessions).toBeDefined();
+    expect(session.body.data.sessions.length).toBe(2);
     expect(
-      session.body.sessions.filter(
+      session.body.data.sessions.filter(
         (s: { isCurrent: boolean }) => s.isCurrent
       )[0].id
     ).toEqual(decodeJwt.sid);
@@ -489,10 +487,10 @@ describe('Session', () => {
     const decodeJwt = decoded as jwt.JwtPayload & { sid: string };
 
     expect(session.status).toBe(200);
-    expect(session.body.sessions).toBeDefined();
-    expect(session.body.sessions.length).toBe(1);
+    expect(session.body.data.sessions).toBeDefined();
+    expect(session.body.data.sessions.length).toBe(1);
     expect(
-      session.body.sessions.filter(
+      session.body.data.sessions.filter(
         (s: { isCurrent: boolean }) => s.isCurrent
       )[0].id
     ).toEqual(decodeJwt.sid);
@@ -542,10 +540,10 @@ describe('Session', () => {
     const decodeJwt = decoded as jwt.JwtPayload & { sid: string };
 
     expect(session.status).toBe(200);
-    expect(session.body.sessions).toBeDefined();
-    expect(session.body.sessions.length).toBe(1);
+    expect(session.body.data.sessions).toBeDefined();
+    expect(session.body.data.sessions.length).toBe(1);
     expect(
-      session.body.sessions.filter(
+      session.body.data.sessions.filter(
         (s: { isCurrent: boolean }) => s.isCurrent
       )[0].id
     ).toEqual(decodeJwt.sid);

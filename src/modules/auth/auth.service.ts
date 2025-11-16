@@ -6,7 +6,6 @@ import emailQueue from '@/lib/queue';
 import { cacheRepository } from '@/modules/auth/auth.cache';
 import { authRepository } from '@/modules/auth/auth.repository';
 import type {
-  ListSessionsResponseData,
   RegisterUserData,
   SanitizedUser,
   SessionData,
@@ -434,7 +433,7 @@ const sessionRefresh = async (
 const listUserSessions = async (
   userId: string,
   currentSessionId: string
-): Promise<ListSessionsResponseData> => {
+): Promise<SessionData[]> => {
   const session = await authRepository.findSessionsByUserId(userId);
 
   const newSession: SessionData[] = [];
