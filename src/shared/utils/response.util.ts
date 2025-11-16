@@ -27,11 +27,17 @@ interface ResponseOptions {
   delRefreshToken?: boolean;
 }
 
-type requiredData = 'S-AUTH.REGISTER';
+type RegisterRequiredData = 'S-AUTH.REGISTER';
+type LoginRequiredData = 'S-AUTH.LOGIN_SUCCESS';
+type LoginTFARequiredData = 'S-AUTH.LOGIN_TFA_REQUIRED';
 
-type requiredParams<T extends SuccessPath> = T extends requiredData
+type requiredParams<T extends SuccessPath> = T extends RegisterRequiredData
   ? [route: T, data: RegisterResponseData, options?: ResponseOptions]
-  : [route: T, data?: object, options?: ResponseOptions];
+  : T extends LoginRequiredData
+    ? [route: T, data: LoginResponseData, options?: ResponseOptions]
+    : T extends LoginTFARequiredData
+      ? [route: T, data: LoginTfaResponseData, options?: ResponseOptions]
+      : [route: T, data?: object, options?: ResponseOptions];
 
 const sendResponse = <T extends SuccessPath>(
   res: Response,

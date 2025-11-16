@@ -49,7 +49,7 @@ const register: TypedRequestHandler<RegisterUserInputType> = async (
       .status(201)
       .json({ message: 'User registered successfully', data: responseData });
 
-    sendResponse(res, 'S-AUTH.CSRF_TOKEN_GENERATED');
+    sendResponse(res, 'S-AUTH.REGISTER', responseData);
   } catch (error) {
     next(error);
   }
