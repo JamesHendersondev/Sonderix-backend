@@ -1,10 +1,10 @@
-import { env } from '@/config/env';
 import type {
   forgotPasswordInputType,
   PasswordResetInputType,
 } from '@/modules/account/account.dto';
 import * as accountService from '@/modules/account/account.service';
 import type { TypedRequestHandler } from '@/shared/types/express.types';
+import sendResponse from '@/shared/utils/response.util';
 
 const requestPasswordReset: TypedRequestHandler<
   forgotPasswordInputType
@@ -12,11 +12,7 @@ const requestPasswordReset: TypedRequestHandler<
   try {
     const { email } = req.body;
     await accountService.PasswordResetVerification(email);
-    res.status(200).json({
-      code: 'PASSWORD_RESET_SENT',
-      message:
-        'If an account with that email exists, a password reset link has been sent.',
-    });
+    sendResponse(res, 'S-ACCOUNT.PASSWORD_RESET_REQUESTED');
   } catch (error) {
     next(error);
   }
@@ -31,17 +27,8 @@ const resetPassword: TypedRequestHandler<PasswordResetInputType> = async (
     const { token, password } = req.body;
     await accountService.resetPassword(token, password);
 
-    res.cookie(env.COOKIE_REFRESH_NAME, '', {
-      httpOnly: true,
-      secure: env.COOKIE_SECURE,
-      sameSite: env.COOKIE_SAMESITE,
-      path: env.COOKIE_REFRESH_PATH,
-      maxAge: -1,
-    });
-
-    res.status(200).json({
-      message:
-        'Your password has been reset successfully. Please log in again.',
+    sendResponse(res, 'S-ACCOUNT.PASSWORD_RESET_COMPLETED', undefined, {
+      delRefreshToken: true,
     });
   } catch (error) {
     next(error);

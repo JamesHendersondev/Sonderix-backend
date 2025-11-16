@@ -15,11 +15,7 @@ describe('Test Suite for Password Reset | account.forgotPassword, account.resetP
       email: userData.email,
     });
 
-    expect(res.status).toBe(200);
-    expect(res.body.message).toBe(
-      'If an account with that email exists, a password reset link has been sent.'
-    );
-    expect(res.body.code).toBe('PASSWORD_RESET_SENT');
+    validateResponse('S-ACCOUNT.PASSWORD_RESET_REQUESTED', res);
 
     const token = await getToken(userData.email, 'send-password-reset-email');
 
@@ -41,10 +37,7 @@ describe('Test Suite for Password Reset | account.forgotPassword, account.resetP
       password: newPassword,
     });
 
-    expect(resResetPassword.status).toBe(200);
-    expect(resResetPassword.body.message).toBe(
-      'Your password has been reset successfully. Please log in again.'
-    );
+    validateResponse('S-ACCOUNT.PASSWORD_RESET_COMPLETED', resResetPassword);
 
     //---------------
     // Try to login with Old Password and get an Error
