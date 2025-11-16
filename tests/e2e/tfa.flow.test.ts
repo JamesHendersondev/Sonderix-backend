@@ -28,7 +28,7 @@ describe('Test Suite for 2FA Setup', () => {
 
     //--
 
-    const secret = res.body.manualEntryCode as string;
+    const secret = res.body.data.manualEntryCode as string;
     const token = authenticator.generate(secret);
 
     const res_2 = await request('tfa.enable')
@@ -40,6 +40,6 @@ describe('Test Suite for 2FA Setup', () => {
       });
 
     validateResponse('S-TFA.SETUP_COMPLETED', res_2);
-    expect(Array.isArray(res_2.body.recoveryCodes)).toBe(true);
+    expect(Array.isArray(res_2.body.data.recoveryCodes)).toBe(true);
   });
 });
