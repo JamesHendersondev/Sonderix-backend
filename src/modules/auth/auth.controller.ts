@@ -10,13 +10,15 @@ import type {
 } from '@/modules/auth/auth.dto';
 import * as authService from '@/modules/auth/auth.service';
 import type {
+  LoginResponseData,
+  LoginTfaResponseData,
   RegisterResponseData,
   SanitizedUser,
 } from '@/modules/auth/auth.types';
 import ErrorCodes from '@/shared/constants/error-codes';
 import type { TypedRequestHandler } from '@/shared/types/express.types';
 import AppError from '@/shared/utils/api-error';
-/* import sendResponse from '@/shared/utils/response.util'; */
+import sendResponse from '@/shared/utils/response.util';
 
 const clearRefreshTokenCookie = (res: Response) => {
   res.cookie(env.COOKIE_REFRESH_NAME, '', {
@@ -47,9 +49,7 @@ const register: TypedRequestHandler<RegisterUserInputType> = async (
       .status(201)
       .json({ message: 'User registered successfully', data: responseData });
 
-    /* sendResponse(res, 'S-AUTH.REGISTER', {
-      data: responseData,
-    }); */
+    sendResponse(res, 'S-AUTH.CSRF_TOKEN_GENERATED');
   } catch (error) {
     next(error);
   }
@@ -82,7 +82,7 @@ const login: TypedRequestHandler<LoginInputType> = async (req, res, next) => {
     const loginResult = await authService.loginUser(email, password);
 
     if (loginResult.tfaRequired) {
-      const responseData = {
+      const responseData: LoginTfaResponseData = {
         tfaRequired: true,
         accessToken: loginResult.challengeToken,
         challengeToken: loginResult.challengeToken,
@@ -105,7 +105,7 @@ const login: TypedRequestHandler<LoginInputType> = async (req, res, next) => {
       maxAge: Math.max(0, new Date(refreshExpires).getTime() - Date.now()),
     });
 
-    const responseData = {
+    const responseData: LoginResponseData = {
       tfaRequired: false,
       accessToken,
     };

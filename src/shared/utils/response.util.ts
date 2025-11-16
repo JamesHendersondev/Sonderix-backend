@@ -1,3 +1,5 @@
+/* eslint-disable */
+
 import type { Response } from 'express';
 
 import { env } from '@/config/env';
@@ -7,23 +9,36 @@ import type {
 } from '@/shared/constants/success-codes';
 import successCodes from '@/shared/constants/success-codes';
 
+// API Route specific Response Types:
+
+import type {
+  LoginResponseData,
+  LoginTfaResponseData,
+  RegisterResponseData,
+} from '@/modules/auth/auth.types';
+
 interface SetRefreshTokenOptions {
   token: string;
   expires: Date;
 }
 
 interface ResponseOptions {
-  data?: object;
   setRefreshToken?: SetRefreshTokenOptions;
   delRefreshToken?: boolean;
 }
 
-const sendResponse = (
+type requiredData = 'S-AUTH.REGISTER';
+
+type requiredParams<T extends SuccessPath> = T extends requiredData
+  ? [route: T, data: RegisterResponseData, options?: ResponseOptions]
+  : [route: T, data?: object, options?: ResponseOptions];
+
+const sendResponse = <T extends SuccessPath>(
   res: Response,
-  route: SuccessPath,
-  options: ResponseOptions = {}
+  ...args: requiredParams<T>
 ) => {
-  const { data, setRefreshToken, delRefreshToken } = options;
+  const [route, data, options] = args;
+  const { setRefreshToken, delRefreshToken } = options || {};
 
   const parts = route.split('.') as [string, string];
   const [category, action] = parts;

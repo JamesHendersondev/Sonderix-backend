@@ -33,3 +33,14 @@ export interface RegisterResponseData {
   role: Role;
   isEmailVerified: boolean;
 }
+
+export interface LoginTfaResponseData {
+  tfaRequired: boolean;
+  accessToken: string;
+  challengeToken: string;
+}
+
+export interface LoginResponseData {
+  tfaRequired: boolean;
+  accessToken: string;
+}
