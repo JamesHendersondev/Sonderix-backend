@@ -6,8 +6,10 @@ import emailQueue from '@/lib/queue';
 import { cacheRepository } from '@/modules/auth/auth.cache';
 import { authRepository } from '@/modules/auth/auth.repository';
 import type {
+  ListSessionsResponseData,
   RegisterUserData,
   SanitizedUser,
+  SessionData,
 } from '@/modules/auth/auth.types';
 import { tfaRepository } from '@/modules/tfa/tfa.repository';
 import { verifyTotpToken } from '@/modules/tfa/tfa.util';
@@ -429,21 +431,13 @@ const sessionRefresh = async (
   }
 };
 
-type parsedUserSessions = {
-  id: string;
-  ipAddress: string | null;
-  device: string | null;
-  lastUsedAt: Date;
-  isCurrent: boolean;
-};
-
 const listUserSessions = async (
   userId: string,
   currentSessionId: string
-): Promise<parsedUserSessions[] | []> => {
+): Promise<ListSessionsResponseData> => {
   const session = await authRepository.findSessionsByUserId(userId);
 
-  const newSession: parsedUserSessions[] = [];
+  const newSession: SessionData[] = [];
 
   if (session && session.length > 0) {
     session.forEach((session: Session) => {

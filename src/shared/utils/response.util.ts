@@ -12,9 +12,13 @@ import successCodes from '@/shared/constants/success-codes';
 // API Route specific Response Types:
 
 import type {
+  CsrfGenerateResponseData,
+  ListSessionsResponseData,
   LoginResponseData,
   LoginTfaResponseData,
   RegisterResponseData,
+  SessionRefreshedResponseData,
+  TfaVerifiedResponseData,
 } from '@/modules/auth/auth.types';
 
 interface SetRefreshTokenOptions {
@@ -29,15 +33,41 @@ interface ResponseOptions {
 
 type RegisterRequiredData = 'S-AUTH.REGISTER';
 type LoginRequiredData = 'S-AUTH.LOGIN_SUCCESS';
-type LoginTFARequiredData = 'S-AUTH.LOGIN_TFA_REQUIRED';
+type LoginTfaRequiredData = 'S-AUTH.LOGIN_TFA_REQUIRED';
+type TfaVerifiedRequiredData = 'S-AUTH.TFA_VERIFIED';
+type SessionRefreshRequiredData = 'S-AUTH.SESSION_REFRESHED';
+type CsrfGeneratedRequiredData = 'S-AUTH.CSRF_TOKEN_GENERATED';
+type ListSessionsRequiredData = 'S-AUTH.SESSIONS_LISTED';
 
-type requiredParams<T extends SuccessPath> = T extends RegisterRequiredData
-  ? [route: T, data: RegisterResponseData, options?: ResponseOptions]
-  : T extends LoginRequiredData
-    ? [route: T, data: LoginResponseData, options?: ResponseOptions]
-    : T extends LoginTFARequiredData
-      ? [route: T, data: LoginTfaResponseData, options?: ResponseOptions]
-      : [route: T, data?: object, options?: ResponseOptions];
+type requiredParams<T extends SuccessPath> =
+  // AUTH
+  T extends RegisterRequiredData
+    ? [route: T, data: RegisterResponseData, options?: ResponseOptions]
+    : T extends LoginRequiredData
+      ? [route: T, data: LoginResponseData, options?: ResponseOptions]
+      : T extends LoginTfaRequiredData
+        ? [route: T, data: LoginTfaResponseData, options?: ResponseOptions]
+        : T extends TfaVerifiedRequiredData
+          ? [route: T, data: TfaVerifiedResponseData, options?: ResponseOptions]
+          : T extends SessionRefreshRequiredData
+            ? [
+                route: T,
+                data: SessionRefreshedResponseData,
+                options?: ResponseOptions,
+              ]
+            : T extends CsrfGeneratedRequiredData
+              ? [
+                  route: T,
+                  data: CsrfGenerateResponseData,
+                  options?: ResponseOptions,
+                ]
+              : T extends ListSessionsRequiredData
+                ? [
+                    route: T,
+                    data: ListSessionsResponseData,
+                    options?: ResponseOptions,
+                  ]
+                : [route: T, data?: object, options?: ResponseOptions];
 
 const sendResponse = <T extends SuccessPath>(
   res: Response,

@@ -44,3 +44,25 @@ export interface LoginResponseData {
   tfaRequired: boolean;
   accessToken: string;
 }
+
+export interface TfaVerifiedResponseData {
+  accessToken: string;
+}
+
+export interface SessionRefreshedResponseData {
+  accessToken: string;
+}
+
+export interface CsrfGenerateResponseData {
+  csrfToken: string;
+}
+
+export interface SessionData {
+  id: string;
+  ipAddress: string | null;
+  device: string | null;
+  lastUsedAt: Date;
+  isCurrent: boolean;
+}
+
+export type ListSessionsResponseData = SessionData[] | [];
