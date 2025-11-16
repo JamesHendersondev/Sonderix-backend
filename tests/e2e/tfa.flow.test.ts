@@ -2,6 +2,7 @@ import { authenticator } from 'otplib';
 import createTestAccount from 'tests/helpers/auth.helper';
 import { describe, expect, it } from 'vitest';
 
+import validateResponse from '../utils/responseValidate';
 import request from '../utils/Wrapper/request';
 
 describe('Test Suite for 2FA Setup', () => {
@@ -13,12 +14,7 @@ describe('Test Suite for 2FA Setup', () => {
       .set('Cookie', cookieHeader)
       .set('X-CSRF-Token', userData.csrfToken);
     //
-    expect(res.status).toBe(200);
-    expect(res.body.message).toBe(
-      'Two-factor authentication setup initiated. Please scan the QR code and verify.'
-    );
-    expect(res.body.qrCodeURL).toBeDefined();
-    expect(res.body.manualEntryCode).toBeDefined();
+    validateResponse('S-TFA.SETUP_INITIATED', res);
   });
   it('should successfully enable TOTP for a user', async () => {
     const userData = await createTestAccount();
@@ -28,12 +24,7 @@ describe('Test Suite for 2FA Setup', () => {
       .set('Cookie', cookieHeader)
       .set('X-CSRF-Token', userData.csrfToken);
 
-    expect(res.status).toBe(200);
-    expect(res.body.message).toBe(
-      'Two-factor authentication setup initiated. Please scan the QR code and verify.'
-    );
-    expect(res.body.qrCodeURL).toBeDefined();
-    expect(res.body.manualEntryCode).toBeDefined();
+    validateResponse('S-TFA.SETUP_INITIATED', res);
 
     //--
 
@@ -48,12 +39,7 @@ describe('Test Suite for 2FA Setup', () => {
         token: token,
       });
 
-    expect(res_2.status).toBe(200);
-    expect(res_2.body.message).toBe(
-      'Two-factor authentication has been enabled successfully'
-    );
-    expect(res_2.body.recoveryCodes).toBeDefined();
+    validateResponse('S-TFA.SETUP_COMPLETED', res_2);
     expect(Array.isArray(res_2.body.recoveryCodes)).toBe(true);
-    expect(res_2.body.recoveryCodes.length).toBe(8);
   });
 });

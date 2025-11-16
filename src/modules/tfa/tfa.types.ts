@@ -32,6 +32,5 @@ export interface InitiateResponseData {
 }
 
 export interface SetupCompleteResponseData {
-  qrCodeURL: string;
   recoveryCodes: string[];
 }
