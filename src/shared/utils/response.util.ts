@@ -27,6 +27,12 @@ import {
   InitiateResponseData,
   SetupCompleteResponseData,
 } from '@/modules/tfa/tfa.types';
+import {
+  AvatarUploadCOnfirmedResponseData,
+  AvatarUploadUrlResponseData,
+  ProfileFetchedResponseData,
+  ProfileUpdateResponseData,
+} from '@/modules/users/user.types';
 
 interface SetRefreshTokenOptions {
   token: string;
@@ -59,6 +65,12 @@ type GetHeathRequiredData = 'S-HEALTH.CHECK_SUCCESS';
 // Tfa
 type InitiateRequiredData = 'S-TFA.SETUP_INITIATED';
 type CompleteRequiredData = 'S-TFA.SETUP_COMPLETED';
+
+// User
+type ProfileFetchRequiredData = 'S-USERS.PROFILE_FETCHED';
+type ProfileUpdateRequiredData = 'S-USERS.PROFILE_UPDATED';
+type AvatarUpdateUrlRequiredData = 'S-USERS.AVATAR_UPLOAD_URL_GENERATED';
+type AvatarUploadConfirmRequiredData = 'S-USERS.AVATAR_UPLOAD_CONFIRMED';
 
 type requiredParams<T extends SuccessPath> =
   // AUTH
@@ -122,11 +134,36 @@ type requiredParams<T extends SuccessPath> =
                               data: SetupCompleteResponseData,
                               options?: ResponseOptions,
                             ]
-                          : [
-                              route: T,
-                              data?: object,
-                              options?: ResponseOptions,
-                            ];
+                          : // Users
+                            T extends ProfileFetchRequiredData
+                            ? [
+                                route: T,
+                                data: ProfileFetchedResponseData,
+                                options?: ResponseOptions,
+                              ]
+                            : T extends ProfileUpdateRequiredData
+                              ? [
+                                  route: T,
+                                  data: ProfileUpdateResponseData,
+                                  options?: ResponseOptions,
+                                ]
+                              : T extends AvatarUpdateUrlRequiredData
+                                ? [
+                                    route: T,
+                                    data: AvatarUploadUrlResponseData,
+                                    options?: ResponseOptions,
+                                  ]
+                                : T extends AvatarUploadConfirmRequiredData
+                                  ? [
+                                      route: T,
+                                      data: AvatarUploadCOnfirmedResponseData,
+                                      options?: ResponseOptions,
+                                    ]
+                                  : [
+                                      route: T,
+                                      data?: object,
+                                      options?: ResponseOptions,
+                                    ];
 
 const sendResponse = <T extends SuccessPath>(
   res: Response,
