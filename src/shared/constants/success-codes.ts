@@ -252,6 +252,17 @@ const successCodes = {
 };
 
 export default successCodes;
-export type SuccessModule = keyof typeof successCodes;
-export type SuccessCode<T extends SuccessModule> =
-  keyof (typeof successCodes)[T];
+
+type SuccessModule = keyof typeof successCodes;
+
+type SuccessCode<T extends SuccessModule> = keyof (typeof successCodes)[T];
+
+export type SuccessPath = {
+  [M in SuccessModule]: `${M}.${SuccessCode<M> & string}`;
+}[SuccessModule];
+
+export interface ApiResponse {
+  code: string;
+  message: string;
+  statusCode: number;
+}
