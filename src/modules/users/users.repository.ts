@@ -3,13 +3,12 @@ import { Prisma } from '@prisma/client';
 import { isBefore } from 'date-fns';
 
 import { cacheRepository } from '@/modules/auth/auth.cache';
-import type {
-  SanitizedUser,
-  VerificationEmailInput,
-} from '@/modules/auth/auth.types';
+import type { VerificationEmailInput } from '@/modules/auth/auth.types';
 import ErrorCodes from '@/shared/constants/error-codes';
 import AppError from '@/shared/utils/api-error';
 import { BaseRepository } from '@/shared/utils/base-repository';
+
+import type { SanitizedUserType } from '../types/response.type';
 
 type CreateUser = {
   name?: string;
@@ -39,7 +38,7 @@ class UserRepository extends BaseRepository {
     super();
   }
 
-  private sanitizeUser(user: User): SanitizedUser {
+  private sanitizeUser(user: User): SanitizedUserType {
     return {
       id: user.id,
       email: user.email,
@@ -125,7 +124,7 @@ class UserRepository extends BaseRepository {
     });
   }
 
-  async createUser(userData: CreateUser): Promise<SanitizedUser> {
+  async createUser(userData: CreateUser): Promise<SanitizedUserType> {
     return this.execute('Create User', async () => {
       try {
         const user = await this.prisma.user.create({
@@ -146,7 +145,7 @@ class UserRepository extends BaseRepository {
 
   async createUserWithVerificationToken(
     data: CreateUserWithVerificationTokenInput
-  ): Promise<SanitizedUser> {
+  ): Promise<SanitizedUserType> {
     return this.execute('Create User with Verification Token', async () => {
       try {
         const user = await this.prisma.$transaction(async (tx) => {
@@ -339,7 +338,10 @@ class UserRepository extends BaseRepository {
     });
   }
 
-  async updateUser(id: string, data: UpdateUserData): Promise<SanitizedUser> {
+  async updateUser(
+    id: string,
+    data: UpdateUserData
+  ): Promise<SanitizedUserType> {
     return this.execute('Update User', async () => {
       return await this.prisma.user.update({
         where: {
@@ -358,7 +360,10 @@ class UserRepository extends BaseRepository {
     });
   }
 
-  async updateEmailPending(id: string, email: string): Promise<SanitizedUser> {
+  async updateEmailPending(
+    id: string,
+    email: string
+  ): Promise<SanitizedUserType> {
     return this.execute('Update Email Pending', async () => {
       return await this.prisma.user.update({
         where: {
@@ -371,7 +376,7 @@ class UserRepository extends BaseRepository {
     });
   }
 
-  async updateEmail(id: string, newEmail: string): Promise<SanitizedUser> {
+  async updateEmail(id: string, newEmail: string): Promise<SanitizedUserType> {
     return this.execute('Update User Email', async () => {
       return await this.prisma.user.update({
         where: {
@@ -384,7 +389,7 @@ class UserRepository extends BaseRepository {
     });
   }
 
-  async updateVerificationState(id: string): Promise<SanitizedUser> {
+  async updateVerificationState(id: string): Promise<SanitizedUserType> {
     return this.execute('Update Email Verification Status', async () => {
       return await this.prisma.user.update({
         where: { id },

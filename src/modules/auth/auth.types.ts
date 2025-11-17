@@ -19,8 +19,3 @@ export type VerificationEmailInput =
       token: string;
       purpose: VerificationTokenPurpose;
     };
-
-export type SanitizedUser = Pick<
-  User,
-  'id' | 'email' | 'name' | 'role' | 'emailVerified' | 'avatarUrl'
->;

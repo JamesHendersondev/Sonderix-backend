@@ -9,16 +9,17 @@ import type {
   VerifyEmailInputType,
 } from '@/modules/auth/auth.dto';
 import * as authService from '@/modules/auth/auth.service';
-import type {
-  LoginResponseData,
-  LoginTfaResponseData,
-  RegisterResponseData,
-  SanitizedUser,
-} from '@/modules/auth/auth.types';
 import ErrorCodes from '@/shared/constants/error-codes';
 import type { TypedRequestHandler } from '@/shared/types/express.types';
 import AppError from '@/shared/utils/api-error';
 import sendResponse from '@/shared/utils/response.util';
+
+import type {
+  LoginResponseDataType,
+  LoginTfaResponseDataType,
+  RegisterResponseDataType,
+  SanitizedUserType,
+} from '../types/response.type';
 
 const register: TypedRequestHandler<RegisterUserInputType> = async (
   req,
@@ -26,9 +27,9 @@ const register: TypedRequestHandler<RegisterUserInputType> = async (
   next
 ) => {
   try {
-    const user: SanitizedUser = await authService.registerUser(req.body);
+    const user: SanitizedUserType = await authService.registerUser(req.body);
 
-    const responseData: RegisterResponseData = {
+    const responseData: RegisterResponseDataType = {
       email: user.email,
       name: user.name,
       role: user.role,
@@ -63,7 +64,7 @@ const login: TypedRequestHandler<LoginInputType> = async (req, res, next) => {
     const loginResult = await authService.loginUser(email, password);
 
     if (loginResult.tfaRequired) {
-      const responseData: LoginTfaResponseData = {
+      const responseData: LoginTfaResponseDataType = {
         tfaRequired: true,
         challengeToken: loginResult.challengeToken,
       };
@@ -74,7 +75,7 @@ const login: TypedRequestHandler<LoginInputType> = async (req, res, next) => {
 
     const { accessToken, refreshToken, refreshExpires } = loginResult;
 
-    const responseData: LoginResponseData = {
+    const responseData: LoginResponseDataType = {
       tfaRequired: false,
       accessToken,
     };

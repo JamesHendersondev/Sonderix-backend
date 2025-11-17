@@ -5,11 +5,7 @@ import { UAParser } from 'ua-parser-js';
 import emailQueue from '@/lib/queue';
 import { cacheRepository } from '@/modules/auth/auth.cache';
 import { authRepository } from '@/modules/auth/auth.repository';
-import type {
-  RegisterUserData,
-  SanitizedUser,
-  SessionData,
-} from '@/modules/auth/auth.types';
+import type { RegisterUserData } from '@/modules/auth/auth.types';
 import { tfaRepository } from '@/modules/tfa/tfa.repository';
 import { verifyTotpToken } from '@/modules/tfa/tfa.util';
 import { userRepository } from '@/modules/users/users.repository';
@@ -20,9 +16,15 @@ import * as jwtUtils from '@/shared/utils/jwt';
 import * as passwordUtils from '@/shared/utils/password';
 import * as tokenUtils from '@/shared/utils/verification-token';
 
+import type {
+  SanitizedUserType,
+  SessionDataType,
+} from '../types/response.type';
 import { userGuardService } from '../users/user-guard.service';
 
-const registerUser = async (data: RegisterUserData): Promise<SanitizedUser> => {
+const registerUser = async (
+  data: RegisterUserData
+): Promise<SanitizedUserType> => {
   if (await userRepository.findFullUser({ email: data.email })) {
     throw new AppError({
       message: ErrorCodes.USER.USER_ALREADY_EXISTS.message,
@@ -433,10 +435,10 @@ const sessionRefresh = async (
 const listUserSessions = async (
   userId: string,
   currentSessionId: string
-): Promise<SessionData[]> => {
+): Promise<SessionDataType[]> => {
   const session = await authRepository.findSessionsByUserId(userId);
 
-  const newSession: SessionData[] = [];
+  const newSession: SessionDataType[] = [];
 
   if (session && session.length > 0) {
     session.forEach((session: Session) => {

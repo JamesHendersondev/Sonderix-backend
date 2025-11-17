@@ -30,13 +30,13 @@ export type UserType = z.infer<typeof UserSchema>;
 
 // --
 
-export const SanitizedUserSchema = UserSchema.pick({
-  id: true,
-  email: true,
-  name: true,
-  role: true,
-  emailVerified: true,
-  avatarUrl: true,
+export const SanitizedUserSchema = z.object({
+  id: z.string(),
+  email: z.email(),
+  name: z.string().nullable(),
+  role: RoleSchema,
+  emailVerified: z.date().nullable(),
+  avatarUrl: z.string().nullable(),
 });
 
 export type SanitizedUserType = z.infer<typeof SanitizedUserSchema>;
