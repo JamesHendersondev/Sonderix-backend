@@ -19,10 +19,10 @@ export const UserSchema = z.object({
   avatarUrl: z.string().nullable(),
   hashedPassword: z.string(),
   unconfirmedEmail: z.string().nullable(),
-  emailVerified: z.date().nullable(),
+  emailVerified: z.coerce.date().nullable(),
   role: RoleSchema,
-  createdAt: z.date(),
-  updatedAt: z.date(),
+  createdAt: z.coerce.date(),
+  updatedAt: z.coerce.date(),
   stripeCustomerId: z.string().nullable(),
 });
 
@@ -35,7 +35,7 @@ export const SanitizedUserSchema = z.object({
   email: z.email(),
   name: z.string().nullable(),
   role: RoleSchema,
-  emailVerified: z.date().nullable(),
+  emailVerified: z.coerce.date().nullable(),
   avatarUrl: z.string().nullable(),
 });
 
@@ -230,7 +230,7 @@ export const SessionDataSchema = z.object({
   id: z.string(),
   ipAddress: z.string().nullable(),
   device: z.string().nullable(),
-  lastUsedAt: z.date(),
+  lastUsedAt: z.coerce.date(),
   isCurrent: z.boolean(),
 });
 

@@ -135,7 +135,7 @@ const validateResponse = (type: SuccessPath | ErrorPath, res: Response) => {
 
     if (!result.success && result.issue) {
       throw new Error(
-        `Request of type "${type}" does not match the expected schema.\n\n Data received: ${JSON.stringify(res.body.data, null, 2)} \n\n Errors Are: ${JSON.stringify(result.issue, null, 2)} \n\n`
+        `Request of type "${type}" does not match the expected schema.\n\n Data received: ${JSON.stringify(res.body.data, null, 2)} \n\n Errors Are: ${JSON.stringify(result.issue, null, 2)} \n\n  `
       );
     }
   }
