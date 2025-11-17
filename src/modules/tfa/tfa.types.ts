@@ -23,14 +23,3 @@ export type authRecord = {
   hashedEmailCode: string | null;
   encryptedTotpSecret: string | null;
 };
-
-// Response Type
-
-export interface InitiateResponseData {
-  qrCodeURL: string;
-  manualEntryCode: string;
-}
-
-export interface SetupCompleteResponseData {
-  recoveryCodes: string[];
-}

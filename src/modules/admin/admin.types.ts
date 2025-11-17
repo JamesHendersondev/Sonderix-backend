@@ -15,15 +15,3 @@ export type RepositoryUserResult = {
   page: number;
   limit: number;
 };
-
-// Response Type
-
-export interface ListUsersResponseData {
-  data: User[];
-  pagination: {
-    totalUsers: number;
-    totalPages: number;
-    currentPage: number;
-    limit: number;
-  };
-}
