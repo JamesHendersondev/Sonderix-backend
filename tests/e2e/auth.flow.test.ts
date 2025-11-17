@@ -1,4 +1,3 @@
-/* eslint-disable */
 import { faker } from '@faker-js/faker';
 import { subMinutes } from 'date-fns';
 import jwt from 'jsonwebtoken';
@@ -343,6 +342,7 @@ describe('Resend Verification | POST /auth/resend-verification', () => {
     expect(tokensBefore).not.toBeUndefined();
     expect(tokensBefore?.length).toBe(1);
 
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { password, name, ...rest } = body;
 
     const resendEmail = await request('auth.resendVerification').send(rest);
@@ -384,6 +384,7 @@ describe('Resend Verification | POST /auth/resend-verification', () => {
 
     validateResponse(verifyEmailAddress, 'S-AUTH.EMAIL_VERIFIED');
 
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { password, name, ...rest } = body;
 
     const resendEmail = await request('auth.resendVerification').send(rest);

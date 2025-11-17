@@ -1,7 +1,25 @@
-/* eslint-disable */
 import type { Response } from 'supertest';
 import { expect } from 'vitest';
+import type { ZodError, ZodObject } from 'zod';
 
+import {
+  AvatarUploadConfirmedResponseDataSchema,
+  AvatarUploadUrlResponseDataSchema,
+  CheckoutUrlResponseDataSchema,
+  CsrfGenerateResponseDataSchema,
+  HealthResponseDataSchema,
+  InitiateResponseDataSchema,
+  ListSessionsResponseDataSchema,
+  ListUsersResponseDataSchema,
+  LoginResponseDataSchema,
+  LoginTfaResponseDataSchema,
+  ProfileFetchedResponseDataSchema,
+  ProfileUpdateResponseDataSchema,
+  RegisterResponseDataSchema,
+  SessionRefreshedResponseDataSchema,
+  SetupCompleteResponseDataSchema,
+  TfaVerifiedResponseDataSchema,
+} from '@/modules/types/response.type';
 import type { ErrorPath } from '@/shared/constants/error-codes';
 import ErrorCodes from '@/shared/constants/error-codes';
 import type {
@@ -9,25 +27,6 @@ import type {
   SuccessPath,
 } from '@/shared/constants/success-codes';
 import successCodes from '@/shared/constants/success-codes';
-import {
-  ProfileFetchedResponseDataSchema,
-  ProfileUpdateResponseDataSchema,
-  AvatarUploadUrlResponseDataSchema,
-  AvatarUploadConfirmedResponseDataSchema,
-  InitiateResponseDataSchema,
-  SetupCompleteResponseDataSchema,
-  HealthResponseDataSchema,
-  CheckoutUrlResponseDataSchema,
-  RegisterResponseDataSchema,
-  LoginTfaResponseDataSchema,
-  LoginResponseDataSchema,
-  TfaVerifiedResponseDataSchema,
-  SessionRefreshedResponseDataSchema,
-  CsrfGenerateResponseDataSchema,
-  ListSessionsResponseDataSchema,
-  ListUsersResponseDataSchema,
-} from '@/modules/types/response.type';
-import z, { ZodError } from 'zod';
 
 const stripSuccessPrefix = (val: string) =>
   val.startsWith('S-') ? val.slice(2) : val;
@@ -96,12 +95,11 @@ const SuccessMap = {
 
 const validateField = (
   res: Response,
-  type: SuccessPath
+  schema: ZodObject<any, any>
 ): {
-  success: Boolean;
-  issue: null | ZodError<unknown>['issues'];
+  success: boolean;
+  issue: null | ZodError['issues'];
 } => {
-  const schema = Object.entries(SuccessMap).find(([key]) => key === type)![1];
   const result = schema.safeParse(res.body.data);
 
   if (result.error) {
@@ -128,10 +126,11 @@ const validateResponse = (res: Response, type: SuccessPath | ErrorPath) => {
 
   // Check Some Test that are has Additional Field mean any Kind of data send from the Endpoint
 
-  const isIncludeData = Object.keys(SuccessMap).includes(type);
+  const isIncludeData: ZodObject<any, any> | null =
+    Object.entries(SuccessMap).find(([key]) => key === type)?.[1] ?? null;
 
   if (isIncludeData) {
-    const result = validateField(res, type as SuccessPath);
+    const result = validateField(res, isIncludeData);
 
     if (!result.success && result.issue) {
       throw new Error(
