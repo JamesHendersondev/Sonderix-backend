@@ -95,8 +95,8 @@ const SuccessMap = {
 };
 
 const validateField = (
-  type: SuccessPath,
-  res: Response
+  res: Response,
+  type: SuccessPath
 ): {
   success: Boolean;
   issue: null | ZodError<unknown>['issues'];
@@ -116,7 +116,7 @@ const validateField = (
   };
 };
 
-const validateResponse = (type: SuccessPath | ErrorPath, res: Response) => {
+const validateResponse = (res: Response, type: SuccessPath | ErrorPath) => {
   const _type = isSuccessPath(type)
     ? successCodeParse(type)
     : errorCodeParse(type as ErrorPath);
@@ -131,7 +131,7 @@ const validateResponse = (type: SuccessPath | ErrorPath, res: Response) => {
   const isIncludeData = Object.keys(SuccessMap).includes(type);
 
   if (isIncludeData) {
-    const result = validateField(type as SuccessPath, res);
+    const result = validateField(res, type as SuccessPath);
 
     if (!result.success && result.issue) {
       throw new Error(

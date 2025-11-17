@@ -75,7 +75,7 @@ describe('User Data Retrieval | GET /users/me', () => {
     const userFetchedData: SanitizedUserType = res.body.data
       .user as SanitizedUserType;
 
-    validateResponse('S-USERS.PROFILE_FETCHED', res);
+    validateResponse(res, 'S-USERS.PROFILE_FETCHED');
 
     if (
       !userFetchedData.role ||
@@ -150,7 +150,7 @@ describe('User Data Retrieval | GET /users/me', () => {
         name: 'john',
       });
 
-    validateResponse('S-USERS.PROFILE_UPDATED', res);
+    validateResponse(res, 'S-USERS.PROFILE_UPDATED');
   });
 
   it('should return 401 Unauthorized if no token is provided', async () => {
@@ -235,7 +235,7 @@ describe('Avatar Upload Flow', () => {
         fileSize: 1_449_272,
       });
 
-    validateResponse('S-USERS.AVATAR_UPLOAD_URL_GENERATED', signedUrlRes);
+    validateResponse(signedUrlRes, 'S-USERS.AVATAR_UPLOAD_URL_GENERATED');
     expect(signedUrlRes.body.data).toMatchObject({
       user: {
         signature: 'mock-signature',
@@ -251,7 +251,7 @@ describe('Avatar Upload Flow', () => {
       .set('Cookie', user.csrfCookie)
       .send(fakeCloudinaryResponse);
 
-    validateResponse('S-USERS.AVATAR_UPLOAD_CONFIRMED', confirmRes);
+    validateResponse(confirmRes, 'S-USERS.AVATAR_UPLOAD_CONFIRMED');
 
     expect(confirmRes.body.data.user.avatarUrl).toBe(
       'https://res.cloudinary.com/mock/image/upload/v12345/user_avatars/mock-public-id.png'
@@ -302,7 +302,7 @@ describe('Avatar Upload Flow', () => {
         fileSize: 1_449_272,
       });
 
-    validateResponse('S-USERS.AVATAR_UPLOAD_URL_GENERATED', signedUrlRes);
+    validateResponse(signedUrlRes, 'S-USERS.AVATAR_UPLOAD_URL_GENERATED');
 
     const confirmRes = await request('users.avatarConfirm')
       .set('Authorization', user.accessToken)
@@ -346,7 +346,7 @@ describe('Avatar Upload Flow', () => {
         fileSize: 1_449_272,
       });
 
-    validateResponse('S-USERS.AVATAR_UPLOAD_URL_GENERATED', signedUrlRes);
+    validateResponse(signedUrlRes, 'S-USERS.AVATAR_UPLOAD_URL_GENERATED');
 
     const confirmRes = await request('users.avatarConfirm')
       .set('Authorization', user.accessToken)
@@ -379,7 +379,7 @@ describe('Session Testing', () => {
         newPassword: newPassword,
       });
 
-    validateResponse('S-USERS.PASSWORD_UPDATED', res);
+    validateResponse(res, 'S-USERS.PASSWORD_UPDATED');
 
     const res_login = await request('auth.login').send({
       email: user.email,
@@ -397,7 +397,7 @@ describe('Session Testing', () => {
       password: newPassword,
     });
 
-    validateResponse('S-AUTH.LOGIN_SUCCESS', res_newLogin);
+    validateResponse(res_newLogin, 'S-AUTH.LOGIN_SUCCESS');
   });
 
   it('Ensure the system rejects a password change attempt if the current password is wrong.', async () => {
@@ -429,7 +429,7 @@ describe('Session Testing', () => {
       password: user.password,
     });
 
-    validateResponse('S-AUTH.LOGIN_SUCCESS', res_login);
+    validateResponse(res_login, 'S-AUTH.LOGIN_SUCCESS');
 
     const tokenDevice2 = res_login.body.data.accessToken as string;
 
@@ -444,14 +444,14 @@ describe('Session Testing', () => {
         newPassword: newPassword,
       });
 
-    validateResponse('S-USERS.PASSWORD_UPDATED', res);
+    validateResponse(res, 'S-USERS.PASSWORD_UPDATED');
 
     const res_device_1 = await request('users.me')
       .set('Authorization', tokenDevice1)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie);
 
-    validateResponse('S-USERS.PROFILE_FETCHED', res_device_1);
+    validateResponse(res_device_1, 'S-USERS.PROFILE_FETCHED');
 
     const res_device_2 = await request('users.me')
       .set('Authorization', tokenDevice2)
@@ -477,21 +477,21 @@ describe('Session Testing', () => {
       .set('Cookie', user.csrfCookie)
       .send({ newEmail: new_Email, currentPassword: user.password });
 
-    validateResponse('S-USERS.EMAIL_CHANGE_REQUESTED', res);
+    validateResponse(res, 'S-USERS.EMAIL_CHANGE_REQUESTED');
 
     const token = await getToken(new_Email, 'send-verification-email');
 
     const res_verify = await request('auth.verifyEmail').query({
       token,
     });
-    validateResponse('S-AUTH.EMAIL_VERIFIED', res_verify);
+    validateResponse(res_verify, 'S-AUTH.EMAIL_VERIFIED');
 
     const res_newLogin = await request('auth.login').send({
       email: new_Email,
       password: user.password,
     });
 
-    validateResponse('S-AUTH.LOGIN_SUCCESS', res_newLogin);
+    validateResponse(res_newLogin, 'S-AUTH.LOGIN_SUCCESS');
   });
 
   it('Ensure a user cannot claim an email address already registered to another user.', async () => {

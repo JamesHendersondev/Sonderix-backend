@@ -15,7 +15,7 @@ describe('Test Suite for Password Reset | account.forgotPassword, account.resetP
       email: userData.email,
     });
 
-    validateResponse('S-ACCOUNT.PASSWORD_RESET_REQUESTED', res);
+    validateResponse(res, 'S-ACCOUNT.PASSWORD_RESET_REQUESTED');
 
     const token = await getToken(userData.email, 'send-password-reset-email');
 
@@ -37,7 +37,7 @@ describe('Test Suite for Password Reset | account.forgotPassword, account.resetP
       password: newPassword,
     });
 
-    validateResponse('S-ACCOUNT.PASSWORD_RESET_COMPLETED', resResetPassword);
+    validateResponse(resResetPassword, 'S-ACCOUNT.PASSWORD_RESET_COMPLETED');
 
     //---------------
     // Try to login with Old Password and get an Error
@@ -77,7 +77,7 @@ describe('Test Suite for Password Reset | account.forgotPassword, account.resetP
       email: userData.email,
       password: newPassword,
     });
-    validateResponse('S-AUTH.LOGIN_SUCCESS', userLoginNew);
+    validateResponse(userLoginNew, 'S-AUTH.LOGIN_SUCCESS');
 
     // should Reject the Old AccessToken
     const testOldAccessToken = await request('users.me').set(
@@ -101,6 +101,6 @@ describe('Test Suite for Password Reset | account.forgotPassword, account.resetP
       userLoginNew.body.data.accessToken as string
     );
 
-    validateResponse('S-USERS.PROFILE_FETCHED', testNewAccessToken);
+    validateResponse(testNewAccessToken, 'S-USERS.PROFILE_FETCHED');
   });
 });

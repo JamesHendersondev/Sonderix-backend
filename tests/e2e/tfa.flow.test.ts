@@ -14,7 +14,7 @@ describe('Test Suite for 2FA Setup', () => {
       .set('Cookie', cookieHeader)
       .set('X-CSRF-Token', userData.csrfToken);
     //
-    validateResponse('S-TFA.SETUP_INITIATED', res);
+    validateResponse(res, 'S-TFA.SETUP_INITIATED');
   });
   it('should successfully enable TOTP for a user', async () => {
     const userData = await createTestAccount();
@@ -24,7 +24,7 @@ describe('Test Suite for 2FA Setup', () => {
       .set('Cookie', cookieHeader)
       .set('X-CSRF-Token', userData.csrfToken);
 
-    validateResponse('S-TFA.SETUP_INITIATED', res);
+    validateResponse(res, 'S-TFA.SETUP_INITIATED');
 
     //--
 
@@ -39,7 +39,7 @@ describe('Test Suite for 2FA Setup', () => {
         token: token,
       });
 
-    validateResponse('S-TFA.SETUP_COMPLETED', res_2);
+    validateResponse(res_2, 'S-TFA.SETUP_COMPLETED');
     expect(Array.isArray(res_2.body.data.recoveryCodes)).toBe(true);
   });
 });

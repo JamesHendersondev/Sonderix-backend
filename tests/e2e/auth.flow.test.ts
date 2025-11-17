@@ -30,7 +30,7 @@ describe('Auth registration | POST /register', () => {
 
     const userData: SanitizedUserType = user.body.data as SanitizedUserType;
 
-    validateResponse('S-AUTH.REGISTER', user);
+    validateResponse(user, 'S-AUTH.REGISTER');
 
     if (!userData.role || !userData.name || !userData.email) {
       throw Error('Missing or invalid fields in userData object');
@@ -48,7 +48,7 @@ describe('Auth registration | POST /register', () => {
 
     const userData: SanitizedUserType = user_1.body.data as SanitizedUserType;
 
-    validateResponse('S-AUTH.REGISTER', user_1);
+    validateResponse(user_1, 'S-AUTH.REGISTER');
 
     if (!userData.role || !userData.name || !userData.email) {
       throw Error('Missing or invalid fields in userData object');
@@ -90,7 +90,7 @@ describe('Auth Verification | GET /verify-email', () => {
 
     const userData: SanitizedUserType = user_1.body.data as SanitizedUserType;
 
-    validateResponse('S-AUTH.REGISTER', user_1);
+    validateResponse(user_1, 'S-AUTH.REGISTER');
 
     if (!userData.role || !userData.name || !userData.email) {
       throw Error('Missing or invalid fields in userData object');
@@ -102,7 +102,7 @@ describe('Auth Verification | GET /verify-email', () => {
       token,
     });
 
-    validateResponse('S-AUTH.EMAIL_VERIFIED', verifyEmailAddress);
+    validateResponse(verifyEmailAddress, 'S-AUTH.EMAIL_VERIFIED');
   });
 
   it('should return an error for a used token', async () => {
@@ -115,7 +115,7 @@ describe('Auth Verification | GET /verify-email', () => {
 
     const userData: SanitizedUserType = user_1.body.data as SanitizedUserType;
 
-    validateResponse('S-AUTH.REGISTER', user_1);
+    validateResponse(user_1, 'S-AUTH.REGISTER');
 
     if (!userData.role || !userData.name || !userData.email) {
       throw Error('Missing or invalid fields in userData object');
@@ -127,7 +127,7 @@ describe('Auth Verification | GET /verify-email', () => {
       token,
     });
 
-    validateResponse('S-AUTH.EMAIL_VERIFIED', verifyEmailAddress_1);
+    validateResponse(verifyEmailAddress_1, 'S-AUTH.EMAIL_VERIFIED');
 
     const verifyEmailAddress = await request('auth.verifyEmail').query({
       token,
@@ -174,7 +174,7 @@ describe('Auth Verification | GET /verify-email', () => {
 
     const userData: SanitizedUserType = user_1.body.data as SanitizedUserType;
 
-    validateResponse('S-AUTH.REGISTER', user_1);
+    validateResponse(user_1, 'S-AUTH.REGISTER');
 
     if (!userData.role || !userData.name || !userData.email) {
       throw Error('Missing or invalid fields in userData object');
@@ -226,7 +226,7 @@ describe('Auth Login | POST /auth/login', () => {
 
     const userData: SanitizedUserType = user_1.body.data as SanitizedUserType;
 
-    validateResponse('S-AUTH.REGISTER', user_1);
+    validateResponse(user_1, 'S-AUTH.REGISTER');
 
     if (!userData.role || !userData.name || !userData.email) {
       throw Error('Missing or invalid fields in userData object');
@@ -251,7 +251,7 @@ describe('Auth Login | POST /auth/login', () => {
 
     const userData: SanitizedUserType = user_1.body.data as SanitizedUserType;
 
-    validateResponse('S-AUTH.REGISTER', user_1);
+    validateResponse(user_1, 'S-AUTH.REGISTER');
 
     if (!userData.role || !userData.name || !userData.email) {
       throw Error('Missing or invalid fields in userData object');
@@ -265,7 +265,7 @@ describe('Auth Login | POST /auth/login', () => {
 
     const login = await request('auth.login').send(body);
 
-    validateResponse('S-AUTH.LOGIN_SUCCESS', login);
+    validateResponse(login, 'S-AUTH.LOGIN_SUCCESS');
   });
 
   it('should return a 2FA challenge for a user with 2FA enabled', async () => {
@@ -278,7 +278,7 @@ describe('Auth Login | POST /auth/login', () => {
 
     const userData: SanitizedUserType = user_1.body.data as SanitizedUserType;
 
-    validateResponse('S-AUTH.REGISTER', user_1);
+    validateResponse(user_1, 'S-AUTH.REGISTER');
 
     if (!userData.role || !userData.name || !userData.email) {
       throw Error('Missing or invalid fields in userData object');
@@ -312,7 +312,7 @@ describe('Auth Login | POST /auth/login', () => {
 
     const login = await request('auth.login').send(body);
 
-    validateResponse('S-AUTH.LOGIN_TFA_REQUIRED', login);
+    validateResponse(login, 'S-AUTH.LOGIN_TFA_REQUIRED');
   });
 });
 
@@ -328,7 +328,7 @@ describe('Resend Verification | POST /auth/resend-verification', () => {
 
     const userData: SanitizedUserType = user_1.body.data as SanitizedUserType;
 
-    validateResponse('S-AUTH.REGISTER', user_1);
+    validateResponse(user_1, 'S-AUTH.REGISTER');
 
     if (!userData.role || !userData.name || !userData.email) {
       throw Error('Missing or invalid fields in userData object');
@@ -347,7 +347,7 @@ describe('Resend Verification | POST /auth/resend-verification', () => {
 
     const resendEmail = await request('auth.resendVerification').send(rest);
 
-    validateResponse('S-AUTH.EMAIL_VERIFICATION_RESENT', resendEmail);
+    validateResponse(resendEmail, 'S-AUTH.EMAIL_VERIFICATION_RESENT');
 
     const tokensAfter = await getToken(
       body.email,
@@ -370,7 +370,7 @@ describe('Resend Verification | POST /auth/resend-verification', () => {
 
     const userData: SanitizedUserType = user_1.body.data as SanitizedUserType;
 
-    validateResponse('S-AUTH.REGISTER', user_1);
+    validateResponse(user_1, 'S-AUTH.REGISTER');
 
     if (!userData.role || !userData.name || !userData.email) {
       throw Error('Missing or invalid fields in userData object');
@@ -382,7 +382,7 @@ describe('Resend Verification | POST /auth/resend-verification', () => {
       token,
     });
 
-    validateResponse('S-AUTH.EMAIL_VERIFIED', verifyEmailAddress);
+    validateResponse(verifyEmailAddress, 'S-AUTH.EMAIL_VERIFIED');
 
     const { password, name, ...rest } = body;
 
@@ -440,7 +440,7 @@ describe('Session', () => {
 
     const decodeJwt = decoded as jwt.JwtPayload & { sid: string };
 
-    validateResponse('S-AUTH.SESSIONS_LISTED', session);
+    validateResponse(session, 'S-AUTH.SESSIONS_LISTED');
     expect(session.body.data.sessions).toBeDefined();
     expect(session.body.data.sessions.length).toBe(2);
     expect(
@@ -470,7 +470,7 @@ describe('Session', () => {
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie);
 
-    validateResponse('S-AUTH.SESSION_REVOKED', sessionDel);
+    validateResponse(sessionDel, 'S-AUTH.SESSION_REVOKED');
 
     const session = await request('auth.sessions')
       .set('Authorization', user.accessToken)
@@ -485,7 +485,7 @@ describe('Session', () => {
 
     const decodeJwt = decoded as jwt.JwtPayload & { sid: string };
 
-    validateResponse('S-AUTH.SESSIONS_LISTED', session);
+    validateResponse(session, 'S-AUTH.SESSIONS_LISTED');
     expect(session.body.data.sessions).toBeDefined();
     expect(session.body.data.sessions.length).toBe(1);
     expect(
@@ -523,14 +523,14 @@ describe('Session', () => {
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie);
 
-    validateResponse('S-AUTH.OTHER_SESSIONS_REVOKED', sessionsDel);
+    validateResponse(sessionsDel, 'S-AUTH.OTHER_SESSIONS_REVOKED');
 
     const session = await request('auth.sessions')
       .set('Authorization', user.accessToken)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie);
 
-    validateResponse('S-AUTH.SESSIONS_LISTED', session);
+    validateResponse(session, 'S-AUTH.SESSIONS_LISTED');
 
     const decoded = jwt.decode(user.accessToken);
 
@@ -557,7 +557,7 @@ describe('Session', () => {
       .set('Cookie', `${user.refreshTokenCookie}; ${user.csrfCookie}`)
       .set('X-CSRF-Token', user.accessToken);
 
-    validateResponse('S-AUTH.SESSION_REFRESHED', rotate);
+    validateResponse(rotate, 'S-AUTH.SESSION_REFRESHED');
   });
 
   it('Verify the "Refreshing" Refresh Token Error.', async () => {
@@ -600,7 +600,7 @@ describe('Session', () => {
       .set('Cookie', cookieHeader)
       .set('X-CSRF-Token', userData.csrfToken);
 
-    validateResponse('S-TFA.SETUP_INITIATED', res);
+    validateResponse(res, 'S-TFA.SETUP_INITIATED');
 
     //--
 
@@ -615,7 +615,7 @@ describe('Session', () => {
         token: token,
       });
 
-    validateResponse('S-TFA.SETUP_COMPLETED', res_2);
+    validateResponse(res_2, 'S-TFA.SETUP_COMPLETED');
     expect(Array.isArray(res_2.body.data.recoveryCodes)).toBe(true);
 
     // --
@@ -625,7 +625,7 @@ describe('Session', () => {
       password: userData.password,
     });
 
-    validateResponse('S-AUTH.LOGIN_TFA_REQUIRED', login);
+    validateResponse(login, 'S-AUTH.LOGIN_TFA_REQUIRED');
     const token_2 = authenticator.generate(secret);
 
     const csrfRes = await request('auth.csrfToken').set(
@@ -650,6 +650,6 @@ describe('Session', () => {
         tfaCode: token_2,
       });
 
-    validateResponse('S-AUTH.TFA_VERIFIED', verify2Fa);
+    validateResponse(verify2Fa, 'S-AUTH.TFA_VERIFIED');
   });
 });

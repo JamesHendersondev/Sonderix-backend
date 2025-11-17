@@ -50,7 +50,7 @@ describe('CSRF protection flow', () => {
       user.accessToken
     );
 
-    validateResponse('S-AUTH.CSRF_TOKEN_GENERATED', csrfResponse);
+    validateResponse(csrfResponse, 'S-AUTH.CSRF_TOKEN_GENERATED');
 
     const csrfToken = csrfResponse.body.data.csrfToken as string;
     const csrfCookie = extractCookie(
@@ -64,7 +64,7 @@ describe('CSRF protection flow', () => {
       .set('X-CSRF-Token', csrfToken);
 
     expect(response.status).toBe(200);
-    validateResponse('S-AUTH.LOGOUT_SUCCESS', response);
+    validateResponse(response, 'S-AUTH.LOGOUT_SUCCESS');
   });
 
   it('should reject a POST request with an invalid CSRF token', async () => {
@@ -75,7 +75,7 @@ describe('CSRF protection flow', () => {
       user.accessToken
     );
 
-    validateResponse('S-AUTH.CSRF_TOKEN_GENERATED', csrfResponse);
+    validateResponse(csrfResponse, 'S-AUTH.CSRF_TOKEN_GENERATED');
 
     const csrfCookie = extractCookie(
       csrfResponse.headers['set-cookie'],
