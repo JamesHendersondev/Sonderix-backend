@@ -95,6 +95,9 @@ importers:
       zod:
         specifier: ^4.1.12
         version: 4.1.12
+      zod-to-ts:
+        specifier: ^2.0.0
+        version: 2.0.0(typescript@5.9.3)(zod@4.1.12)
     devDependencies:
       '@commitlint/cli':
         specifier: ^19.8.1
@@ -4078,6 +4081,12 @@ packages:
     resolution: {integrity: sha512-D7eujBWkLa3p2sIpJA0d1pr7es+a7m0vFAnZLlCEKq/Ij2k0MLi9Br2UPxoxdYystm5K1yeBGzub0FlYUEWj2Q==}
     engines: {node: '>=8.0.0'}
     hasBin: true
+
+  zod-to-ts@2.0.0:
+    resolution: {integrity: sha512-aHsUgIl+CQutKAxtRNeZslLCLXoeuSq+j5HU7q3kvi/c2KIAo6q4YjT7/lwFfACxLB923ELHYMkHmlxiqFy4lw==}
+    peerDependencies:
+      typescript: ^5.0.0
+      zod: ^3.25.0 || ^4.0.0
 
   zod@4.1.12:
     resolution: {integrity: sha512-JInaHOamG8pt5+Ey8kGmdcAcg3OL9reK8ltczgHTAwNhMys/6ThXHityHxVV2p3fkw/c+MAvBHFVYHFZDmjMCQ==}
@@ -8542,5 +8551,10 @@ snapshots:
       validator: 13.15.20
     optionalDependencies:
       commander: 9.5.0
+
+  zod-to-ts@2.0.0(typescript@5.9.3)(zod@4.1.12):
+    dependencies:
+      typescript: 5.9.3
+      zod: 4.1.12
 
   zod@4.1.12: {}
