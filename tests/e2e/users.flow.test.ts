@@ -10,7 +10,7 @@ import getToken from 'tests/utils/emailQueue.utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { env } from '@/config/env';
-import type { SanitizedUser } from '@/modules/auth/auth.types';
+import type { SanitizedUserType } from '@/modules/types/response.type';
 import ErrorCodes from '@/shared/constants/error-codes';
 
 import validateResponse from '../utils/responseValidate';
@@ -72,7 +72,8 @@ describe('User Data Retrieval | GET /users/me', () => {
       userData.accessToken
     );
 
-    const userFetchedData: SanitizedUser = res.body.data.user as SanitizedUser;
+    const userFetchedData: SanitizedUserType = res.body.data
+      .user as SanitizedUserType;
 
     validateResponse('S-USERS.PROFILE_FETCHED', res);
 

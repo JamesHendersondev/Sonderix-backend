@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest';
 
 import prisma from '@/lib/prisma';
 import type { RegisterUserInputType } from '@/modules/auth/auth.dto';
-import type { SanitizedUser } from '@/modules/auth/auth.types';
+import type { SanitizedUserType } from '@/modules/types/response.type';
 import ErrorCodes from '@/shared/constants/error-codes';
 
 import validateResponse from '../utils/responseValidate';
@@ -27,7 +27,7 @@ describe('Auth registration | POST /register', () => {
 
     const user = await request('auth.register').send(body);
 
-    const userData: SanitizedUser = user.body.data as SanitizedUser;
+    const userData: SanitizedUserType = user.body.data as SanitizedUserType;
 
     validateResponse('S-AUTH.REGISTER', user);
 
@@ -45,7 +45,7 @@ describe('Auth registration | POST /register', () => {
 
     const user_1 = await request('auth.register').send(body);
 
-    const userData: SanitizedUser = user_1.body.data as SanitizedUser;
+    const userData: SanitizedUserType = user_1.body.data as SanitizedUserType;
 
     validateResponse('S-AUTH.REGISTER', user_1);
 
@@ -87,7 +87,7 @@ describe('Auth Verification | GET /verify-email', () => {
     };
     const user_1 = await request('auth.register').send(body);
 
-    const userData: SanitizedUser = user_1.body.data as SanitizedUser;
+    const userData: SanitizedUserType = user_1.body.data as SanitizedUserType;
 
     validateResponse('S-AUTH.REGISTER', user_1);
 
@@ -112,7 +112,7 @@ describe('Auth Verification | GET /verify-email', () => {
     };
     const user_1 = await request('auth.register').send(body);
 
-    const userData: SanitizedUser = user_1.body.data as SanitizedUser;
+    const userData: SanitizedUserType = user_1.body.data as SanitizedUserType;
 
     validateResponse('S-AUTH.REGISTER', user_1);
 
@@ -171,7 +171,7 @@ describe('Auth Verification | GET /verify-email', () => {
     };
     const user_1 = await request('auth.register').send(body);
 
-    const userData: SanitizedUser = user_1.body.data as SanitizedUser;
+    const userData: SanitizedUserType = user_1.body.data as SanitizedUserType;
 
     validateResponse('S-AUTH.REGISTER', user_1);
 
@@ -223,7 +223,7 @@ describe('Auth Login | POST /auth/login', () => {
 
     const user_1 = await request('auth.register').send(body);
 
-    const userData: SanitizedUser = user_1.body.data as SanitizedUser;
+    const userData: SanitizedUserType = user_1.body.data as SanitizedUserType;
 
     validateResponse('S-AUTH.REGISTER', user_1);
 
@@ -248,7 +248,7 @@ describe('Auth Login | POST /auth/login', () => {
     };
     const user_1 = await request('auth.register').send(body);
 
-    const userData: SanitizedUser = user_1.body.data as SanitizedUser;
+    const userData: SanitizedUserType = user_1.body.data as SanitizedUserType;
 
     validateResponse('S-AUTH.REGISTER', user_1);
 
@@ -275,7 +275,7 @@ describe('Auth Login | POST /auth/login', () => {
     };
     const user_1 = await request('auth.register').send(body);
 
-    const userData: SanitizedUser = user_1.body.data as SanitizedUser;
+    const userData: SanitizedUserType = user_1.body.data as SanitizedUserType;
 
     validateResponse('S-AUTH.REGISTER', user_1);
 
@@ -325,7 +325,7 @@ describe('Resend Verification | POST /auth/resend-verification', () => {
 
     const user_1 = await request('auth.register').send(body);
 
-    const userData: SanitizedUser = user_1.body.data as SanitizedUser;
+    const userData: SanitizedUserType = user_1.body.data as SanitizedUserType;
 
     validateResponse('S-AUTH.REGISTER', user_1);
 
@@ -368,7 +368,7 @@ describe('Resend Verification | POST /auth/resend-verification', () => {
 
     const user_1 = await request('auth.register').send(body);
 
-    const userData: SanitizedUser = user_1.body.data as SanitizedUser;
+    const userData: SanitizedUserType = user_1.body.data as SanitizedUserType;
 
     validateResponse('S-AUTH.REGISTER', user_1);
 

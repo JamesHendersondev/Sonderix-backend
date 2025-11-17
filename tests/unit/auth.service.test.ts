@@ -88,9 +88,9 @@ vi.mock('@/lib/queue', () => ({
 import emailQueue from '@/lib/queue';
 import { authRepository } from '@/modules/auth/auth.repository';
 import * as authService from '@/modules/auth/auth.service';
-import type { SanitizedUser } from '@/modules/auth/auth.types';
 import { tfaRepository } from '@/modules/tfa/tfa.repository';
 import * as tfaUtil from '@/modules/tfa/tfa.util';
+import type { SanitizedUserType } from '@/modules/types/response.type';
 import { userRepository } from '@/modules/users/users.repository';
 import * as cryptoUtils from '@/shared/utils/crypto';
 import type { AccessTokenPayload } from '@/shared/utils/jwt';
@@ -179,7 +179,7 @@ describe('auth.service registerUser', () => {
       password: 'Str0ngPassword!',
     };
 
-    const sanitizedUser: SanitizedUser = {
+    const sanitizedUser: SanitizedUserType = {
       id: 'user-id',
       name: input.name ?? null,
       email: input.email,

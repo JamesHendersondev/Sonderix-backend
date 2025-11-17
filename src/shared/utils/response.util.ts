@@ -1,29 +1,24 @@
 import type { Response } from 'express';
 
 import { env } from '@/config/env';
-import type { ListUsersResponseData } from '@/modules/admin/admin.types';
-// API Route specific Response Types:
 import type {
-  CsrfGenerateResponseData,
-  ListSessionsResponseData,
-  LoginResponseData,
-  LoginTfaResponseData,
-  RegisterResponseData,
-  SessionRefreshedResponseData,
-  TfaVerifiedResponseData,
-} from '@/modules/auth/auth.types';
-import type { CheckoutUrlResponseData } from '@/modules/billing/billing.types';
-import type { HealthResponseData } from '@/modules/health/health.types';
-import type {
-  InitiateResponseData,
-  SetupCompleteResponseData,
-} from '@/modules/tfa/tfa.types';
-import type {
-  AvatarUploadConfirmedResponseData,
-  AvatarUploadUrlResponseData,
-  ProfileFetchedResponseData,
-  ProfileUpdateResponseData,
-} from '@/modules/users/user.types';
+  AvatarUploadConfirmedResponseDataType,
+  AvatarUploadUrlResponseDataType,
+  CheckoutUrlResponseDataType,
+  CsrfGenerateResponseDataType,
+  HealthResponseDataType,
+  InitiateResponseDataType,
+  ListSessionsResponseDataType,
+  ListUsersResponseDataType,
+  LoginResponseDataType,
+  LoginTfaResponseDataType,
+  ProfileFetchedResponseDataType,
+  ProfileUpdateResponseDataType,
+  RegisterResponseDataType,
+  SessionRefreshedResponseDataType,
+  SetupCompleteResponseDataType,
+  TfaVerifiedResponseDataType,
+} from '@/modules/types/response.type';
 import type {
   ApiResponse,
   SuccessPath,
@@ -71,88 +66,92 @@ type AvatarUploadConfirmRequiredData = 'S-USERS.AVATAR_UPLOAD_CONFIRMED';
 type requiredParams<T extends SuccessPath> =
   // AUTH
   T extends RegisterRequiredData
-    ? [route: T, data: RegisterResponseData, options?: ResponseOptions]
+    ? [route: T, data: RegisterResponseDataType, options?: ResponseOptions]
     : T extends LoginRequiredData
-      ? [route: T, data: LoginResponseData, options?: ResponseOptions]
+      ? [route: T, data: LoginResponseDataType, options?: ResponseOptions]
       : T extends LoginTfaRequiredData
-        ? [route: T, data: LoginTfaResponseData, options?: ResponseOptions]
+        ? [route: T, data: LoginTfaResponseDataType, options?: ResponseOptions]
         : T extends TfaVerifiedRequiredData
-          ? [route: T, data: TfaVerifiedResponseData, options?: ResponseOptions]
+          ? [
+              route: T,
+              data: TfaVerifiedResponseDataType,
+              options?: ResponseOptions,
+            ]
           : T extends SessionRefreshRequiredData
             ? [
                 route: T,
-                data: SessionRefreshedResponseData,
+                data: SessionRefreshedResponseDataType,
                 options?: ResponseOptions,
               ]
             : T extends CsrfGeneratedRequiredData
               ? [
                   route: T,
-                  data: CsrfGenerateResponseData,
+                  data: CsrfGenerateResponseDataType,
                   options?: ResponseOptions,
                 ]
               : T extends ListSessionsRequiredData
                 ? [
                     route: T,
-                    data: ListSessionsResponseData,
+                    data: ListSessionsResponseDataType,
                     options?: ResponseOptions,
                   ]
                 : // ADMIN
                   T extends ListUsersRequiredData
                   ? [
                       route: T,
-                      data: ListUsersResponseData,
+                      data: ListUsersResponseDataType,
                       options?: ResponseOptions,
                     ]
                   : // Billing
                     T extends CheckoutUrlRequiredData
                     ? [
                         route: T,
-                        data: CheckoutUrlResponseData,
+                        data: CheckoutUrlResponseDataType,
                         options?: ResponseOptions,
                       ]
                     : // Health
                       T extends GetHeathRequiredData
                       ? [
                           route: T,
-                          data: HealthResponseData,
+                          data: HealthResponseDataType,
                           options?: ResponseOptions,
                         ]
                       : // TFA
                         T extends InitiateRequiredData
                         ? [
                             route: T,
-                            data: InitiateResponseData,
+                            data: InitiateResponseDataType,
                             options?: ResponseOptions,
                           ]
                         : T extends CompleteRequiredData
                           ? [
                               route: T,
-                              data: SetupCompleteResponseData,
+                              data: SetupCompleteResponseDataType,
                               options?: ResponseOptions,
                             ]
                           : // Users
                             T extends ProfileFetchRequiredData
                             ? [
                                 route: T,
-                                data: ProfileFetchedResponseData,
+                                data: ProfileFetchedResponseDataType,
                                 options?: ResponseOptions,
                               ]
                             : T extends ProfileUpdateRequiredData
                               ? [
                                   route: T,
-                                  data: ProfileUpdateResponseData,
+                                  data: ProfileUpdateResponseDataType,
                                   options?: ResponseOptions,
                                 ]
                               : T extends AvatarUpdateUrlRequiredData
                                 ? [
                                     route: T,
-                                    data: AvatarUploadUrlResponseData,
+                                    data: AvatarUploadUrlResponseDataType,
                                     options?: ResponseOptions,
                                   ]
                                 : T extends AvatarUploadConfirmRequiredData
                                   ? [
                                       route: T,
-                                      data: AvatarUploadConfirmedResponseData,
+                                      data: AvatarUploadConfirmedResponseDataType,
                                       options?: ResponseOptions,
                                     ]
                                   : [
