@@ -1,5 +1,4 @@
 import emailQueue from '@/lib/queue';
-import type { SanitizedUser } from '@/modules/auth/auth.types';
 import type { ConfirmAvatarUploadSchemaType } from '@/modules/users/users.dto';
 import { userRepository } from '@/modules/users/users.repository';
 import ErrorCodes from '@/shared/constants/error-codes';
@@ -18,11 +17,12 @@ import {
 } from '@/shared/utils/storage/providers/cloudinary';
 import * as tokenUtils from '@/shared/utils/verification-token';
 
+import type { SanitizedUserType } from '../types/response.type';
 import { userGuardService } from './user-guard.service';
 
 type ConfirmAvatarUploadPayload = ConfirmAvatarUploadSchemaType['body'];
 
-const getUserProfile = async (userId: string): Promise<SanitizedUser> => {
+const getUserProfile = async (userId: string): Promise<SanitizedUserType> => {
   try {
     const user = await userGuardService.requireUser({
       userId,
@@ -56,7 +56,7 @@ const getUserProfile = async (userId: string): Promise<SanitizedUser> => {
 const updateUserProfile = async (
   userID: string,
   name: string
-): Promise<SanitizedUser> => {
+): Promise<SanitizedUserType> => {
   const updatedUser = await userRepository.updateUser(userID, {
     name,
   });
@@ -76,7 +76,7 @@ const generateAvatarUploadUrlService = (
 const confirmAvatarUpload = async (
   userId: string,
   uploadResult: ConfirmAvatarUploadPayload
-): Promise<SanitizedUser> => {
+): Promise<SanitizedUserType> => {
   const isVerified = verifyUploadResponse(uploadResult);
 
   if (!isVerified) {
