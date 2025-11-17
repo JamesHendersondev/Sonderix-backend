@@ -10,23 +10,24 @@ import type {
 } from '@/shared/constants/success-codes';
 import successCodes from '@/shared/constants/success-codes';
 import {
-  ProfileFetchedResponseDataType,
-  ProfileUpdateResponseDataType,
-  AvatarUploadUrlResponseDataType,
-  AvatarUploadConfirmedResponseDataType,
-  InitiateResponseDataType,
-  SetupCompleteResponseDataType,
-  HealthResponseDataType,
-  CheckoutUrlResponseDataType,
-  RegisterResponseDataType,
-  LoginTfaResponseDataType,
-  LoginResponseDataType,
-  TfaVerifiedResponseDataType,
-  SessionRefreshedResponseDataType,
-  CsrfGenerateResponseDataType,
-  ListSessionsResponseDataType,
-  ListUsersResponseDataType,
+  ProfileFetchedResponseDataSchema,
+  ProfileUpdateResponseDataSchema,
+  AvatarUploadUrlResponseDataSchema,
+  AvatarUploadConfirmedResponseDataSchema,
+  InitiateResponseDataSchema,
+  SetupCompleteResponseDataSchema,
+  HealthResponseDataSchema,
+  CheckoutUrlResponseDataSchema,
+  RegisterResponseDataSchema,
+  LoginTfaResponseDataSchema,
+  LoginResponseDataSchema,
+  TfaVerifiedResponseDataSchema,
+  SessionRefreshedResponseDataSchema,
+  CsrfGenerateResponseDataSchema,
+  ListSessionsResponseDataSchema,
+  ListUsersResponseDataSchema,
 } from '@/modules/types/response.type';
+import z, { ZodError } from 'zod';
 
 const stripSuccessPrefix = (val: string) =>
   val.startsWith('S-') ? val.slice(2) : val;
@@ -63,45 +64,57 @@ const isSuccessPath = (val: SuccessPath | ErrorPath): val is SuccessPath => {
   return !!categoryObj && action in categoryObj;
 };
 
-type SuccessMap = {
+const SuccessMap = {
   // Auth
-  'S-AUTH.REGISTER': RegisterResponseDataType;
-  'S-AUTH.LOGIN_SUCCESS': LoginResponseDataType;
-  'S-AUTH.LOGIN_TFA_REQUIRED': LoginTfaResponseDataType;
-  'S-AUTH.TFA_VERIFIED': TfaVerifiedResponseDataType;
-  'S-AUTH.SESSION_REFRESHED': SessionRefreshedResponseDataType;
-  'S-AUTH.CSRF_TOKEN_GENERATED': CsrfGenerateResponseDataType;
-  'S-AUTH.SESSIONS_LISTED': ListSessionsResponseDataType;
+  'S-AUTH.REGISTER': RegisterResponseDataSchema,
+  'S-AUTH.LOGIN_SUCCESS': LoginResponseDataSchema,
+  'S-AUTH.LOGIN_TFA_REQUIRED': LoginTfaResponseDataSchema,
+  'S-AUTH.TFA_VERIFIED': TfaVerifiedResponseDataSchema,
+  'S-AUTH.SESSION_REFRESHED': SessionRefreshedResponseDataSchema,
+  'S-AUTH.CSRF_TOKEN_GENERATED': CsrfGenerateResponseDataSchema,
+  'S-AUTH.SESSIONS_LISTED': ListSessionsResponseDataSchema,
 
   // Admin
-  'S-ADMIN.USERS_LISTED': ListUsersResponseDataType;
+  'S-ADMIN.USERS_LISTED': ListUsersResponseDataSchema,
 
   // Billing
-  'S-BILLING.CHECKOUT_SESSION_CREATED': CheckoutUrlResponseDataType;
+  'S-BILLING.CHECKOUT_SESSION_CREATED': CheckoutUrlResponseDataSchema,
 
   // Health
-  'S-HEALTH.CHECK_SUCCESS': HealthResponseDataType;
+  'S-HEALTH.CHECK_SUCCESS': HealthResponseDataSchema,
 
   // TFA
-  'S-TFA.SETUP_INITIATED': InitiateResponseDataType;
-  'S-TFA.SETUP_COMPLETED': SetupCompleteResponseDataType;
+  'S-TFA.SETUP_INITIATED': InitiateResponseDataSchema,
+  'S-TFA.SETUP_COMPLETED': SetupCompleteResponseDataSchema,
 
   // Users
-  'S-USERS.PROFILE_FETCHED': ProfileFetchedResponseDataType;
-  'S-USERS.PROFILE_UPDATED': ProfileUpdateResponseDataType;
-  'S-USERS.AVATAR_UPLOAD_URL_GENERATED': AvatarUploadUrlResponseDataType;
-  'S-USERS.AVATAR_UPLOAD_CONFIRMED': AvatarUploadConfirmedResponseDataType;
+  'S-USERS.PROFILE_FETCHED': ProfileFetchedResponseDataSchema,
+  'S-USERS.PROFILE_UPDATED': ProfileUpdateResponseDataSchema,
+  'S-USERS.AVATAR_UPLOAD_URL_GENERATED': AvatarUploadUrlResponseDataSchema,
+  'S-USERS.AVATAR_UPLOAD_CONFIRMED': AvatarUploadConfirmedResponseDataSchema,
 };
 
-type ResponseOptions = Record<string, unknown>;
+const validateField = (
+  type: SuccessPath,
+  res: Response
+): {
+  success: Boolean;
+  issue: null | ZodError<unknown>['issues'];
+} => {
+  const schema = Object.entries(SuccessMap).find(([key]) => key === type)![1];
+  const result = schema.safeParse(res.body.data);
 
-type RequiredParams<T extends keyof SuccessMap> = SuccessMap[T] extends
-  | void
-  | undefined
-  ? [route: T, options?: ResponseOptions]
-  : [route: T, data: SuccessMap[T], options?: ResponseOptions];
-
-const validateField = (type: SuccessPath) => {};
+  if (result.error) {
+    return {
+      issue: result.error.issues,
+      success: false,
+    };
+  }
+  return {
+    issue: null,
+    success: true,
+  };
+};
 
 const validateResponse = (type: SuccessPath | ErrorPath, res: Response) => {
   const _type = isSuccessPath(type)
@@ -112,5 +125,19 @@ const validateResponse = (type: SuccessPath | ErrorPath, res: Response) => {
   expect(res.body.code).toBe(_type.code);
   expect(res.body.message).toBe(_type.message);
   expect(res.statusCode).toBe(_type.statusCode);
+
+  // Check Some Test that are has Additional Field mean any Kind of data send from the Endpoint
+
+  const isIncludeData = Object.keys(SuccessMap).includes(type);
+
+  if (isIncludeData) {
+    const result = validateField(type as SuccessPath, res);
+
+    if (!result.success && result.issue) {
+      throw new Error(
+        `Request of type "${type}" does not match the expected schema.\n\n Data received: ${JSON.stringify(res.body.data, null, 2)} \n\n Errors Are: ${JSON.stringify(result.issue, null, 2)} \n\n`
+      );
+    }
+  }
 };
 export default validateResponse;
