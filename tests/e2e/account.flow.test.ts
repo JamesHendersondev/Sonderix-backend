@@ -26,7 +26,11 @@ describe('Test Suite for Password Reset | account.forgotPassword, account.resetP
   it('should reset the password and block the old password login', async () => {
     const userData = await createTestAccount();
 
-    await request('account.forgotPassword').send({ email: userData.email });
+    const req = await request('account.forgotPassword').send({
+      email: userData.email,
+    });
+
+    validateResponse(req, 'S-ACCOUNT.PASSWORD_RESET_REQUESTED');
 
     const token = await getToken(userData.email, 'send-password-reset-email');
 
