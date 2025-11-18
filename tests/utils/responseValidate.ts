@@ -114,15 +114,27 @@ const validateField = (
   };
 };
 
-const validateResponse = (res: Response, type: SuccessPath | ErrorPath) => {
+const validateResponse = (
+  res: Response,
+  type: SuccessPath | ErrorPath,
+  ovr?: {
+    code?: string;
+    message?: string;
+    statusCode?: string;
+  }
+) => {
   const _type = isSuccessPath(type)
     ? successCodeParse(type)
     : errorCodeParse(type as ErrorPath);
 
   expect(res.body).toBeDefined();
-  expect(res.body.code).toBe(_type.code);
-  expect(res.body.message).toBe(_type.message);
-  expect(res.statusCode).toBe(_type.statusCode);
+  expect(res.body.code).toBe(ovr && ovr.code ? ovr.code : _type.code);
+  expect(res.body.message).toBe(
+    ovr && ovr.message ? ovr.message : _type.message
+  );
+  expect(res.statusCode).toBe(
+    ovr && ovr.statusCode ? ovr.statusCode : _type.statusCode
+  );
 
   // Check Some Test that are has Additional Field mean any Kind of data send from the Endpoint
 
