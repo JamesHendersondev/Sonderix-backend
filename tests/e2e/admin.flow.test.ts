@@ -1,7 +1,6 @@
 import createTestAccount from 'tests/helpers/auth.helper';
-import { describe, expect, it } from 'vitest';
-
-import ErrorCodes from '@/shared/constants/error-codes';
+import validateResponse from 'tests/utils/responseValidate';
+import { describe, it } from 'vitest';
 
 import request from '../utils/Wrapper/request';
 
@@ -14,8 +13,7 @@ describe('Test Suite for Admin User Listing', () => {
       .set('Authorization', admin.accessToken)
       .set('Cookie', admin.refreshTokenCookie);
 
-    expect(res.status).toBe(200);
-    expect(res.body.data).toBeDefined();
+    validateResponse(res, 'S-ADMIN.USERS_LISTED');
   });
   it('should return 403 Forbidden for a MEMBER user', async () => {
     await createTestAccount();
@@ -25,8 +23,6 @@ describe('Test Suite for Admin User Listing', () => {
       .set('Authorization', user_2.accessToken)
       .set('Cookie', user_2.refreshTokenCookie);
 
-    expect(res.status).toBe(ErrorCodes.GENERAL.FORBIDDEN.statusCode);
-    expect(res.body.message).toBe(ErrorCodes.GENERAL.FORBIDDEN.message);
-    expect(res.body.code).toBe(ErrorCodes.GENERAL.FORBIDDEN.code);
+    validateResponse(res, 'E-GENERAL.FORBIDDEN');
   });
 });
