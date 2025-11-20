@@ -2,10 +2,7 @@ import { faker } from '@faker-js/faker';
 import { randomUUID } from 'crypto';
 import { subMinutes } from 'date-fns';
 import jwt from 'jsonwebtoken';
-import createTestAccount, {
-  findUserSession,
-  genPassword,
-} from 'tests/helpers/auth.helper';
+import createTestAccount, { genPassword } from 'tests/helpers/auth.helper';
 import getToken from 'tests/utils/emailQueue.utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -13,6 +10,7 @@ import { env } from '@/config/env';
 import type { SanitizedUserType } from '@/modules/types/response.type';
 import ErrorCodes from '@/shared/constants/error-codes';
 
+import { findUserSession } from '../utils/database.utils';
 import validateResponse from '../utils/responseValidate';
 import request from '../utils/Wrapper/request';
 
