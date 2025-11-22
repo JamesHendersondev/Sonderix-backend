@@ -13,7 +13,6 @@ describe('Test Suite for 2FA Setup', () => {
       .set('Authorization', userData.accessToken)
       .set('Cookie', cookieHeader)
       .set('X-CSRF-Token', userData.csrfToken);
-    //
     validateResponse(res, 'S-TFA.SETUP_INITIATED');
   });
   it('should successfully enable TOTP for a user', async () => {
