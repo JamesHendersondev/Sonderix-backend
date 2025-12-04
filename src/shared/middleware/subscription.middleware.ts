@@ -24,7 +24,7 @@ const checkSubscription = (allowedPlans: Plan[]) => {
 
     if (!subscription) {
       throw new AppError({
-        message: 'A paid subscription is required to access this resource.',
+        message: ErrorCodes.BILLING.INSUFFICIENT_SUBSCRIPTION.message,
         statusCode: ErrorCodes.BILLING.INSUFFICIENT_SUBSCRIPTION.statusCode,
         isOperational: true,
         code: ErrorCodes.BILLING.INSUFFICIENT_SUBSCRIPTION.code,

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 
 import { Plan, SubscriptionStatus } from '@prisma/client';
 import createTestAccount from 'tests/helpers/auth.helper';
+import validateResponse from 'tests/utils/responseValidate';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import prisma from '@/lib/prisma';
@@ -55,7 +56,8 @@ describe('Test Suite for Billing Endpoints', () => {
       .set('X-CSRF-Token', agent.csrfToken)
       .send({ plan: 'PRO' });
 
-    expect(res.status).toBe(200);
+    validateResponse(res, 'S-BILLING.CHECKOUT_SESSION_CREATED');
+
     expect(res.body).toEqual(
       expect.objectContaining({ url: 'https://example.test/checkout' })
     );
@@ -69,7 +71,7 @@ describe('Test Suite for Billing Endpoints', () => {
       agent.accessToken
     );
 
-    expect(res.status).toBe(403);
+    validateResponse(res, 'E-BILLING.INSUFFICIENT_SUBSCRIPTION');
   });
 
   it('should grant access to a pro feature for a user with an active PRO subscription', async () => {
@@ -91,6 +93,6 @@ describe('Test Suite for Billing Endpoints', () => {
       agent.accessToken
     );
 
-    expect(res.status).toBe(200);
+    validateResponse(res, 'S-BILLING.PRO_FEATURE_ACCESSED');
   });
 });

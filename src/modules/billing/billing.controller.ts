@@ -8,6 +8,7 @@ import * as billingService from '@/modules/billing/billing.service';
 import ErrorCodes from '@/shared/constants/error-codes';
 import type { TypedRequestHandler } from '@/shared/types/express.types';
 import AppError from '@/shared/utils/api-error';
+import sendResponse from '@/shared/utils/response.util';
 
 const handleStripeWebhook: RequestHandler = async (req, res, next) => {
   try {
@@ -65,9 +66,7 @@ const createCheckoutSession: TypedRequestHandler<
 };
 
 const getProFeature: RequestHandler = (req, res) => {
-  res.status(200).json({
-    message: 'Welcome! You have access to this exclusive Pro feature.',
-  });
+  sendResponse(res, 'S-BILLING.PRO_FEATURE_ACCESSED');
 };
 
 export { createCheckoutSession, getProFeature, handleStripeWebhook };
