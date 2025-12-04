@@ -2,8 +2,6 @@ import createTestAccount, { genPassword } from 'tests/helpers/auth.helper';
 import getToken from 'tests/utils/emailQueue.utils';
 import { describe, expect, it } from 'vitest';
 
-import ErrorCodes from '@/shared/constants/error-codes';
-
 import validateResponse from '../utils/responseValidate';
 import request from '../utils/Wrapper/request';
 
@@ -51,13 +49,7 @@ describe('Test Suite for Password Reset | account.forgotPassword, account.resetP
       password: userData.password,
     });
 
-    expect(userLoginOld.status).toBe(
-      ErrorCodes.AUTH.INVALID_PASSWORD.statusCode
-    );
-    expect(userLoginOld.body.message).toBe(
-      ErrorCodes.AUTH.INVALID_PASSWORD.message
-    );
-    expect(userLoginOld.body.code).toBe(ErrorCodes.AUTH.INVALID_PASSWORD.code);
+    validateResponse(userLoginOld, 'E-AUTH.INVALID_PASSWORD');
   });
 
   it('should allow login with new password and refresh the session tokens', async () => {
@@ -89,15 +81,7 @@ describe('Test Suite for Password Reset | account.forgotPassword, account.resetP
       userData.accessToken
     );
 
-    expect(testOldAccessToken.status).toBe(
-      ErrorCodes.AUTH.SESSION_NOT_FOUND.statusCode
-    );
-    expect(testOldAccessToken.body.message).toBe(
-      ErrorCodes.AUTH.SESSION_NOT_FOUND.message
-    );
-    expect(testOldAccessToken.body.code).toBe(
-      ErrorCodes.AUTH.SESSION_NOT_FOUND.code
-    );
+    validateResponse(testOldAccessToken, 'E-AUTH.SESSION_NOT_FOUND');
 
     // should accept the New AccessToken
     const testNewAccessToken = await request('users.me').set(
