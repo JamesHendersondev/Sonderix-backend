@@ -228,12 +228,7 @@ const revokeSession = async (
     }
     await authService.revokeSession(sessionId, userId);
 
-    return res.status(200).json({
-      code: 'SESSION_REVOKED_SUCCESSFULLY',
-      message: 'The user session was revoked successfully.',
-    });
-
-    /* sendResponse(res, 'S-AUTH.SESSION_REVOKED'); */
+    sendResponse(res, 'S-AUTH.SESSION_REVOKED');
   } catch (error) {
     next(error);
   }
