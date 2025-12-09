@@ -22,7 +22,7 @@ const checkSubscription = (allowedPlans: Plan[]) => {
     const subscription =
       await billingRepository.findSubscriptionByUserId(userId);
 
-    if (!subscription) {
+    if (!subscription || !allowedPlans.includes(subscription.plan)) {
       throw new AppError({
         message: ErrorCodes.BILLING.INSUFFICIENT_SUBSCRIPTION.message,
         statusCode: ErrorCodes.BILLING.INSUFFICIENT_SUBSCRIPTION.statusCode,
@@ -33,19 +33,10 @@ const checkSubscription = (allowedPlans: Plan[]) => {
 
     if (subscription.status !== SubscriptionStatus.ACTIVE) {
       throw new AppError({
-        message: 'Your subscription is not active.',
+        message: ErrorCodes.BILLING.SUBSCRIPTION_EXPIRED.message,
         statusCode: ErrorCodes.BILLING.SUBSCRIPTION_EXPIRED.statusCode,
         isOperational: true,
         code: ErrorCodes.BILLING.SUBSCRIPTION_EXPIRED.code,
-      });
-    }
-
-    if (!allowedPlans.includes(subscription.plan)) {
-      throw new AppError({
-        message: 'You must upgrade your plan to access this feature.',
-        statusCode: ErrorCodes.BILLING.INSUFFICIENT_SUBSCRIPTION.statusCode,
-        isOperational: true,
-        code: ErrorCodes.BILLING.INSUFFICIENT_SUBSCRIPTION.code,
       });
     }
 

@@ -1,19 +1,25 @@
 import { randomUUID } from 'node:crypto';
 
-import { Plan, SubscriptionStatus } from '@prisma/client';
+import { $Enums, Plan, SubscriptionStatus } from '@prisma/client';
 import createTestAccount from 'tests/helpers/auth.helper';
 import validateResponse from 'tests/utils/responseValidate';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import prisma from '@/lib/prisma';
+import { billingRepository } from '@/modules/billing/billing.repository';
+import type * as BillingServiceModule from '@/modules/billing/billing.service';
+import { processWebhookEvent } from '@/modules/billing/billing.service';
 import { userGuardService } from '@/modules/users/user-guard.service';
 
 import request from '../utils/Wrapper/request';
 
-const { createSessionSpy, createCustomerSpy } = vi.hoisted(() => ({
-  createSessionSpy: vi.fn(),
-  createCustomerSpy: vi.fn(),
-}));
+const { createSessionSpy, createCustomerSpy, constructEventSpy } = vi.hoisted(
+  () => ({
+    createSessionSpy: vi.fn(),
+    createCustomerSpy: vi.fn(),
+    constructEventSpy: vi.fn(),
+  })
+);
 
 vi.mock('stripe', () => {
   const StripeCtor = vi.fn(() => ({
@@ -25,19 +31,32 @@ vi.mock('stripe', () => {
         create: createSessionSpy,
       },
     },
+    webhooks: {
+      constructEvent: constructEventSpy,
+    },
   }));
   return { default: StripeCtor };
+});
+
+vi.mock('@/modules/billing/billing.service', async (importOriginal) => {
+  const actual = await importOriginal<typeof BillingServiceModule>();
+  return {
+    ...actual,
+    processWebhookEvent: vi.fn(),
+  };
 });
 
 describe('Test Suite for Billing Endpoints', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+
     createSessionSpy.mockResolvedValue({
       id: 'cs_test_123',
       url: 'https://example.test/checkout',
       object: 'checkout.session',
       mode: 'subscription',
     });
+
     createCustomerSpy.mockResolvedValue({
       id: 'cus_test_123',
       object: 'customer',
@@ -96,5 +115,100 @@ describe('Test Suite for Billing Endpoints', () => {
     );
 
     validateResponse(res, 'S-BILLING.PRO_FEATURE_ACCESSED');
+  });
+
+  it('Should reject access to Pro Subscription resources due to expired plan.', async () => {
+    const agent = await createTestAccount();
+
+    const mockSubscription = {
+      id: 'sub_123',
+      userId: 'user_456',
+      createdAt: new Date('2025-01-01'),
+      updatedAt: new Date('2025-01-02'),
+      stripeSubscriptionId: 'stripe_789',
+      plan: $Enums.Plan.PRO,
+      status: $Enums.SubscriptionStatus.CANCELED,
+      currentPeriodEnd: new Date('2025-12-31'),
+    };
+
+    const findSubscriptionSpy = vi
+      .spyOn(billingRepository, 'findSubscriptionByUserId')
+      .mockResolvedValue(mockSubscription);
+
+    const res = await request('billing.proFeature').set(
+      'Authorization',
+      agent.accessToken
+    );
+
+    expect(findSubscriptionSpy).toHaveBeenCalled();
+
+    validateResponse(res, 'E-BILLING.SUBSCRIPTION_EXPIRED');
+  });
+
+  it('Should return error when Checkout Session creation fails (no URL returned).', async () => {
+    const agent = await createTestAccount();
+    const cookieHeader = `${agent.refreshTokenCookie}; ${agent.csrfCookie}`;
+
+    createSessionSpy.mockResolvedValueOnce({
+      id: 'cs_test_456',
+      url: null,
+      object: 'checkout.session',
+      mode: 'subscription',
+    });
+
+    const res = await request('billing.createCheckoutSession')
+      .set('Authorization', agent.accessToken)
+      .set('Cookie', cookieHeader)
+      .set('X-CSRF-Token', agent.csrfToken)
+      .send({ plan: 'PRO' });
+
+    validateResponse(res, 'E-BILLING.CHECKOUT_SESSION_FAILED');
+  });
+
+  // ---------------------------------------------------------
+  // WEBHOOK TESTS
+  // ---------------------------------------------------------
+
+  describe('Stripe Webhook Handling', () => {
+    it('should process a valid webhook event and return 200', async () => {
+      const mockEvent = { id: 'evt_test_123', type: 'invoice.paid' };
+      constructEventSpy.mockReturnValue(mockEvent);
+
+      const res = await request()
+        .post('/billing/stripe')
+        .set('stripe-signature', 'valid_signature')
+        .set('Content-Type', 'application/json')
+        .send({ some: 'data' });
+
+      validateResponse(res, 'S-BILLING.WEBHOOK_RECEIVED');
+
+      expect(constructEventSpy).toHaveBeenCalled();
+      expect(processWebhookEvent).toHaveBeenCalledWith(mockEvent);
+    });
+
+    it('should throw error when Stripe Signature header is missing', async () => {
+      const res = await request()
+        .post('/billing/stripe')
+        .send({ some: 'data' });
+
+      validateResponse(res, 'E-VALIDATION.INVALID_WEBHOOK_SIGNATURE');
+
+      expect(processWebhookEvent).not.toHaveBeenCalled();
+    });
+
+    it('should throw error when Stripe Signature verification fails', async () => {
+      constructEventSpy.mockImplementation(() => {
+        throw new Error('Invalid Signature');
+      });
+
+      const res = await request()
+        .post('/billing/stripe')
+        .set('stripe-signature', 'invalid_signature')
+        .send({ some: 'data' });
+
+      validateResponse(res, 'E-VALIDATION.INVALID_WEBHOOK_SIGNATURE');
+
+      expect(processWebhookEvent).not.toHaveBeenCalled();
+    });
   });
 });
