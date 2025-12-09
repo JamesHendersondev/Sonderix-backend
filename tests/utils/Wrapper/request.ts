@@ -3,6 +3,8 @@ import type { Application } from 'express';
 import type { Test } from 'supertest';
 import type supertest from 'supertest';
 
+import { env } from '@/config/env';
+
 import type {
   EndpointKey,
   HttpMethod,
@@ -16,7 +18,7 @@ import {
   resolveEndpoint,
 } from './request.utils';
 
-const DEFAULT_BASE_PATH = '/api/v1';
+const DEFAULT_BASE_PATH = env.TEST_DEFAULT_BASE_PATH;
 const LOG_REQUESTS = false;
 
 const DEFAULT_HEADERS: Record<string, string> = {
