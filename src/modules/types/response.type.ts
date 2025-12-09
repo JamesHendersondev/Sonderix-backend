@@ -48,7 +48,6 @@ export type SanitizedUserType = z.infer<typeof SanitizedUserSchema>;
 export const DependencyCheckSchema = z.object({
   name: z.enum(['database', 'redis']),
   status: z.string(),
-  // Add other HealthCheckResult properties as needed
 });
 
 export type DependencyCheckType = z.infer<typeof DependencyCheckSchema>;

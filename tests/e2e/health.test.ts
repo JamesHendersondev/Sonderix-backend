@@ -1,6 +1,6 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import validateResponse from 'tests/utils/responseValidate';
+import { afterEach, describe, it, vi } from 'vitest';
 
-import type { DependencyCheck } from '@/modules/health/health.controller';
 import type { healthRepository } from '@/modules/health/health.repository';
 
 import request from '../utils/Wrapper/request';
@@ -34,24 +34,7 @@ describe('test /Health Route', () => {
 
     const res = await request('global.health');
 
-    expect(res.status).toBe(200);
-    expect(res.body.data.status).toBe('ok');
-
-    expect(Array.isArray(res.body.data.checks)).toBe(true);
-
-    const checks: DependencyCheck[] = res.body.data.checks as DependencyCheck[];
-    const dbCheck = checks.find((c: DependencyCheck) => c.name === 'database');
-    const redisCheck = checks.find((c: DependencyCheck) => c.name === 'redis');
-
-    if (!dbCheck || !redisCheck) {
-      throw new Error('sum of Database or Redis is missing from response');
-    }
-
-    expect(dbCheck).toBeDefined();
-    expect(dbCheck.status).toBe('ok');
-
-    expect(redisCheck).toBeDefined();
-    expect(redisCheck.status).toBe('ok');
+    validateResponse(res, 'S-HEALTH.CHECK_SUCCESS');
   });
 
   it('should return 503 Service Unavailable when the database is down', async () => {
@@ -64,21 +47,7 @@ describe('test /Health Route', () => {
 
     const res = await request('global.health');
 
-    expect(res.status).toBe(503);
-    expect(res.body.data.status).toBe('error');
-
-    const checks: DependencyCheck[] = res.body.data.checks as DependencyCheck[];
-    const dbCheck = checks.find((c: DependencyCheck) => c.name === 'database');
-
-    if (!dbCheck) {
-      throw new Error('database check is missing from response');
-    }
-
-    expect(dbCheck.status).toBe('error');
-    if (dbCheck.status !== 'error') {
-      throw new Error('database check did not report an error');
-    }
-    expect(dbCheck.error).toBe('Connection failed');
+    validateResponse(res, 'S-HEALTH.CHECK_FAILURE');
   });
 
   it('should return 503 Service Unavailable when Redis is down', async () => {
@@ -90,20 +59,6 @@ describe('test /Health Route', () => {
 
     const res = await request('global.health');
 
-    expect(res.status).toBe(503);
-    expect(res.body.data.status).toBe('error');
-
-    const checks: DependencyCheck[] = res.body.data.checks as DependencyCheck[];
-    const redisCheck = checks.find((c: DependencyCheck) => c.name === 'redis');
-
-    if (!redisCheck) {
-      throw new Error('redis check is missing from response');
-    }
-
-    expect(redisCheck.status).toBe('error');
-    if (redisCheck.status !== 'error') {
-      throw new Error('redis check did not report an error');
-    }
-    expect(redisCheck.error).toBe('Connection failed');
+    validateResponse(res, 'S-HEALTH.CHECK_FAILURE');
   });
 });
