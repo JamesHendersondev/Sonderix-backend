@@ -171,6 +171,21 @@ const ErrorCodes = {
       statusCode: 404,
       message: 'The new email provided for update was not found.',
     },
+    AVATAR_INVALID_UPLOAD_SIGNATURE: {
+      code: 'INVALID_UPLOAD_SIGNATURE',
+      statusCode: 400,
+      message: 'Invalid upload signature.',
+    },
+    AVATAR_UPLOAD_VERIFICATION_FAILED: {
+      code: 'UPLOAD_VERIFICATION_FAILED',
+      statusCode: 400,
+      message: 'Upload verification failed.',
+    },
+    AVATAR_FILE_TOO_LARGE: {
+      code: 'FILE_TOO_LARGE',
+      statusCode: 413,
+      message: 'File exceeds the 5MB size limit.',
+    },
   },
 
   /**

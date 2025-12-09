@@ -8,7 +8,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { env } from '@/config/env';
 import type { SanitizedUserType } from '@/modules/types/response.type';
-import ErrorCodes from '@/shared/constants/error-codes';
 
 import { findUserSession } from '../utils/database.utils';
 import validateResponse from '../utils/responseValidate';
@@ -89,9 +88,7 @@ describe('User Data Retrieval | GET /users/me', () => {
   it('should Send Error | Auth Header Missing', async () => {
     const res = await request('users.me');
 
-    expect(res.status).toBe(ErrorCodes.GENERAL.UNAUTHORIZED.statusCode);
-    expect(res.body.message).toBe(ErrorCodes.GENERAL.UNAUTHORIZED.message);
-    expect(res.body.code).toBe(ErrorCodes.GENERAL.UNAUTHORIZED.code);
+    validateResponse(res, 'E-GENERAL.UNAUTHORIZED');
   });
 
   it('should Send Error | Auth Token Invalid', async () => {
@@ -100,9 +97,7 @@ describe('User Data Retrieval | GET /users/me', () => {
       `Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiJjbWdkMnJyZzMwMDAwdnZjd3BkMGt2cTlpIiwicm9sZSI6Ik1FTUJFUiIsImlhdCI6MTc1OTYzMDg4NiwiZXhwIjoxNzU5NjM0NDg2fQ.YprqYWXU_SPzCjkjaxjn3ccyVlVqmkZH5GjpHHlz6IM`
     );
 
-    expect(res.status).toBe(ErrorCodes.AUTH.INVALID_TOKEN.statusCode);
-    expect(res.body.message).toBe(ErrorCodes.AUTH.INVALID_TOKEN.message);
-    expect(res.body.code).toBe(ErrorCodes.AUTH.INVALID_TOKEN.code);
+    validateResponse(res, 'E-AUTH.INVALID_TOKEN');
   });
 
   it('should Send Error | Auth Token Expired', async () => {
@@ -134,9 +129,7 @@ describe('User Data Retrieval | GET /users/me', () => {
 
     const res = await request('users.me').set('Authorization', expiredToken);
 
-    expect(res.status).toBe(ErrorCodes.AUTH.TOKEN_EXPIRED.statusCode);
-    expect(res.body.message).toBe(ErrorCodes.AUTH.TOKEN_EXPIRED.message);
-    expect(res.body.code).toBe(ErrorCodes.AUTH.TOKEN_EXPIRED.code);
+    validateResponse(res, 'E-AUTH.TOKEN_EXPIRED');
   });
 
   it("should successfully update the user's name when authenticated", async () => {
@@ -162,10 +155,10 @@ describe('User Data Retrieval | GET /users/me', () => {
       .send({
         name: 'john',
       });
-    expect(res.status).toBe(ErrorCodes.GENERAL.UNAUTHORIZED.statusCode);
-    expect(res.body.message).toBe(ErrorCodes.GENERAL.UNAUTHORIZED.message);
-    expect(res.body.code).toBe(ErrorCodes.GENERAL.UNAUTHORIZED.code);
+
+    validateResponse(res, 'E-GENERAL.UNAUTHORIZED');
   });
+
   it('should return 400 Bad Request for invalid data', async () => {
     const user = await createTestAccount();
 
@@ -176,12 +169,12 @@ describe('User Data Retrieval | GET /users/me', () => {
       .send({
         name: 'A',
       });
-    expect(res.status).toBe(400);
-    expect(res.body.message).toBe(
-      'Validation error: Name must be at least 2 characters'
-    );
-    expect(res.body.code).toBe('VALIDATION_ERROR');
+
+    validateResponse(res, 'E-VALIDATION.VALIDATION_ERROR', {
+      message: 'Validation error: Name must be at least 2 characters',
+    });
   });
+
   it('should handle an empty request body gracefully', async () => {
     const user = await createTestAccount();
 
@@ -191,11 +184,10 @@ describe('User Data Retrieval | GET /users/me', () => {
       .set('Cookie', user.csrfCookie)
       .send({});
 
-    expect(res.status).toBe(400);
-    expect(res.body.message).toBe(
-      'Validation error: At least one field must be provided for update. Available fields: name'
-    );
-    expect(res.body.code).toBe('VALIDATION_ERROR');
+    validateResponse(res, 'E-VALIDATION.VALIDATION_ERROR', {
+      message:
+        'Validation error: At least one field must be provided for update. Available fields: name',
+    });
   });
 });
 
@@ -236,6 +228,7 @@ describe('Avatar Upload Flow', () => {
       });
 
     validateResponse(signedUrlRes, 'S-USERS.AVATAR_UPLOAD_URL_GENERATED');
+
     expect(signedUrlRes.body.data).toMatchObject({
       user: {
         signature: 'mock-signature',
@@ -310,11 +303,7 @@ describe('Avatar Upload Flow', () => {
       .set('Cookie', user.csrfCookie)
       .send(fakeCloudinaryResponse);
 
-    expect(confirmRes.status).toBe(413);
-    expect(confirmRes.body.message).toBe('File exceeds the 5MB size limit.');
-    expect(confirmRes.body.code).toBe(
-      ErrorCodes.VALIDATION.FILE_TOO_LARGE.code
-    );
+    validateResponse(confirmRes, 'E-USER.AVATAR_FILE_TOO_LARGE');
 
     expect(mockVerifyUploadResponse).toHaveBeenCalledTimes(1);
     expect(mockGetAssetDetails).toHaveBeenCalledTimes(1);
@@ -328,8 +317,7 @@ describe('Avatar Upload Flow', () => {
       user.accessToken
     );
 
-    expect(meRes.status).toBe(200);
-    expect(meRes.body.data.user.avatarUrl).toBeNull();
+    validateResponse(meRes, 'S-USERS.PROFILE_FETCHED');
   });
 
   it('should reject the upload if the Cloudinary signature is invalid', async () => {
@@ -354,9 +342,7 @@ describe('Avatar Upload Flow', () => {
       .set('Cookie', user.csrfCookie)
       .send(fakeCloudinaryResponse);
 
-    expect(confirmRes.status).toBe(400);
-    expect(confirmRes.body.message).toBe('Invalid upload signature.');
-    expect(confirmRes.body.code).toBe(ErrorCodes.GENERAL.BAD_REQUEST.code);
+    validateResponse(confirmRes, 'E-USER.AVATAR_INVALID_UPLOAD_SIGNATURE');
 
     expect(mockVerifyUploadResponse).toHaveBeenCalledTimes(1);
     expect(mockGetAssetDetails).not.toHaveBeenCalled();
@@ -386,11 +372,7 @@ describe('Session Testing', () => {
       password: user.password,
     });
 
-    expect(res_login.status).toBe(ErrorCodes.AUTH.INVALID_PASSWORD.statusCode);
-    expect(res_login.body.code).toBe(ErrorCodes.AUTH.INVALID_PASSWORD.code);
-    expect(res_login.body.message).toBe(
-      ErrorCodes.AUTH.INVALID_PASSWORD.message
-    );
+    validateResponse(res_login, 'E-AUTH.INVALID_PASSWORD');
 
     const res_newLogin = await request('auth.login').send({
       email: user.email,
@@ -414,9 +396,7 @@ describe('Session Testing', () => {
         newPassword: newPassword,
       });
 
-    expect(res.status).toBe(ErrorCodes.AUTH.INVALID_PASSWORD.statusCode);
-    expect(res.body.code).toBe(ErrorCodes.AUTH.INVALID_PASSWORD.code);
-    expect(res.body.message).toBe(ErrorCodes.AUTH.INVALID_PASSWORD.message);
+    validateResponse(res, 'E-AUTH.INVALID_PASSWORD');
   });
 
   it('Prove that changing a password revokes all other active sessions.', async () => {
@@ -458,13 +438,7 @@ describe('Session Testing', () => {
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie);
 
-    expect(res_device_2.status).toBe(
-      ErrorCodes.AUTH.SESSION_NOT_FOUND.statusCode
-    );
-    expect(res_device_2.body.code).toBe(ErrorCodes.AUTH.SESSION_NOT_FOUND.code);
-    expect(res_device_2.body.message).toBe(
-      ErrorCodes.AUTH.SESSION_NOT_FOUND.message
-    );
+    validateResponse(res_device_2, 'E-AUTH.SESSION_NOT_FOUND');
   });
   it('Verify the entire two-phase email change flow from request to confirmation', async () => {
     const user = await createTestAccount();
@@ -504,8 +478,6 @@ describe('Session Testing', () => {
       .set('Cookie', user_A.csrfCookie)
       .send({ newEmail: user_B.email, currentPassword: user_A.password });
 
-    expect(res.status).toBe(ErrorCodes.USER.USER_ALREADY_EXISTS.statusCode);
-    expect(res.body.message).toBe(ErrorCodes.USER.USER_ALREADY_EXISTS.message);
-    expect(res.body.code).toBe(ErrorCodes.USER.USER_ALREADY_EXISTS.code);
+    validateResponse(res, 'E-USER.USER_ALREADY_EXISTS');
   });
 });

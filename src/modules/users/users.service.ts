@@ -81,32 +81,25 @@ const confirmAvatarUpload = async (
 
   if (!isVerified) {
     throw new AppError({
-      message: 'Invalid upload signature.',
-      statusCode: 400,
+      message: ErrorCodes.USER.AVATAR_INVALID_UPLOAD_SIGNATURE.message,
+      statusCode: ErrorCodes.USER.AVATAR_INVALID_UPLOAD_SIGNATURE.statusCode,
       isOperational: true,
-      code: ErrorCodes.GENERAL.BAD_REQUEST.code,
+      code: ErrorCodes.USER.AVATAR_INVALID_UPLOAD_SIGNATURE.code,
       operation: 'Confirm Avatar Upload',
     });
   }
 
   const assetDetails = await getAssetDetails(uploadResult.public_id);
 
-  if (assetDetails.version !== uploadResult.version) {
+  if (
+    assetDetails.version !== uploadResult.version ||
+    (uploadResult.asset_id && assetDetails.assetId !== uploadResult.asset_id)
+  ) {
     throw new AppError({
-      message: 'Upload verification failed.',
-      statusCode: 400,
+      message: ErrorCodes.USER.AVATAR_UPLOAD_VERIFICATION_FAILED.message,
+      statusCode: ErrorCodes.USER.AVATAR_UPLOAD_VERIFICATION_FAILED.statusCode,
       isOperational: true,
-      code: ErrorCodes.GENERAL.BAD_REQUEST.code,
-      operation: 'Confirm Avatar Upload',
-    });
-  }
-
-  if (uploadResult.asset_id && assetDetails.assetId !== uploadResult.asset_id) {
-    throw new AppError({
-      message: 'Upload verification failed.',
-      statusCode: 400,
-      isOperational: true,
-      code: ErrorCodes.GENERAL.BAD_REQUEST.code,
+      code: ErrorCodes.USER.AVATAR_UPLOAD_VERIFICATION_FAILED.code,
       operation: 'Confirm Avatar Upload',
     });
   }
@@ -114,10 +107,10 @@ const confirmAvatarUpload = async (
   if (assetDetails.bytes > MAX_AVATAR_SIZE_BYTES) {
     await deleteAsset(assetDetails.publicId);
     throw new AppError({
-      message: 'File exceeds the 5MB size limit.',
-      statusCode: 413,
+      message: ErrorCodes.USER.AVATAR_FILE_TOO_LARGE.message,
+      statusCode: ErrorCodes.USER.AVATAR_FILE_TOO_LARGE.statusCode,
       isOperational: true,
-      code: ErrorCodes.VALIDATION.FILE_TOO_LARGE.code,
+      code: ErrorCodes.USER.AVATAR_FILE_TOO_LARGE.code,
       operation: 'Confirm Avatar Upload',
     });
   }
