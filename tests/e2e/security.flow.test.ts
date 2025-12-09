@@ -1,7 +1,5 @@
 import createTestAccount from 'tests/helpers/auth.helper';
-import { describe, expect, it } from 'vitest';
-
-import ErrorCodes from '@/shared/constants/error-codes';
+import { describe, it } from 'vitest';
 
 import validateResponse from '../utils/responseValidate';
 import request from '../utils/Wrapper/request';
@@ -27,19 +25,11 @@ describe('CSRF protection flow', () => {
   it('should reject a POST request without a CSRF token', async () => {
     const user = await createTestAccount();
 
-    const response = await request('auth.logout')
+    const res = await request('auth.logout')
       .set('Authorization', user.accessToken)
       .set('Cookie', user.refreshTokenCookie);
 
-    expect(response.status).toBe(
-      ErrorCodes.VALIDATION.INVALID_CSRF_TOKEN.statusCode
-    );
-    expect(response.body.code).toBe(
-      ErrorCodes.VALIDATION.INVALID_CSRF_TOKEN.code
-    );
-    expect(response.body.message).toBe(
-      ErrorCodes.VALIDATION.INVALID_CSRF_TOKEN.message
-    );
+    validateResponse(res, 'E-VALIDATION.INVALID_CSRF_TOKEN');
   });
 
   it('should accept a POST request with a valid CSRF token', async () => {
@@ -63,7 +53,6 @@ describe('CSRF protection flow', () => {
       .set('Cookie', `${user.refreshTokenCookie}; ${csrfCookie}`)
       .set('X-CSRF-Token', csrfToken);
 
-    expect(response.status).toBe(200);
     validateResponse(response, 'S-AUTH.LOGOUT_SUCCESS');
   });
 
@@ -82,19 +71,11 @@ describe('CSRF protection flow', () => {
       '_csrf'
     );
 
-    const response = await request('auth.logout')
+    const res = await request('auth.logout')
       .set('Authorization', user.accessToken)
       .set('Cookie', `${user.refreshTokenCookie}; ${csrfCookie}`)
       .set('X-CSRF-Token', 'invalid-token');
 
-    expect(response.status).toBe(
-      ErrorCodes.VALIDATION.INVALID_CSRF_TOKEN.statusCode
-    );
-    expect(response.body.code).toBe(
-      ErrorCodes.VALIDATION.INVALID_CSRF_TOKEN.code
-    );
-    expect(response.body.message).toBe(
-      ErrorCodes.VALIDATION.INVALID_CSRF_TOKEN.message
-    );
+    validateResponse(res, 'E-VALIDATION.INVALID_CSRF_TOKEN');
   });
 });
