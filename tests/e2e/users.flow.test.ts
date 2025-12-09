@@ -21,17 +21,19 @@ vi.mock('@/shared/utils/storage/providers/cloudinary', () => ({
   deleteAsset: vi.fn(),
 }));
 
-const cloudinaryModule = await import(
-  '@/shared/utils/storage/providers/cloudinary'
-);
+const cloudinaryModule =
+  await import('@/shared/utils/storage/providers/cloudinary');
 
 const mockGenerateSignedUploadParams = vi.mocked(
   cloudinaryModule.generateSignedUploadParams
 );
+
 const mockVerifyUploadResponse = vi.mocked(
   cloudinaryModule.verifyUploadResponse
 );
+
 const mockGetAssetDetails = vi.mocked(cloudinaryModule.getAssetDetails);
+
 const mockDeleteAsset = vi.mocked(cloudinaryModule.deleteAsset);
 
 beforeEach(() => {
