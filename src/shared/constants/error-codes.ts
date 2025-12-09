@@ -241,6 +241,11 @@ const ErrorCodes = {
       statusCode: 403,
       message: 'Your subscription has expired.',
     },
+    CHECKOUT_SESSION_FAILED: {
+      code: 'CHECKOUT_SESSION_FAILED',
+      statusCode: 500,
+      message: 'Failed to create a Stripe Checkout session.',
+    },
   },
 };
 

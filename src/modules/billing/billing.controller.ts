@@ -6,7 +6,6 @@ import { stripe } from '@/config/stripe';
 import type { createCheckoutSessionSchemaType } from '@/modules/billing/billing.dto';
 import * as billingService from '@/modules/billing/billing.service';
 import ErrorCodes from '@/shared/constants/error-codes';
-import successCodes from '@/shared/constants/success-codes';
 import type { TypedRequestHandler } from '@/shared/types/express.types';
 import AppError from '@/shared/utils/api-error';
 import sendResponse from '@/shared/utils/response.util';
@@ -45,7 +44,8 @@ const handleStripeWebhook: RequestHandler = async (req, res, next) => {
     }
 
     await billingService.processWebhookEvent(event);
-    res.status(200).json({ received: true });
+
+    sendResponse(res, 'S-BILLING.WEBHOOK_RECEIVED');
   } catch (error) {
     next(error);
   }
@@ -55,18 +55,12 @@ const createCheckoutSession: TypedRequestHandler<
   createCheckoutSessionSchemaType
 > = async (req, res, next) => {
   try {
-    const response = await billingService.createCheckoutSession(
+    const url = await billingService.createCheckoutSession(
       req.user.userId,
       req.body.plan
     );
 
-    res.status(successCodes.BILLING.CHECKOUT_SESSION_CREATED.statusCode).json({
-      code: successCodes.BILLING.CHECKOUT_SESSION_CREATED.code,
-      message: successCodes.BILLING.CHECKOUT_SESSION_CREATED.message,
-      sendFields: {
-        url: response.url,
-      },
-    });
+    sendResponse(res, 'S-BILLING.CHECKOUT_SESSION_CREATED', { url: url });
   } catch (error) {
     next(error);
   }

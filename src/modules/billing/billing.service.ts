@@ -263,13 +263,25 @@ const createCheckoutSession = async (userId: string, plan: Plan) => {
     });
   }
 
-  return await stripe.checkout.sessions.create({
+  const session = await stripe.checkout.sessions.create({
     customer: customerId,
     mode: 'subscription',
     line_items: [{ price: planId, quantity: 1 }],
     success_url: FRONTEND_ROUTES.billingSuccess,
     cancel_url: FRONTEND_ROUTES.billingCancel,
   });
+
+  if (!session.url) {
+    throw new AppError({
+      message: ErrorCodes.BILLING.CHECKOUT_SESSION_FAILED.message,
+      statusCode: ErrorCodes.BILLING.CHECKOUT_SESSION_FAILED.statusCode,
+      isOperational: true,
+      isUnExpectedError: false,
+      code: ErrorCodes.BILLING.CHECKOUT_SESSION_FAILED.code,
+    });
+  }
+
+  return session.url;
 };
 
 export { createCheckoutSession, processWebhookEvent };

@@ -60,6 +60,7 @@ const successCodes = {
       message: 'Email verified successfully. You can now log in.',
       statusCode: 200,
     },
+
     LOGIN_SUCCESS: {
       code: 'LOGIN_SUCCESSFUL',
       message: 'User logged in successfully.',

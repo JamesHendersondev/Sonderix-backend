@@ -54,14 +54,7 @@ describe('Test Suite for Billing Endpoints', () => {
       .set('X-CSRF-Token', agent.csrfToken)
       .send({ plan: 'PRO' });
 
-    expect(res.status).toBe(200);
-    expect(res.body).toMatchObject({
-      code: 'CHECKOUT_URL_GENERATED',
-      message: 'Checkout session created successfully.',
-      sendFields: {
-        url: 'https://example.test/checkout',
-      },
-    });
+    validateResponse(res, 'S-BILLING.CHECKOUT_SESSION_CREATED');
 
     expect(createSessionSpy).toHaveBeenCalledTimes(1);
     expect(createSessionSpy).toHaveBeenCalledWith(
