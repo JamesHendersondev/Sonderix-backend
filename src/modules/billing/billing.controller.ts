@@ -6,6 +6,7 @@ import { stripe } from '@/config/stripe';
 import type { createCheckoutSessionSchemaType } from '@/modules/billing/billing.dto';
 import * as billingService from '@/modules/billing/billing.service';
 import ErrorCodes from '@/shared/constants/error-codes';
+import successCodes from '@/shared/constants/success-codes';
 import type { TypedRequestHandler } from '@/shared/types/express.types';
 import AppError from '@/shared/utils/api-error';
 import sendResponse from '@/shared/utils/response.util';
@@ -59,7 +60,13 @@ const createCheckoutSession: TypedRequestHandler<
       req.body.plan
     );
 
-    res.status(200).json({ url: response.url });
+    res.status(successCodes.BILLING.CHECKOUT_SESSION_CREATED.statusCode).json({
+      code: successCodes.BILLING.CHECKOUT_SESSION_CREATED.code,
+      message: successCodes.BILLING.CHECKOUT_SESSION_CREATED.message,
+      sendFields: {
+        url: response.url,
+      },
+    });
   } catch (error) {
     next(error);
   }

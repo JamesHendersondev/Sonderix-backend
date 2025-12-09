@@ -11,13 +11,8 @@ import { userGuardService } from '@/modules/users/user-guard.service';
 import request from '../utils/Wrapper/request';
 
 const { createSessionSpy, createCustomerSpy } = vi.hoisted(() => ({
-  createSessionSpy: vi.fn().mockResolvedValue({
-    id: 'cs_test_123',
-    url: 'https://example.test/checkout',
-  }),
-  createCustomerSpy: vi.fn().mockResolvedValue({
-    id: 'cus_test_123',
-  }),
+  createSessionSpy: vi.fn(),
+  createCustomerSpy: vi.fn(),
 }));
 
 vi.mock('stripe', () => {
@@ -40,9 +35,12 @@ describe('Test Suite for Billing Endpoints', () => {
     createSessionSpy.mockResolvedValue({
       id: 'cs_test_123',
       url: 'https://example.test/checkout',
+      object: 'checkout.session',
+      mode: 'subscription',
     });
     createCustomerSpy.mockResolvedValue({
       id: 'cus_test_123',
+      object: 'customer',
     });
   });
 
@@ -56,10 +54,21 @@ describe('Test Suite for Billing Endpoints', () => {
       .set('X-CSRF-Token', agent.csrfToken)
       .send({ plan: 'PRO' });
 
-    validateResponse(res, 'S-BILLING.CHECKOUT_SESSION_CREATED');
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({
+      code: 'CHECKOUT_URL_GENERATED',
+      message: 'Checkout session created successfully.',
+      sendFields: {
+        url: 'https://example.test/checkout',
+      },
+    });
 
-    expect(res.body).toEqual(
-      expect.objectContaining({ url: 'https://example.test/checkout' })
+    expect(createSessionSpy).toHaveBeenCalledTimes(1);
+    expect(createSessionSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        customer: 'cus_test_123',
+        mode: 'subscription',
+      })
     );
   });
 
