@@ -2,6 +2,7 @@ import type { Session } from '@prisma/client';
 import { addSeconds, isAfter, isBefore } from 'date-fns';
 import { UAParser } from 'ua-parser-js';
 
+import prisma from '@/lib/prisma';
 import emailQueue from '@/lib/queue';
 import { cacheRepository } from '@/modules/auth/auth.cache';
 import { authRepository } from '@/modules/auth/auth.repository';
@@ -150,28 +151,31 @@ const loginOut = async (userId: string, sessionId: string): Promise<void> => {
 
 const verifyEmail = async (token: string): Promise<void> => {
   const hashedToken = tokenUtils.hashToken(token);
-  const { userId, purpose, unconfirmedEmail } =
-    await userRepository.findAndDeleteToken(hashedToken, [
-      'EMAIL_VERIFICATION',
-      'EMAIL_CHANGE_VERIFICATION',
-    ]);
+  await prisma.$transaction(async (tx) => {
+    const { userId, purpose, unconfirmedEmail } =
+      await userRepository.findAndDeleteToken(
+        hashedToken,
+        ['EMAIL_VERIFICATION', 'EMAIL_CHANGE_VERIFICATION'],
+        tx
+      );
 
-  if (purpose === 'EMAIL_CHANGE_VERIFICATION') {
-    if (!unconfirmedEmail) {
-      throw new AppError({
-        message: ErrorCodes.USER.NEW_EMAIL_NOT_FOUND.message,
-        statusCode: ErrorCodes.USER.NEW_EMAIL_NOT_FOUND.statusCode,
-        code: ErrorCodes.USER.NEW_EMAIL_NOT_FOUND.code,
-        isOperational: true,
-      });
+    if (purpose === 'EMAIL_CHANGE_VERIFICATION') {
+      if (!unconfirmedEmail) {
+        throw new AppError({
+          message: ErrorCodes.USER.NEW_EMAIL_NOT_FOUND.message,
+          statusCode: ErrorCodes.USER.NEW_EMAIL_NOT_FOUND.statusCode,
+          code: ErrorCodes.USER.NEW_EMAIL_NOT_FOUND.code,
+          isOperational: true,
+        });
+      }
+
+      await userRepository.updateEmail(userId, unconfirmedEmail, tx);
     }
 
-    await userRepository.updateEmail(userId, unconfirmedEmail);
-  }
-
-  if (purpose === 'EMAIL_VERIFICATION') {
-    await userRepository.updateVerificationState(userId);
-  }
+    if (purpose === 'EMAIL_VERIFICATION') {
+      await userRepository.updateVerificationState(userId, tx);
+    }
+  });
 };
 
 const resendVerificationEmail = async (email: string): Promise<void> => {

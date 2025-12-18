@@ -7,6 +7,11 @@ import redis from '@/lib/redis';
 import ErrorCodes from '@/shared/constants/error-codes';
 import AppError from '@/shared/utils/api-error';
 
+export type PrismaTransactionClient = Omit<
+  PrismaClient,
+  '$connect' | '$disconnect' | '$on' | '$transaction' | '$use' | '$extends'
+>;
+
 interface CacheOptions {
   key: string;
   ttl?: number;

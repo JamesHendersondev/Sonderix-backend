@@ -4,6 +4,7 @@ import { isBefore, min } from 'date-fns';
 import { env } from '@/config/env';
 import ErrorCodes from '@/shared/constants/error-codes';
 import AppError from '@/shared/utils/api-error';
+import type { PrismaTransactionClient } from '@/shared/utils/base-repository';
 import { BaseRepository } from '@/shared/utils/base-repository';
 
 import { cacheRepository } from './auth.cache';
@@ -211,10 +212,13 @@ class AuthRepository extends BaseRepository {
 
   async deleteAllUserSessionsExceptCurrent(
     userId: string,
-    currentSessionId: string
+    currentSessionId: string,
+    tx?: PrismaTransactionClient
   ): Promise<void> {
     return this.execute('Delete All User Sessions Except Current', async () => {
-      const allSessions = await this.prisma.session.findMany({
+      const db = tx || this.prisma;
+
+      const allSessions = await db.session.findMany({
         where: {
           userId,
         },
@@ -228,7 +232,7 @@ class AuthRepository extends BaseRepository {
         )
       );
 
-      await this.prisma.session.deleteMany({
+      await db.session.deleteMany({
         where: {
           id: {
             in: sessionIdsToDelete,

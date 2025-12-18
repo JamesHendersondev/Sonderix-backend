@@ -1,3 +1,4 @@
+import prisma from '@/lib/prisma';
 import emailQueue from '@/lib/queue';
 import { userRepository } from '@/modules/users/users.repository';
 import * as passwordUtils from '@/shared/utils/password';
@@ -30,11 +31,20 @@ const resetPassword = async (
   newPassword: string
 ): Promise<void> => {
   const hashedToken = tokenUtils.hashToken(verificationToken);
-  const user = await userRepository.findAndDeleteToken(hashedToken, [
-    'PASSWORD_RESET',
-  ]);
-  const hashedPassword = await passwordUtils.hashPassword(newPassword);
-  await userRepository.updateUserPassword(user.userId, hashedPassword);
+  await prisma.$transaction(async (tx) => {
+    const user = await userRepository.findAndDeleteToken(
+      hashedToken,
+      ['PASSWORD_RESET'],
+      tx
+    );
+    const hashedPassword = await passwordUtils.hashPassword(newPassword);
+    await userRepository.updateUserPassword(
+      user.userId,
+      hashedPassword,
+      undefined,
+      tx
+    );
+  });
 };
 
 export { PasswordResetVerification, resetPassword };
