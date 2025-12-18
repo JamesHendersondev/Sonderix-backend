@@ -70,4 +70,3 @@ openApiSpecification.components = {
 };
 
 export { openApiSpecification };
-export type { Options as SwaggerOptions };

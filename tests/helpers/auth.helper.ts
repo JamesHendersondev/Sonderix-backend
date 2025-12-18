@@ -12,7 +12,7 @@ import request from '../utils/Wrapper/request';
 // Types
 // ============================================================================
 
-export type TestAccountReturnType = {
+type TestAccountReturnType = {
   name: string;
   email: string;
   password: string;
@@ -54,7 +54,7 @@ const genPassword = (): string => {
 // Cookie Utilities
 // ============================================================================
 
-export const cookieParse = (res: Response, cookieName?: string): string => {
+const cookieParse = (res: Response, cookieName?: string): string => {
   const headerValue = res.headers['set-cookie'];
 
   if (!headerValue || headerValue.length === 0) {

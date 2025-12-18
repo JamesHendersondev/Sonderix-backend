@@ -29,13 +29,5 @@ const parseCode = (path: CodePath): ApiResponse => {
   return code;
 };
 
-const isSuccessPath = (path: CodePath): path is SuccessPath => {
-  return path.startsWith('S-');
-};
-
-const isErrorPath = (path: CodePath): path is ErrorPath => {
-  return path.startsWith('E-');
-};
-
-export { isErrorPath, isSuccessPath, parseCode };
+export { parseCode };
 export type { CodePath };

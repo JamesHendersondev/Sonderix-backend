@@ -141,4 +141,3 @@ const initialization = async (): Promise<void> => {
 };
 
 export default initialization;
-export { pingDatabase, pingRedis };

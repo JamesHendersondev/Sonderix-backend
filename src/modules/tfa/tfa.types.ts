@@ -1,13 +1,3 @@
-export type EmailOrID =
-  | {
-      userID: string;
-      email?: string;
-    }
-  | {
-      userID?: string;
-      email: string;
-    };
-
 export type CreateTotpAuth = {
   userID: string;
   encryptedTotpSecret: string;

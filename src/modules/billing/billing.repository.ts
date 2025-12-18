@@ -71,4 +71,3 @@ class BillingRepository extends BaseRepository {
 }
 
 export const billingRepository = new BillingRepository();
-export type { UpdateSubscriptionInput, UpsertSubscriptionInput };

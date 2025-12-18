@@ -1,9 +1,7 @@
 import type { Prisma, Session } from '@prisma/client';
-import { isBefore, min } from 'date-fns';
+import { min } from 'date-fns';
 
 import { env } from '@/config/env';
-import ErrorCodes from '@/shared/constants/error-codes';
-import AppError from '@/shared/utils/api-error';
 import type { PrismaTransactionClient } from '@/shared/utils/base-repository';
 import { BaseRepository } from '@/shared/utils/base-repository';
 
@@ -21,65 +19,6 @@ type UpdateSession = {
 class AuthRepository extends BaseRepository {
   public constructor() {
     super();
-  }
-
-  async verifyVerificationToken(hashedToken: string): Promise<void> {
-    return this.execute('Verify Verification Token', async () => {
-      const userID = await this.prisma.verificationToken.findFirst({
-        where: {
-          purpose: 'EMAIL_VERIFICATION',
-          hashedToken,
-        },
-        select: {
-          identifier: true,
-          expires: true,
-          createdAt: true,
-        },
-      });
-
-      if (!userID) {
-        throw new AppError({
-          message: ErrorCodes.AUTH.INVALID_VERIFICATION_TOKEN.message,
-          statusCode: ErrorCodes.AUTH.INVALID_VERIFICATION_TOKEN.statusCode,
-          isOperational: true,
-          isUnExpectedError: false,
-          code: ErrorCodes.AUTH.INVALID_VERIFICATION_TOKEN.code,
-        });
-      }
-
-      if (isBefore(userID.expires, new Date())) {
-        await this.prisma.verificationToken.deleteMany({
-          where: {
-            identifier: userID.identifier,
-            purpose: 'EMAIL_VERIFICATION',
-            hashedToken,
-          },
-        });
-        throw new AppError({
-          message: ErrorCodes.AUTH.TOKEN_EXPIRED.message,
-          statusCode: ErrorCodes.AUTH.TOKEN_EXPIRED.statusCode,
-          isOperational: true,
-          isUnExpectedError: false,
-          code: ErrorCodes.AUTH.TOKEN_EXPIRED.code,
-        });
-      }
-
-      await this.prisma.$transaction([
-        this.prisma.user.update({
-          where: { id: userID.identifier },
-          data: {
-            emailVerified: new Date(),
-          },
-        }),
-        this.prisma.verificationToken.deleteMany({
-          where: {
-            identifier: userID.identifier,
-            purpose: 'EMAIL_VERIFICATION',
-            hashedToken,
-          },
-        }),
-      ]);
-    });
   }
 
   async createSession(userId: string, hashedToken: string): Promise<Session> {
@@ -131,21 +70,6 @@ class AuthRepository extends BaseRepository {
     });
   }
 
-  async findSessionByUserId(
-    userId: string
-  ): Promise<Prisma.SessionGetPayload<{ include: { user: true } }> | null> {
-    return this.execute('Find Session by User ID', async () => {
-      return await this.prisma.session.findFirst({
-        where: {
-          userId,
-        },
-        include: {
-          user: true,
-        },
-      });
-    });
-  }
-
   async deleteSession(sessionId: string): Promise<void> {
     await this.execute('Delete Session', async () => {
       await this.prisma.session.delete({
@@ -155,33 +79,6 @@ class AuthRepository extends BaseRepository {
       });
     });
     await cacheRepository.clearSessionCache(sessionId);
-  }
-
-  async deleteAllUserSession(userId: string): Promise<void> {
-    return this.execute('Delete All User Sessions', async () => {
-      const sessions = await this.prisma.session.findMany({
-        where: {
-          userId,
-        },
-        select: {
-          id: true,
-        },
-      });
-
-      await this.prisma.session.deleteMany({
-        where: {
-          userId,
-        },
-      });
-
-      if (sessions.length > 0) {
-        await Promise.all(
-          sessions.map(async ({ id }) => {
-            await cacheRepository.clearSessionCache(id);
-          })
-        );
-      }
-    });
   }
 
   async updateSession(

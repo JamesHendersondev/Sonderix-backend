@@ -12,11 +12,6 @@ export type PrismaTransactionClient = Omit<
   '$connect' | '$disconnect' | '$on' | '$transaction' | '$use' | '$extends'
 >;
 
-interface CacheOptions {
-  key: string;
-  ttl?: number;
-}
-
 abstract class BaseRepository {
   protected readonly prisma: PrismaClient;
   protected readonly redis: Redis;
@@ -105,4 +100,3 @@ abstract class BaseRepository {
 }
 
 export { BaseRepository };
-export type { CacheOptions };

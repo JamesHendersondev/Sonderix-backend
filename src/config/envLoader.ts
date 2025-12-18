@@ -12,8 +12,6 @@ interface EnvLoaderOptions {
   priority?: PriorityMode;
 }
 
-let envLoaded = false;
-
 const detectEnvironment = (): Environment => {
   const nodeEnv = process.env.NODE_ENV?.toLowerCase();
 
@@ -32,15 +30,6 @@ const detectEnvironment = (): Environment => {
   }
 };
 
-const getCurrentEnvironment = (): Environment => {
-  if (!envLoaded) {
-    console.warn(
-      'Warning: getCurrentEnvironment() called before loadEnvFile(). Please call loadEnvFile() first to ensure environment is properly configured.'
-    );
-  }
-  return detectEnvironment();
-};
-
 const getEnvFileName = (env: Environment): string => {
   switch (env) {
     case 'development':
@@ -50,15 +39,6 @@ const getEnvFileName = (env: Environment): string => {
     case 'production':
       return '.env.production';
   }
-};
-
-const envFileExists = (
-  env: Environment,
-  envPath: string = process.cwd()
-): boolean => {
-  const envFileName = getEnvFileName(env);
-  const envFilePath = path.resolve(envPath, envFileName);
-  return fs.existsSync(envFilePath);
 };
 
 const loadEnvFile = (
@@ -92,7 +72,6 @@ const loadEnvFile = (
         process.env.NODE_ENV = env;
       }
 
-      envLoaded = true;
       return { parsed: {} };
     }
   }
@@ -145,9 +124,7 @@ const loadEnvFile = (
     process.env.NODE_ENV = env;
   }
 
-  envLoaded = true;
-
   return result;
 };
 
-export { envFileExists, getCurrentEnvironment, loadEnvFile };
+export { loadEnvFile };

@@ -7,5 +7,3 @@ export const exampleRegisterUserPayload = {
   ...adaPersona,
   password: '2b)VZ1*3h(3T',
 } as const;
-
-export { adaPersona as exampleUserPersona };

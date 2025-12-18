@@ -139,9 +139,4 @@ export const metricsMiddleware = (
   next();
 };
 
-export {
-  httpRequestDurationSeconds,
-  httpRequestsInFlight,
-  httpRequestsTotal,
-  registry,
-};
+export { registry };

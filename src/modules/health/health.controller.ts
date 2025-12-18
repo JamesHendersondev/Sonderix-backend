@@ -4,7 +4,7 @@ import type { HealthCheckResult } from '@/modules/health/health.repository';
 import { healthRepository } from '@/modules/health/health.repository';
 import { BaseController } from '@/shared/utils/base-controller';
 
-export type DependencyCheck = HealthCheckResult & {
+type DependencyCheck = HealthCheckResult & {
   name: 'database' | 'redis';
 };
 

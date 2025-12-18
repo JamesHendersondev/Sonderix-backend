@@ -18,7 +18,7 @@ type UploadVerificationPayload = {
   signature: string;
 };
 
-export type CloudinaryResourceDetails = {
+type CloudinaryResourceDetails = {
   publicId: string;
   assetId: string;
   bytes: number;

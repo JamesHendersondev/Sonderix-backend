@@ -171,7 +171,6 @@ export {
   attachRequestLogger,
   ENDPOINT_MAP,
   getAgent,
-  getEndpointConfig,
   normalizePath,
   resolveEndpoint,
 };
