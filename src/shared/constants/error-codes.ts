@@ -241,6 +241,11 @@ const ErrorCodes = {
       statusCode: 403,
       message: 'Your subscription has expired.',
     },
+    SUBSCRIPTION_ALREADY_ACTIVE: {
+      code: 'SUBSCRIPTION_ALREADY_ACTIVE',
+      statusCode: 409,
+      message: 'You already have an active subscription.',
+    },
     CHECKOUT_SESSION_FAILED: {
       code: 'CHECKOUT_SESSION_FAILED',
       statusCode: 500,

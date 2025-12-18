@@ -4,7 +4,7 @@ import type Stripe from 'stripe';
 import { env } from '@/config/env';
 import { stripe } from '@/config/stripe';
 import type { createCheckoutSessionSchemaType } from '@/modules/billing/billing.dto';
-import * as billingService from '@/modules/billing/billing.service';
+import { billingService } from '@/modules/billing/billing.service';
 import ErrorCodes from '@/shared/constants/error-codes';
 import type { TypedRequestHandler } from '@/shared/types/express.types';
 import AppError from '@/shared/utils/api-error';
