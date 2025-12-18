@@ -87,7 +87,7 @@ vi.mock('@/lib/queue', () => ({
 
 import emailQueue from '@/lib/queue';
 import { authRepository } from '@/modules/auth/auth.repository';
-import * as authService from '@/modules/auth/auth.service';
+import { authService } from '@/modules/auth/auth.service';
 import { tfaRepository } from '@/modules/tfa/tfa.repository';
 import * as tfaUtil from '@/modules/tfa/tfa.util';
 import type { SanitizedUserType } from '@/modules/types/response.type';
@@ -196,7 +196,7 @@ describe('auth.service registerUser', () => {
     mockedTokenUtils.hashToken.mockReturnValue('hashed-token');
     mockedEmailQueue.add.mockResolvedValue(queueJobMock);
 
-    const result = await authService.registerUser(input);
+    const result = await authService.registerUser(input, '132');
 
     expect(result).toEqual(sanitizedUser);
     expect(mockedUserRepository.findFullUser).toHaveBeenCalledWith({
@@ -255,7 +255,7 @@ describe('auth.service registerUser', () => {
 
     mockedUserRepository.findFullUser.mockResolvedValue(existingUser);
 
-    await expect(authService.registerUser(input)).rejects.toMatchObject({
+    await expect(authService.registerUser(input, '132')).rejects.toMatchObject({
       statusCode: ErrorCodes.USER.USER_ALREADY_EXISTS.statusCode,
       code: ErrorCodes.USER.USER_ALREADY_EXISTS.code,
     });

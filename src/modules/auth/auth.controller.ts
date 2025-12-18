@@ -8,7 +8,7 @@ import type {
   verify2faType,
   VerifyEmailInputType,
 } from '@/modules/auth/auth.dto';
-import * as authService from '@/modules/auth/auth.service';
+import { authService } from '@/modules/auth/auth.service';
 import ErrorCodes from '@/shared/constants/error-codes';
 import type { TypedRequestHandler } from '@/shared/types/express.types';
 import AppError from '@/shared/utils/api-error';
