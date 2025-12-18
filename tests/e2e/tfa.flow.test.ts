@@ -41,4 +41,42 @@ describe('Test Suite for 2FA Setup', () => {
     validateResponse(res_2, 'S-TFA.SETUP_COMPLETED');
     expect(Array.isArray(res_2.body.data.recoveryCodes)).toBe(true);
   });
+  it('should sendError Duplicate set up TOTP for a same user', async () => {
+    const userData = await createTestAccount();
+    const cookieHeader = `${userData.refreshTokenCookie}; ${userData.csrfCookie}`;
+    const res = await request('tfa.setup')
+      .set('Authorization', userData.accessToken)
+      .set('Cookie', cookieHeader)
+      .set('X-CSRF-Token', userData.csrfToken);
+
+    const res_2 = await request('tfa.setup')
+      .set('Authorization', userData.accessToken)
+      .set('Cookie', cookieHeader)
+      .set('X-CSRF-Token', userData.csrfToken);
+    validateResponse(res, 'S-TFA.SETUP_INITIATED');
+    validateResponse(res_2, 'E-AUTH.AUTHENTICATOR_ALREADY_EXISTS');
+
+    const secret = res.body.data.manualEntryCode as string;
+    const token = authenticator.generate(secret);
+
+    const res_3 = await request('tfa.enable')
+      .set('Authorization', userData.accessToken)
+      .set('Cookie', cookieHeader)
+      .set('X-CSRF-Token', userData.csrfToken)
+      .send({
+        token: token,
+      });
+
+    const res_4 = await request('tfa.enable')
+      .set('Authorization', userData.accessToken)
+      .set('Cookie', cookieHeader)
+      .set('X-CSRF-Token', userData.csrfToken)
+      .send({
+        token: token,
+      });
+
+    validateResponse(res_3, 'S-TFA.SETUP_COMPLETED');
+    expect(Array.isArray(res_3.body.data.recoveryCodes)).toBe(true);
+    validateResponse(res_4, 'E-AUTH.TFA_ALREADY_ENABLED');
+  });
 });
