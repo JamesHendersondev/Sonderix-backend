@@ -13,12 +13,17 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import ErrorCodes from '@/shared/constants/error-codes';
 
 process.env.SKIP_DB_CLEANUP = 'true';
+
 type FullUser = {
   subscription: Subscription | null;
   authenticator: Authenticator | null;
   sessions: Session[];
   verificationToken: VerificationToken[];
 } & PrismaUser;
+
+// -----------------------------------------------------------------------------
+// Mocks
+// -----------------------------------------------------------------------------
 
 vi.mock('@/modules/users/users.repository', () => ({
   userRepository: {
@@ -45,6 +50,7 @@ vi.mock('@/modules/tfa/tfa.repository', () => ({
     activateAuthenticator: vi.fn(),
   },
 }));
+
 vi.mock('@/shared/utils/password', () => ({
   hashPassword: vi.fn(),
   comparePassword: vi.fn(),
@@ -83,6 +89,11 @@ vi.mock('@/lib/queue', () => ({
   },
 }));
 
+// -----------------------------------------------------------------------------
+// Imports (must come after mocks for hoisting in some environments,
+// though Vitest handles hoisting automatically)
+// -----------------------------------------------------------------------------
+
 import emailQueue from '@/lib/queue';
 import { authRepository } from '@/modules/auth/auth.repository';
 import { authService } from '@/modules/auth/auth.service';
@@ -110,6 +121,10 @@ const queueJobMock = {
   id: 'job-id',
   name: 'send-verification-email',
 } as unknown as Job<unknown, unknown>;
+
+// -----------------------------------------------------------------------------
+// Helpers
+// -----------------------------------------------------------------------------
 
 const buildUser = (overrides: Partial<PrismaUser> = {}): PrismaUser => {
   const now = new Date();
@@ -164,6 +179,10 @@ const buildSessionWithUser = (
     user: userOverrides ? { ...buildUser(), ...userOverrides } : buildUser(),
   };
 };
+
+// -----------------------------------------------------------------------------
+// Tests
+// -----------------------------------------------------------------------------
 
 describe('auth.service registerUser', () => {
   beforeEach(() => {
@@ -236,18 +255,17 @@ describe('auth.service registerUser', () => {
     const now = new Date();
 
     const existingUser: FullUser = {
-      id: 'user-id',
-      email: 'user@example.com',
-      name: 'Test User',
-      avatarUrl: null,
-      hashedPassword: 'hashed-password',
+      id: 'existing-id',
+      name: 'Existing User',
+      email: input.email,
+      hashedPassword: 'existing-hash',
       emailVerified: null,
-      role: 'MEMBER' as Role,
+      role: 'MEMBER',
       createdAt: now,
       updatedAt: now,
       stripeCustomerId: null,
+      avatarUrl: null,
       unconfirmedEmail: null,
-
       subscription: null,
       authenticator: null,
       sessions: [],
@@ -273,14 +291,11 @@ describe('auth.service loginUser', () => {
       emailVerified: new Date(),
       hashedPassword: 'hashed-password',
     }),
-
     subscription: null,
     authenticator: null,
     sessions: [],
     verificationToken: [],
   };
-
-  mockedUserRepository.findFullUser.mockResolvedValue(verifiedUser);
 
   beforeEach(() => {
     vi.clearAllMocks();
