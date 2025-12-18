@@ -1,6 +1,6 @@
 import express from 'express';
 
-import * as adminController from '@/modules/admin/admin.controller';
+import { adminController } from '@/modules/admin/admin.controller';
 import { userQuerySchema } from '@/modules/admin/admin.dto';
 import authMiddleware from '@/shared/middleware/auth.middleware';
 import authorizationMiddleware from '@/shared/middleware/authorize.middleware';
