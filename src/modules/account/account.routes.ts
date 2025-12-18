@@ -1,9 +1,6 @@
 import express from 'express';
 
-import {
-  requestPasswordReset,
-  resetPassword,
-} from '@/modules/account/account.controller';
+import { accountController } from '@/modules/account/account.controller';
 import * as validateSchema from '@/modules/account/account.dto';
 import validate from '@/shared/middleware/validate.middleware';
 
@@ -48,7 +45,7 @@ const router = express.Router();
 router.post(
   '/forgot-password',
   validate(validateSchema.forgotPasswordSchema),
-  requestPasswordReset
+  accountController.requestPasswordReset
 );
 
 /**
@@ -97,7 +94,7 @@ router.post(
 router.post(
   '/reset-password',
   validate(validateSchema.PasswordResetSchema),
-  resetPassword
+  accountController.resetPassword
 );
 
 export default router;

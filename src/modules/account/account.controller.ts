@@ -4,35 +4,43 @@ import type {
 } from '@/modules/account/account.dto';
 import * as accountService from '@/modules/account/account.service';
 import type { TypedRequestHandler } from '@/shared/types/express.types';
-import sendResponse from '@/shared/utils/response.util';
+import { BaseController } from '@/shared/utils/base-controller';
 
-const requestPasswordReset: TypedRequestHandler<
-  forgotPasswordInputType
-> = async (req, res, next) => {
-  try {
-    const { email } = req.body;
-    await accountService.PasswordResetVerification(email, req.id as string);
-    sendResponse(res, 'S-ACCOUNT.PASSWORD_RESET_REQUESTED');
-  } catch (error) {
-    next(error);
+class AccountController extends BaseController {
+  // eslint-disable-next-line @typescript-eslint/no-useless-constructor
+  constructor() {
+    super();
   }
-};
 
-const resetPassword: TypedRequestHandler<PasswordResetInputType> = async (
-  req,
-  res,
-  next
-) => {
-  try {
-    const { token, password } = req.body;
-    await accountService.resetPassword(token, password);
+  public requestPasswordReset: TypedRequestHandler<forgotPasswordInputType> =
+    async (req, res, next) => {
+      try {
+        const { email } = req.body;
+        await accountService.PasswordResetVerification(email, req.id as string);
+        this.response(res, 'S-ACCOUNT.PASSWORD_RESET_REQUESTED');
+      } catch (error) {
+        next(error);
+      }
+    };
 
-    sendResponse(res, 'S-ACCOUNT.PASSWORD_RESET_COMPLETED', undefined, {
-      delRefreshToken: true,
-    });
-  } catch (error) {
-    next(error);
-  }
-};
+  public resetPassword: TypedRequestHandler<PasswordResetInputType> = async (
+    req,
+    res,
+    next
+  ) => {
+    try {
+      const { token, password } = req.body;
+      await accountService.resetPassword(token, password);
 
-export { requestPasswordReset, resetPassword };
+      this.response(res, 'S-ACCOUNT.PASSWORD_RESET_COMPLETED', undefined, {
+        delRefreshToken: true,
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+}
+
+const accountController = new AccountController();
+
+export { accountController };

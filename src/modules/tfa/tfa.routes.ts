@@ -1,6 +1,6 @@
 import express from 'express';
 
-import * as tfaController from '@/modules/tfa/tfa.controller';
+import { tfaController } from '@/modules/tfa/tfa.controller';
 import { enableTfaSchema } from '@/modules/tfa/tfa.dto';
 import authMiddleware from '@/shared/middleware/auth.middleware';
 import validate from '@/shared/middleware/validate.middleware';

@@ -1,44 +1,53 @@
 import type { enableTfaSchemaType } from '@/modules/tfa/tfa.dto';
 import { tfaService } from '@/modules/tfa/tfa.service';
 import type { TypedRequestHandler } from '@/shared/types/express.types';
-import sendResponse from '@/shared/utils/response.util';
+import { BaseController } from '@/shared/utils/base-controller';
 
-const initiateTfaSetup: TypedRequestHandler<enableTfaSchemaType> = async (
-  req,
-  res,
-  next
-) => {
-  try {
-    const userid = req.user.userId;
-
-    const response = await tfaService.initiateTfaSetup(userid);
-
-    sendResponse(res, 'S-TFA.SETUP_INITIATED', {
-      qrCodeURL: response.qrCodeURL,
-      manualEntryCode: response.manualEntryCode,
-    });
-  } catch (error) {
-    next(error);
+class TfaController extends BaseController {
+  // eslint-disable-next-line @typescript-eslint/no-useless-constructor
+  constructor() {
+    super();
   }
-};
 
-const enableTfa: TypedRequestHandler<enableTfaSchemaType> = async (
-  req,
-  res,
-  next
-) => {
-  try {
-    const userid = req.user.userId;
-    const { token } = req.body;
+  public initiateTfaSetup: TypedRequestHandler<enableTfaSchemaType> = async (
+    req,
+    res,
+    next
+  ) => {
+    try {
+      const userid = req.user.userId;
 
-    const recoveryCodes = await tfaService.enableTfa(userid, token);
+      const response = await tfaService.initiateTfaSetup(userid);
 
-    sendResponse(res, 'S-TFA.SETUP_COMPLETED', {
-      recoveryCodes: recoveryCodes.recoveryCodes,
-    });
-  } catch (error) {
-    next(error);
-  }
-};
+      this.response(res, 'S-TFA.SETUP_INITIATED', {
+        qrCodeURL: response.qrCodeURL,
+        manualEntryCode: response.manualEntryCode,
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
 
-export { enableTfa, initiateTfaSetup };
+  public enableTfa: TypedRequestHandler<enableTfaSchemaType> = async (
+    req,
+    res,
+    next
+  ) => {
+    try {
+      const userid = req.user.userId;
+      const { token } = req.body;
+
+      const recoveryCodes = await tfaService.enableTfa(userid, token);
+
+      this.response(res, 'S-TFA.SETUP_COMPLETED', {
+        recoveryCodes: recoveryCodes.recoveryCodes,
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+}
+
+const tfaController = new TfaController();
+
+export { tfaController };
