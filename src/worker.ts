@@ -14,6 +14,9 @@ type EmailJobData = {
   email: string;
   name?: string;
   token: string;
+  _meta?: {
+    requestId?: string;
+  };
 };
 
 const QUEUE_NAME = 'emailQueue';
@@ -80,23 +83,31 @@ const composeMail = async (
 const worker = new Worker<EmailJobData>(
   QUEUE_NAME,
   async (job) => {
+    const jobLogger = logger.child({
+      requestId: job.data._meta?.requestId,
+      jobId: job.id,
+      jobName: job.name,
+    });
+
     try {
+      jobLogger.info('Processing job...');
+
       const mailOptions = await composeMail(job);
 
       if (!mailOptions) {
-        logger.warn(`No handler for job: ${job.name}`);
+        jobLogger.warn(`No handler for job: ${job.name}`);
         return;
       }
 
       const info = await transporter.sendMail(mailOptions);
-      logger.info(`Email sent: ${info.messageId}`);
+      jobLogger.info(`Email sent: ${info.messageId}`);
 
       const previewUrl = nodemailer.getTestMessageUrl(info);
       if (previewUrl) {
-        logger.info(`Preview URL: ${previewUrl}`);
+        jobLogger.info(`Preview URL: ${previewUrl}`);
       }
     } catch (err) {
-      logger.error(
+      jobLogger.error(
         `Error processing job ${job.id} (${job.name}): ${(err as Error).message}`
       );
       throw err;
