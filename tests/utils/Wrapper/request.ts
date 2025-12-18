@@ -26,22 +26,50 @@ const DEFAULT_HEADERS: Record<string, string> = {
   Accept: 'application/json',
 };
 
-/**
- * Request Wrapper for Testing
- *
- * Features:
- * 1. Endpoint shortcuts: request('auth.login') - Uses predefined ENDPOINT_MAP
- * 2. Parametrized routes: request('auth.deleteSession', sessionId) - Auto-replaces :params
- * 3. Direct paths: request().delete('/custom/path') - Bypass ENDPOINT_MAP
- * 4. Base URL support: request().delete('base', '/sessions/123') - Prepends base path
- * 5. Request logging: Detailed request/response logging (configurable)
- *
- * Usage:
- * - Shorthand: request('auth.login').send({ email, password })
- * - With param: request('auth.deleteSession', sessionId).set('Authorization', token)
- * - Direct: request().post('/custom/endpoint').send(data)
- * - With base: request().delete('base', '/sessions/123').set('Cookie', cookie)
- */
+const normalizeHeaderValue = (value: string | string[]): string => {
+  return Array.isArray(value) ? value.join(', ') : value;
+};
+
+const processAuthHeader = (value: string): string => {
+  const trimmed = value.trim();
+  return trimmed.toLowerCase().startsWith('bearer ')
+    ? trimmed
+    : `Bearer ${trimmed}`;
+};
+
+const createHeaderInterceptor = (
+  originalSet: Test['set'],
+  headers: Record<string, string>
+) => {
+  return ((
+    field: string | Record<string, string | string[]>,
+    value?: string | string[]
+  ): Test => {
+    if (typeof field === 'object') {
+      Object.entries(field).forEach(([key, val]) => {
+        headers[key] = normalizeHeaderValue(val);
+      });
+      return originalSet(field);
+    }
+
+    if (field === 'user.csrfToken' && typeof value === 'string') {
+      headers['X-CSRF-Token'] = value;
+      return originalSet('X-CSRF-Token', value);
+    }
+
+    if (value === undefined) {
+      return originalSet(field, '') as Test;
+    }
+
+    const processedValue =
+      field.toLowerCase() === 'authorization' && typeof value === 'string'
+        ? processAuthHeader(value)
+        : normalizeHeaderValue(value);
+
+    headers[field] = processedValue;
+    return originalSet(field, processedValue);
+  }) as typeof originalSet;
+};
 
 const enhanceRequest = (
   req: Test,
@@ -59,52 +87,10 @@ const enhanceRequest = (
   const originalSend = req.send.bind(req);
   const originalQuery = req.query.bind(req);
 
-  let requestBody: unknown = undefined;
-  let requestQuery: unknown = undefined;
-  const requestHeaders: Record<string, string> = { ...headers };
+  let requestBody: unknown;
+  let requestQuery: unknown;
 
-  req.set = ((
-    field: string | Record<string, string | string[]>,
-    value?: string | string[]
-  ): Test => {
-    if (typeof field === 'object') {
-      Object.entries(field).forEach(([key, val]) => {
-        if (Array.isArray(val)) {
-          requestHeaders[key] = val.join(', ');
-        } else {
-          requestHeaders[key] = val;
-        }
-      });
-      return originalSet(field);
-    }
-
-    if (field === 'user.csrfToken' && typeof value === 'string') {
-      requestHeaders['X-CSRF-Token'] = value;
-      return originalSet('X-CSRF-Token', value);
-    }
-
-    if (value === undefined) {
-      return req;
-    }
-
-    if (field.toLowerCase() === 'authorization' && typeof value === 'string') {
-      const trimmedValue = value.trim();
-      if (!trimmedValue.toLowerCase().startsWith('bearer ')) {
-        const bearerValue = `Bearer ${trimmedValue}`;
-        requestHeaders[field] = bearerValue;
-        return originalSet(field, bearerValue);
-      }
-    }
-
-    if (Array.isArray(value)) {
-      const joinedValue = value.join(', ');
-      requestHeaders[field] = joinedValue;
-      return originalSet(field, joinedValue);
-    }
-
-    requestHeaders[field] = value;
-    return originalSet(field, value);
-  }) as typeof req.set;
+  req.set = createHeaderInterceptor(originalSet, headers);
 
   req.send = ((data: string | object | undefined): Test => {
     requestBody = data;
@@ -123,7 +109,7 @@ const enhanceRequest = (
       endpoint: logOptions.endpoint,
       fullPath: logOptions.fullPath,
       basePath: logOptions.basePath,
-      headers: requestHeaders,
+      headers,
       query: requestQuery,
       body: requestBody,
       param: logOptions.param,
@@ -132,6 +118,16 @@ const enhanceRequest = (
 
   return req;
 };
+
+const HTTP_METHODS = [
+  'get',
+  'post',
+  'put',
+  'patch',
+  'delete',
+  'head',
+  'options',
+] as const;
 
 const makeRequest = (
   agent: ReturnType<typeof supertest>,
@@ -147,33 +143,11 @@ const makeRequest = (
     param?: string | null;
   }
 ): Test => {
-  let req: Test;
-
-  switch (method) {
-    case 'get':
-      req = agent.get(fullPath);
-      break;
-    case 'post':
-      req = agent.post(fullPath);
-      break;
-    case 'put':
-      req = agent.put(fullPath);
-      break;
-    case 'patch':
-      req = agent.patch(fullPath);
-      break;
-    case 'delete':
-      req = agent.delete(fullPath);
-      break;
-    case 'head':
-      req = agent.head(fullPath);
-      break;
-    case 'options':
-      req = agent.options(fullPath);
-      break;
-    default:
-      throw new Error(`Invalid HTTP method: ${method as string}`);
+  if (!HTTP_METHODS.includes(method)) {
+    throw new Error(`Invalid HTTP method: ${method}`);
   }
+
+  const req = agent[method](fullPath);
 
   Object.entries(headers).forEach(([key, value]) => {
     req.set(key, value);
@@ -191,7 +165,7 @@ const createShorthandRequest = (
   options: RequestOptions = {}
 ): ShorthandRequest => {
   const basePath = options.basePath ?? DEFAULT_BASE_PATH;
-  const headers = { ...DEFAULT_HEADERS, ...(options.headers ?? {}) };
+  const headers = { ...DEFAULT_HEADERS, ...options.headers };
   const enableLogging = options.log ?? LOG_REQUESTS;
   const agent = getAgent(app);
 
@@ -223,43 +197,56 @@ const createShorthandRequest = (
   };
 };
 
+const buildRequestPath = (
+  pathOrBase: string,
+  pathOrParam: string | null | undefined,
+  basePath: string
+): { fullPath: string; endpoint: string; param: string | null } => {
+  if (pathOrBase.startsWith('/')) {
+    return { fullPath: pathOrBase, endpoint: pathOrBase, param: null };
+  }
+
+  if (pathOrBase === 'base' && pathOrParam?.startsWith('/')) {
+    return {
+      fullPath: normalizePath(basePath, pathOrParam),
+      endpoint: pathOrParam,
+      param: null,
+    };
+  }
+
+  const param = pathOrParam ?? null;
+  const resolved = resolveEndpoint(pathOrBase, param);
+
+  if (!resolved.method) {
+    const fullPath = pathOrBase.startsWith('/api/')
+      ? pathOrBase
+      : normalizePath(basePath, pathOrBase);
+    return { fullPath, endpoint: pathOrBase, param };
+  }
+
+  const fullPath = resolved.path.startsWith('/api/')
+    ? resolved.path
+    : normalizePath(basePath, resolved.path);
+
+  return { fullPath, endpoint: pathOrBase, param };
+};
+
 const createRequest = (
   app: Application | null = null,
   options: RequestOptions = {}
 ) => {
   const basePath = options.basePath ?? DEFAULT_BASE_PATH;
-  const headers = { ...DEFAULT_HEADERS, ...(options.headers ?? {}) };
+  const headers = { ...DEFAULT_HEADERS, ...options.headers };
   const enableLogging = options.log ?? LOG_REQUESTS;
   const agent = getAgent(app);
 
   const buildMethod = (method: Lowercase<HttpMethod>): RequestMethod => {
     return (pathOrBase: string, pathOrParam?: string | null): Test => {
-      let fullPath: string;
-      let endpoint: string;
-      let param: string | null = null;
-
-      if (pathOrBase.startsWith('/')) {
-        fullPath = pathOrBase;
-        endpoint = pathOrBase;
-      } else if (pathOrBase === 'base' && pathOrParam?.startsWith('/')) {
-        fullPath = normalizePath(basePath, pathOrParam);
-        endpoint = pathOrParam;
-      } else {
-        param = pathOrParam ?? null;
-        const resolved = resolveEndpoint(pathOrBase, param);
-
-        if (!resolved.method) {
-          fullPath = pathOrBase.startsWith('/api/')
-            ? pathOrBase
-            : normalizePath(basePath, pathOrBase);
-          endpoint = pathOrBase;
-        } else {
-          fullPath = resolved.path.startsWith('/api/')
-            ? resolved.path
-            : normalizePath(basePath, resolved.path);
-          endpoint = pathOrBase;
-        }
-      }
+      const { fullPath, endpoint, param } = buildRequestPath(
+        pathOrBase,
+        pathOrParam,
+        basePath
+      );
 
       return makeRequest(agent, method, fullPath, headers, enableLogging, {
         method: method.toUpperCase(),
