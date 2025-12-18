@@ -12,7 +12,7 @@ import * as authService from '@/modules/auth/auth.service';
 import ErrorCodes from '@/shared/constants/error-codes';
 import type { TypedRequestHandler } from '@/shared/types/express.types';
 import AppError from '@/shared/utils/api-error';
-import sendResponse from '@/shared/utils/response.util';
+import { BaseController } from '@/shared/utils/base-controller';
 
 import type {
   LoginResponseDataType,
@@ -21,247 +21,251 @@ import type {
   SanitizedUserType,
 } from '../types/response.type';
 
-const register: TypedRequestHandler<RegisterUserInputType> = async (
-  req,
-  res,
-  next
-) => {
-  try {
-    const user: SanitizedUserType = await authService.registerUser(
-      req.body,
-      req.id as string
-    );
-
-    const responseData: RegisterResponseDataType = {
-      email: user.email,
-      name: user.name,
-      role: user.role,
-      isEmailVerified: false,
-    };
-
-    sendResponse(res, 'S-AUTH.REGISTER', responseData);
-  } catch (error) {
-    next(error);
+class AuthController extends BaseController {
+  // eslint-disable-next-line @typescript-eslint/no-useless-constructor
+  constructor() {
+    super();
   }
-};
 
-const verifyEmail: TypedRequestHandler<VerifyEmailInputType> = async (
-  req,
-  res,
-  next
-) => {
-  try {
-    const { token } = req.query;
+  public register: TypedRequestHandler<RegisterUserInputType> = async (
+    req,
+    res,
+    next
+  ) => {
+    try {
+      const user: SanitizedUserType = await authService.registerUser(
+        req.body,
+        req.id as string
+      );
 
-    await authService.verifyEmail(token);
-
-    sendResponse(res, 'S-AUTH.EMAIL_VERIFIED');
-  } catch (error) {
-    next(error);
-  }
-};
-
-const login: TypedRequestHandler<LoginInputType> = async (req, res, next) => {
-  try {
-    const { email, password } = req.body;
-    const loginResult = await authService.loginUser(email, password);
-
-    if (loginResult.tfaRequired) {
-      const responseData: LoginTfaResponseDataType = {
-        tfaRequired: true,
-        challengeToken: loginResult.challengeToken,
+      const responseData: RegisterResponseDataType = {
+        email: user.email,
+        name: user.name,
+        role: user.role,
+        isEmailVerified: false,
       };
 
-      sendResponse(res, 'S-AUTH.LOGIN_TFA_REQUIRED', responseData);
-      return;
+      this.response(res, 'S-AUTH.REGISTER', responseData);
+    } catch (error) {
+      next(error);
     }
+  };
 
-    const { accessToken, refreshToken, refreshExpires } = loginResult;
+  public verifyEmail: TypedRequestHandler<VerifyEmailInputType> = async (
+    req,
+    res,
+    next
+  ) => {
+    try {
+      const { token } = req.query;
 
-    const responseData: LoginResponseDataType = {
-      tfaRequired: false,
-      accessToken,
-    };
+      await authService.verifyEmail(token);
 
-    sendResponse(res, 'S-AUTH.LOGIN_SUCCESS', responseData, {
-      setRefreshToken: {
-        expires: refreshExpires,
-        token: refreshToken,
-      },
-    });
-  } catch (error) {
-    next(error);
-  }
-};
+      this.response(res, 'S-AUTH.EMAIL_VERIFIED');
+    } catch (error) {
+      next(error);
+    }
+  };
 
-const logout = async (req: Request, res: Response, next: NextFunction) => {
-  try {
-    await authService.loginOut(req.user.userId, req.user.sessionID);
+  public login: TypedRequestHandler<LoginInputType> = async (
+    req,
+    res,
+    next
+  ) => {
+    try {
+      const { email, password } = req.body;
+      const loginResult = await authService.loginUser(email, password);
 
-    sendResponse(res, 'S-AUTH.LOGOUT_SUCCESS', undefined, {
-      delRefreshToken: true,
-    });
-  } catch (error) {
-    next(error);
-  }
-};
+      if (loginResult.tfaRequired) {
+        const responseData: LoginTfaResponseDataType = {
+          tfaRequired: true,
+          challengeToken: loginResult.challengeToken,
+        };
 
-const verify2fa: TypedRequestHandler<verify2faType> = async (
-  req,
-  res,
-  next
-) => {
-  try {
-    const { challengeToken, tfaCode } = req.body;
+        this.response(res, 'S-AUTH.LOGIN_TFA_REQUIRED', responseData);
+        return;
+      }
 
-    const { accessToken, refreshToken, refreshExpires } =
-      await authService.verifyTfaLogin(challengeToken, tfaCode);
+      const { accessToken, refreshToken, refreshExpires } = loginResult;
 
-    sendResponse(
-      res,
-      'S-AUTH.TFA_VERIFIED',
-      { accessToken: accessToken },
-      {
+      const responseData: LoginResponseDataType = {
+        tfaRequired: false,
+        accessToken,
+      };
+
+      this.response(res, 'S-AUTH.LOGIN_SUCCESS', responseData, {
         setRefreshToken: {
           expires: refreshExpires,
           token: refreshToken,
         },
-      }
-    );
-  } catch (error) {
-    next(error);
-  }
-};
-
-const reSendEmailVerify: TypedRequestHandler<resendEmailInputType> = async (
-  req,
-  res,
-  next
-) => {
-  try {
-    const { email } = req.body;
-    await authService.resendVerificationEmail(email);
-    sendResponse(res, 'S-AUTH.EMAIL_VERIFICATION_RESENT');
-  } catch (error) {
-    next(error);
-  }
-};
-
-const refreshSession = async (
-  req: Request,
-  res: Response,
-  next: NextFunction
-) => {
-  try {
-    const oldRefreshToken = req.cookies[env.COOKIE_REFRESH_NAME] as string;
-
-    const { accessToken, refreshToken, refreshExpires } =
-      await authService.sessionRefresh(oldRefreshToken);
-
-    sendResponse(
-      res,
-      'S-AUTH.SESSION_REFRESHED',
-      { accessToken: accessToken },
-      {
-        setRefreshToken: {
-          expires: refreshExpires,
-          token: refreshToken,
-        },
-      }
-    );
-  } catch (error) {
-    res.clearCookie(env.COOKIE_REFRESH_NAME, {
-      httpOnly: true,
-      secure: env.COOKIE_SECURE,
-      sameSite: env.COOKIE_SAMESITE,
-      path: env.COOKIE_REFRESH_PATH,
-    });
-    next(error);
-  }
-};
-
-const getCsrfToken = (req: Request, res: Response, next: NextFunction) => {
-  try {
-    const csrfToken = req.csrfToken?.();
-    if (!csrfToken) {
-      throw new AppError({
-        message: ErrorCodes.GENERAL.UNEXPECTED_ERROR.message,
-        statusCode: ErrorCodes.GENERAL.UNEXPECTED_ERROR.statusCode,
-        isOperational: false,
-        code: ErrorCodes.GENERAL.UNEXPECTED_ERROR.code,
       });
+    } catch (error) {
+      next(error);
     }
+  };
 
-    sendResponse(res, 'S-AUTH.CSRF_TOKEN_GENERATED', { csrfToken: csrfToken });
-  } catch (error) {
-    next(error);
-  }
-};
+  public logout = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      await authService.loginOut(req.user.userId, req.user.sessionID);
 
-const listSessions = async (
-  req: Request,
-  res: Response,
-  next: NextFunction
-) => {
-  try {
-    const { userId, sessionID } = req.user;
-    const sessions = await authService.listUserSessions(userId, sessionID);
-    sendResponse(res, 'S-AUTH.SESSIONS_LISTED', { sessions: sessions });
-  } catch (error) {
-    next(error);
-  }
-};
-
-const revokeSession = async (
-  req: Request,
-  res: Response,
-  next: NextFunction
-) => {
-  try {
-    const { userId } = req.user;
-    const { sessionId } = req.params;
-
-    if (!sessionId) {
-      throw new AppError({
-        message: ErrorCodes.AUTH.SESSION_ID_REQUIRED.message,
-        statusCode: ErrorCodes.AUTH.SESSION_ID_REQUIRED.statusCode,
-        isOperational: false,
-        code: ErrorCodes.AUTH.SESSION_ID_REQUIRED.code,
+      this.response(res, 'S-AUTH.LOGOUT_SUCCESS', undefined, {
+        delRefreshToken: true,
       });
+    } catch (error) {
+      next(error);
     }
-    await authService.revokeSession(sessionId, userId);
+  };
 
-    sendResponse(res, 'S-AUTH.SESSION_REVOKED');
-  } catch (error) {
-    next(error);
-  }
-};
+  public verify2fa: TypedRequestHandler<verify2faType> = async (
+    req,
+    res,
+    next
+  ) => {
+    try {
+      const { challengeToken, tfaCode } = req.body;
 
-const revokeAllOtherSessions = async (
-  req: Request,
-  res: Response,
-  next: NextFunction
-) => {
-  try {
-    const { userId, sessionID } = req.user;
+      const { accessToken, refreshToken, refreshExpires } =
+        await authService.verifyTfaLogin(challengeToken, tfaCode);
 
-    await authService.revokeAllOtherSessions(userId, sessionID);
-    sendResponse(res, 'S-AUTH.OTHER_SESSIONS_REVOKED');
-  } catch (error) {
-    next(error);
-  }
-};
+      this.response(
+        res,
+        'S-AUTH.TFA_VERIFIED',
+        { accessToken: accessToken },
+        {
+          setRefreshToken: {
+            expires: refreshExpires,
+            token: refreshToken,
+          },
+        }
+      );
+    } catch (error) {
+      next(error);
+    }
+  };
 
-export {
-  getCsrfToken,
-  listSessions,
-  login,
-  logout,
-  refreshSession,
-  register,
-  reSendEmailVerify,
-  revokeAllOtherSessions,
-  revokeSession,
-  verify2fa,
-  verifyEmail,
-};
+  public reSendEmailVerify: TypedRequestHandler<resendEmailInputType> = async (
+    req,
+    res,
+    next
+  ) => {
+    try {
+      const { email } = req.body;
+      await authService.resendVerificationEmail(email);
+      this.response(res, 'S-AUTH.EMAIL_VERIFICATION_RESENT');
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  public refreshSession = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ) => {
+    try {
+      const oldRefreshToken = req.cookies[env.COOKIE_REFRESH_NAME] as string;
+
+      const { accessToken, refreshToken, refreshExpires } =
+        await authService.sessionRefresh(oldRefreshToken);
+
+      this.response(
+        res,
+        'S-AUTH.SESSION_REFRESHED',
+        { accessToken: accessToken },
+        {
+          setRefreshToken: {
+            expires: refreshExpires,
+            token: refreshToken,
+          },
+        }
+      );
+    } catch (error) {
+      // Manually clear cookie on error since BaseController only handles success responses
+      res.clearCookie(env.COOKIE_REFRESH_NAME, {
+        httpOnly: true,
+        secure: env.COOKIE_SECURE,
+        sameSite: env.COOKIE_SAMESITE,
+        path: env.COOKIE_REFRESH_PATH,
+      });
+      next(error);
+    }
+  };
+
+  public getCsrfToken = (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const csrfToken = req.csrfToken?.();
+      if (!csrfToken) {
+        throw new AppError({
+          message: ErrorCodes.GENERAL.UNEXPECTED_ERROR.message,
+          statusCode: ErrorCodes.GENERAL.UNEXPECTED_ERROR.statusCode,
+          isOperational: false,
+          code: ErrorCodes.GENERAL.UNEXPECTED_ERROR.code,
+        });
+      }
+
+      this.response(res, 'S-AUTH.CSRF_TOKEN_GENERATED', {
+        csrfToken: csrfToken,
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  public listSessions = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ) => {
+    try {
+      const { userId, sessionID } = req.user;
+      const sessions = await authService.listUserSessions(userId, sessionID);
+      this.response(res, 'S-AUTH.SESSIONS_LISTED', { sessions: sessions });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  public revokeSession = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ) => {
+    try {
+      const { userId } = req.user;
+      const { sessionId } = req.params;
+
+      if (!sessionId) {
+        throw new AppError({
+          message: ErrorCodes.AUTH.SESSION_ID_REQUIRED.message,
+          statusCode: ErrorCodes.AUTH.SESSION_ID_REQUIRED.statusCode,
+          isOperational: false,
+          code: ErrorCodes.AUTH.SESSION_ID_REQUIRED.code,
+        });
+      }
+      await authService.revokeSession(sessionId, userId);
+
+      this.response(res, 'S-AUTH.SESSION_REVOKED');
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  public revokeAllOtherSessions = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ) => {
+    try {
+      const { userId, sessionID } = req.user;
+
+      await authService.revokeAllOtherSessions(userId, sessionID);
+      this.response(res, 'S-AUTH.OTHER_SESSIONS_REVOKED');
+    } catch (error) {
+      next(error);
+    }
+  };
+}
+
+const authController = new AuthController();
+
+export { authController };

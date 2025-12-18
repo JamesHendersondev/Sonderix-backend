@@ -1,6 +1,6 @@
 import express from 'express';
 
-import * as controller from '@/modules/auth/auth.controller';
+import { authController } from '@/modules/auth/auth.controller';
 import * as validateSchema from '@/modules/auth/auth.dto';
 import authMiddleware from '@/shared/middleware/auth.middleware';
 import validate from '@/shared/middleware/validate.middleware';
@@ -66,7 +66,7 @@ const router = express.Router();
 router.post(
   '/register',
   validate(validateSchema.registerUserSchema),
-  controller.register
+  authController.register
 );
 
 /**
@@ -111,7 +111,7 @@ router.post(
 router.get(
   '/verify-email',
   validate(validateSchema.verifyEmailSchema),
-  controller.verifyEmail
+  authController.verifyEmail
 );
 
 /**
@@ -185,7 +185,11 @@ router.get(
  *             schema:
  *               $ref: '#/components/schemas/ErrorResponse'
  */
-router.post('/login', validate(validateSchema.loginSchema), controller.login);
+router.post(
+  '/login',
+  validate(validateSchema.loginSchema),
+  authController.login
+);
 
 /**
  * @openapi
@@ -237,7 +241,7 @@ router.post('/login', validate(validateSchema.loginSchema), controller.login);
 router.post(
   '/verify-2fa',
   validate(validateSchema.verify2fa),
-  controller.verify2fa
+  authController.verify2fa
 );
 
 /**
@@ -287,7 +291,7 @@ router.post(
 router.post(
   '/resend-verification',
   validate(validateSchema.resendEmailSchema),
-  controller.reSendEmailVerify
+  authController.reSendEmailVerify
 );
 
 /**
@@ -328,7 +332,7 @@ router.post(
  *             schema:
  *               $ref: '#/components/schemas/ErrorResponse'
  */
-router.post('/refresh', controller.refreshSession);
+router.post('/refresh', authController.refreshSession);
 
 /**
  * @openapi
@@ -364,7 +368,7 @@ router.post('/refresh', controller.refreshSession);
  *             schema:
  *               $ref: '#/components/schemas/ErrorResponse'
  */
-router.get('/csrf-token', authMiddleware, controller.getCsrfToken);
+router.get('/csrf-token', authMiddleware, authController.getCsrfToken);
 
 /**
  * @openapi
@@ -394,7 +398,7 @@ router.get('/csrf-token', authMiddleware, controller.getCsrfToken);
  *             schema:
  *               $ref: '#/components/schemas/ErrorResponse'
  */
-router.post('/logout', authMiddleware, controller.logout);
+router.post('/logout', authMiddleware, authController.logout);
 
 /**
  * @openapi
@@ -439,7 +443,7 @@ router.post('/logout', authMiddleware, controller.logout);
  *                         type: boolean
  */
 
-router.get('/sessions', authMiddleware, controller.listSessions);
+router.get('/sessions', authMiddleware, authController.listSessions);
 
 /**
  * @openapi
@@ -455,7 +459,11 @@ router.get('/sessions', authMiddleware, controller.listSessions);
  *         description: given specific session has been deleted.
  */
 
-router.delete('/sessions/:sessionId', authMiddleware, controller.revokeSession);
+router.delete(
+  '/sessions/:sessionId',
+  authMiddleware,
+  authController.revokeSession
+);
 
 /**
  * @openapi
@@ -473,7 +481,7 @@ router.delete('/sessions/:sessionId', authMiddleware, controller.revokeSession);
 router.post(
   '/sessions/others',
   authMiddleware,
-  controller.revokeAllOtherSessions
+  authController.revokeAllOtherSessions
 );
 
 export default router;
