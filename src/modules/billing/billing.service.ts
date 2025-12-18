@@ -6,10 +6,9 @@ import { FRONTEND_ROUTES } from '@/config/frontend-urls';
 import { stripe } from '@/config/stripe';
 import { logger } from '@/lib/logger';
 import { billingRepository } from '@/modules/billing/billing.repository';
+import { userGuardService } from '@/modules/users/user-guard.service';
 import { userRepository } from '@/modules/users/users.repository';
 import { BaseService } from '@/shared/utils/base-service';
-
-import { userGuardService } from '../users/user-guard.service';
 
 type StripeSubscriptionStatus = Stripe.Subscription.Status;
 type SubscriptionItem = Stripe.SubscriptionItem;

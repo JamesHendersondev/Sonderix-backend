@@ -1,14 +1,13 @@
-import { BaseService } from '@/shared/utils/base-service';
-import { decrypt, encrypt, generateRecoveryCodes } from '@/shared/utils/crypto';
-import { hashPassword } from '@/shared/utils/password';
-
-import { userGuardService } from '../users/user-guard.service';
-import { tfaRepository } from './tfa.repository';
+import { tfaRepository } from '@/modules/tfa/tfa.repository';
 import {
   generateOtpAuthUrl,
   generateTotpSecret,
   verifyTotpToken,
-} from './tfa.util';
+} from '@/modules/tfa/tfa.util';
+import { userGuardService } from '@/modules/users/user-guard.service';
+import { BaseService } from '@/shared/utils/base-service';
+import { decrypt, encrypt, generateRecoveryCodes } from '@/shared/utils/crypto';
+import { hashPassword } from '@/shared/utils/password';
 
 class TfaService extends BaseService {
   // eslint-disable-next-line @typescript-eslint/no-useless-constructor

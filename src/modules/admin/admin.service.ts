@@ -1,8 +1,7 @@
 import { adminRepository } from '@/modules/admin/admin.repository';
 import type { QueryOptions } from '@/modules/admin/admin.types';
+import type { ListUsersResponseDataType } from '@/modules/types/response.type';
 import { BaseService } from '@/shared/utils/base-service';
-
-import type { ListUsersResponseDataType } from '../types/response.type';
 
 class AdminService extends BaseService {
   // eslint-disable-next-line @typescript-eslint/no-useless-constructor

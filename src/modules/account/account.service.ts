@@ -1,11 +1,10 @@
 import prisma from '@/lib/prisma';
 import emailQueue from '@/lib/queue';
+import { userGuardService } from '@/modules/users/user-guard.service';
 import { userRepository } from '@/modules/users/users.repository';
 import { BaseService } from '@/shared/utils/base-service';
 import * as passwordUtils from '@/shared/utils/password';
 import * as tokenUtils from '@/shared/utils/verification-token';
-
-import { userGuardService } from '../users/user-guard.service';
 
 class AccountService extends BaseService {
   // eslint-disable-next-line @typescript-eslint/no-useless-constructor

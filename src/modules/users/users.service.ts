@@ -1,4 +1,6 @@
 import emailQueue from '@/lib/queue';
+import type { SanitizedUserType } from '@/modules/types/response.type';
+import { userGuardService } from '@/modules/users/user-guard.service';
 import type { ConfirmAvatarUploadSchemaType } from '@/modules/users/users.dto';
 import { userRepository } from '@/modules/users/users.repository';
 import ErrorCodes from '@/shared/constants/error-codes';
@@ -17,9 +19,6 @@ import {
   verifyUploadResponse,
 } from '@/shared/utils/storage/providers/cloudinary';
 import * as tokenUtils from '@/shared/utils/verification-token';
-
-import type { SanitizedUserType } from '../types/response.type';
-import { userGuardService } from './user-guard.service';
 
 type ConfirmAvatarUploadPayload = ConfirmAvatarUploadSchemaType['body'];
 

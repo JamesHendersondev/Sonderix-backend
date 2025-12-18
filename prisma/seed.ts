@@ -1,12 +1,11 @@
-import { loadEnvFile } from '../src/config/envLoader';
+import { loadEnvFile } from '@/config/envLoader';
 
 loadEnvFile();
 
 import { PrismaClient, Role } from '@prisma/client';
 
 import { logger } from '@/lib/logger';
-
-import { hashPassword } from '../src/shared/utils/password';
+import { hashPassword } from '@/shared/utils/password';
 
 const prisma = new PrismaClient();
 

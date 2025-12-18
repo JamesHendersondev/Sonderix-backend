@@ -2,10 +2,9 @@ import type { Prisma, Session } from '@prisma/client';
 import { min } from 'date-fns';
 
 import { env } from '@/config/env';
+import { cacheRepository } from '@/modules/auth/auth.cache';
 import type { PrismaTransactionClient } from '@/shared/utils/base-repository';
 import { BaseRepository } from '@/shared/utils/base-repository';
-
-import { cacheRepository } from './auth.cache';
 
 type UpdateSession = {
   sessionId: string;

@@ -9,6 +9,11 @@ import { authRepository } from '@/modules/auth/auth.repository';
 import type { RegisterUserData } from '@/modules/auth/auth.types';
 import { tfaRepository } from '@/modules/tfa/tfa.repository';
 import { verifyTotpToken } from '@/modules/tfa/tfa.util';
+import type {
+  SanitizedUserType,
+  SessionDataType,
+} from '@/modules/types/response.type';
+import { userGuardService } from '@/modules/users/user-guard.service';
 import { userRepository } from '@/modules/users/users.repository';
 import ErrorCodes from '@/shared/constants/error-codes';
 import AppError from '@/shared/utils/api-error';
@@ -17,12 +22,6 @@ import * as cryptoModel from '@/shared/utils/crypto';
 import * as jwtUtils from '@/shared/utils/jwt';
 import * as passwordUtils from '@/shared/utils/password';
 import * as tokenUtils from '@/shared/utils/verification-token';
-
-import type {
-  SanitizedUserType,
-  SessionDataType,
-} from '../types/response.type';
-import { userGuardService } from '../users/user-guard.service';
 
 type LoginSuccessResult =
   | {

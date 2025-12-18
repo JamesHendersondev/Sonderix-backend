@@ -9,17 +9,16 @@ import type {
   VerifyEmailInputType,
 } from '@/modules/auth/auth.dto';
 import { authService } from '@/modules/auth/auth.service';
-import ErrorCodes from '@/shared/constants/error-codes';
-import type { TypedRequestHandler } from '@/shared/types/express.types';
-import AppError from '@/shared/utils/api-error';
-import { BaseController } from '@/shared/utils/base-controller';
-
 import type {
   LoginResponseDataType,
   LoginTfaResponseDataType,
   RegisterResponseDataType,
   SanitizedUserType,
-} from '../types/response.type';
+} from '@/modules/types/response.type';
+import ErrorCodes from '@/shared/constants/error-codes';
+import type { TypedRequestHandler } from '@/shared/types/express.types';
+import AppError from '@/shared/utils/api-error';
+import { BaseController } from '@/shared/utils/base-controller';
 
 class AuthController extends BaseController {
   // eslint-disable-next-line @typescript-eslint/no-useless-constructor

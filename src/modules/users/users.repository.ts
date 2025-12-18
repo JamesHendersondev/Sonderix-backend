@@ -4,12 +4,11 @@ import { isBefore } from 'date-fns';
 
 import { cacheRepository } from '@/modules/auth/auth.cache';
 import type { VerificationEmailInput } from '@/modules/auth/auth.types';
+import type { SanitizedUserType } from '@/modules/types/response.type';
 import ErrorCodes from '@/shared/constants/error-codes';
 import AppError from '@/shared/utils/api-error';
 import type { PrismaTransactionClient } from '@/shared/utils/base-repository';
 import { BaseRepository } from '@/shared/utils/base-repository';
-
-import type { SanitizedUserType } from '../types/response.type';
 
 type CreateUser = {
   name?: string;
