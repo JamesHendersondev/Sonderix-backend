@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import prisma from '@/lib/prisma';
 import { billingRepository } from '@/modules/billing/billing.repository';
 import type * as BillingServiceModule from '@/modules/billing/billing.service';
-import { processWebhookEvent } from '@/modules/billing/billing.service';
+import { billingService } from '@/modules/billing/billing.service';
 import { userGuardService } from '@/modules/users/user-guard.service';
 
 import request from '../utils/Wrapper/request';
@@ -40,9 +40,14 @@ vi.mock('stripe', () => {
 
 vi.mock('@/modules/billing/billing.service', async (importOriginal) => {
   const actual = await importOriginal<typeof BillingServiceModule>();
+
+  // Override the method directly on the instance
+  const mockedBillingService = actual.billingService;
+  mockedBillingService.processWebhookEvent = vi.fn();
+
   return {
     ...actual,
-    processWebhookEvent: vi.fn(),
+    billingService: mockedBillingService,
   };
 });
 
@@ -183,7 +188,9 @@ describe('Test Suite for Billing Endpoints', () => {
       validateResponse(res, 'S-BILLING.WEBHOOK_RECEIVED');
 
       expect(constructEventSpy).toHaveBeenCalled();
-      expect(processWebhookEvent).toHaveBeenCalledWith(mockEvent);
+      expect(billingService.processWebhookEvent).toHaveBeenCalledWith(
+        mockEvent
+      );
     });
 
     it('should throw error when Stripe Signature header is missing', async () => {
@@ -193,7 +200,7 @@ describe('Test Suite for Billing Endpoints', () => {
 
       validateResponse(res, 'E-VALIDATION.INVALID_WEBHOOK_SIGNATURE');
 
-      expect(processWebhookEvent).not.toHaveBeenCalled();
+      expect(billingService.processWebhookEvent).not.toHaveBeenCalled();
     });
 
     it('should throw error when Stripe Signature verification fails', async () => {
@@ -208,7 +215,7 @@ describe('Test Suite for Billing Endpoints', () => {
 
       validateResponse(res, 'E-VALIDATION.INVALID_WEBHOOK_SIGNATURE');
 
-      expect(processWebhookEvent).not.toHaveBeenCalled();
+      expect(billingService.processWebhookEvent).not.toHaveBeenCalled();
     });
   });
 });

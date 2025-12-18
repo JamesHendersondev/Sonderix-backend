@@ -5,7 +5,7 @@ vi.mock('@/modules/users/users.repository', () => ({
 }));
 
 import { userRepository } from '@/modules/users/users.repository';
-import { updateUserProfile } from '@/modules/users/users.service';
+import { userService } from '@/modules/users/users.service';
 
 const updateUserMock = userRepository.updateUser as unknown as Mock;
 
@@ -19,7 +19,7 @@ describe('User Repository Tests', () => {
   it('should call the repository with the correct arguments and return the updated user', async () => {
     updateUserMock.mockResolvedValue(updatedUserData);
 
-    const result = await updateUserProfile(
+    const result = await userService.updateUserProfile(
       updatedUserData.id,
       updatedUserData.name
     );
@@ -37,7 +37,9 @@ describe('User Repository Tests', () => {
 
     updateUserMock.mockRejectedValue(new Error('db down'));
 
-    await expect(updateUserProfile(userId, name)).rejects.toThrow('db down');
+    await expect(userService.updateUserProfile(userId, name)).rejects.toThrow(
+      'db down'
+    );
 
     expect(updateUserMock).toHaveBeenCalledTimes(1);
     expect(updateUserMock).toHaveBeenCalledWith(userId, { name });
