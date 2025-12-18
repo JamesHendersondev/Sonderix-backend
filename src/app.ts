@@ -12,7 +12,7 @@ import { openApiSpecification } from '@/lib/openapi';
 import accountRouter from '@/modules/account/account.routes';
 import adminRouter from '@/modules/admin/admin.routes';
 import authRouter from '@/modules/auth/auth.routes';
-import * as billingController from '@/modules/billing/billing.controller';
+import { billingController } from '@/modules/billing/billing.controller';
 import billingRouter from '@/modules/billing/billing.routes';
 import healthRouter from '@/modules/health/health.routes';
 import tfaRouter from '@/modules/tfa/tfa.routes';
