@@ -24,7 +24,8 @@ import type {
 import { userGuardService } from '../users/user-guard.service';
 
 const registerUser = async (
-  data: RegisterUserData
+  data: RegisterUserData,
+  reqID: string
 ): Promise<SanitizedUserType> => {
   if (await userRepository.findFullUser({ email: data.email })) {
     throw new AppError({
@@ -57,6 +58,7 @@ const registerUser = async (
     email: user.email,
     name: user.name,
     token: token,
+    _meta: { requestId: reqID },
   });
 
   return user;

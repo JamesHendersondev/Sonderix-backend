@@ -27,7 +27,10 @@ const register: TypedRequestHandler<RegisterUserInputType> = async (
   next
 ) => {
   try {
-    const user: SanitizedUserType = await authService.registerUser(req.body);
+    const user: SanitizedUserType = await authService.registerUser(
+      req.body,
+      req.id as string
+    );
 
     const responseData: RegisterResponseDataType = {
       email: user.email,

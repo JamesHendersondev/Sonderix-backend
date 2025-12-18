@@ -6,7 +6,10 @@ import * as tokenUtils from '@/shared/utils/verification-token';
 
 import { userGuardService } from '../users/user-guard.service';
 
-const PasswordResetVerification = async (email: string): Promise<void> => {
+const PasswordResetVerification = async (
+  email: string,
+  reqID: string
+): Promise<void> => {
   const user = await userGuardService.requireUser({ email: email });
 
   const token = tokenUtils.generateToken();
@@ -23,6 +26,7 @@ const PasswordResetVerification = async (email: string): Promise<void> => {
     email: user.email,
     name: user.name,
     token: token,
+    _meta: { requestId: reqID },
   });
 };
 
