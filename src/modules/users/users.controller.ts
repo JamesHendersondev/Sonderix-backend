@@ -7,7 +7,7 @@ import type {
   updatePasswordSchemaType,
   updateUserSchemaType,
 } from '@/modules/users/users.dto';
-import * as usersService from '@/modules/users/users.service';
+import { userService } from '@/modules/users/users.service';
 import type { TypedRequestHandler } from '@/shared/types/express.types';
 import { BaseController } from '@/shared/utils/base-controller';
 
@@ -21,7 +21,7 @@ class UsersController extends BaseController {
     try {
       const userId = req.user.userId;
 
-      const user = await usersService.getUserProfile(userId);
+      const user = await userService.getUserProfile(userId);
 
       this.response(res, 'S-USERS.PROFILE_FETCHED', { user });
     } catch (err: unknown) {
@@ -38,7 +38,7 @@ class UsersController extends BaseController {
       const userid = req.user.userId;
       const { name } = req.body;
 
-      const updatedUser = await usersService.updateUserProfile(userid, name);
+      const updatedUser = await userService.updateUserProfile(userid, name);
 
       this.response(res, 'S-USERS.PROFILE_UPDATED', { user: updatedUser });
     } catch (err: unknown) {
@@ -52,7 +52,7 @@ class UsersController extends BaseController {
         const userId = req.user.userId;
         const { contentType, fileSize } = req.body;
 
-        const signedUploadParams = usersService.generateAvatarUploadUrlService(
+        const signedUploadParams = userService.generateAvatarUploadUrlService(
           userId,
           contentType,
           fileSize
@@ -72,7 +72,7 @@ class UsersController extends BaseController {
         const userId = req.user.userId;
         const uploadResult = req.body;
 
-        const updatedUserProfile = await usersService.confirmAvatarUpload(
+        const updatedUserProfile = await userService.confirmAvatarUpload(
           userId,
           uploadResult
         );
@@ -94,7 +94,7 @@ class UsersController extends BaseController {
       const { sessionID, userId } = req.user;
       const { currentPassword, newPassword } = req.body;
 
-      await usersService.updatePassword(
+      await userService.updatePassword(
         userId,
         sessionID,
         currentPassword,
@@ -113,11 +113,7 @@ class UsersController extends BaseController {
         const { userId } = req.user;
         const { currentPassword, newEmail } = req.body;
 
-        await usersService.requestEmailChange(
-          userId,
-          newEmail,
-          currentPassword
-        );
+        await userService.requestEmailChange(userId, newEmail, currentPassword);
 
         this.response(res, 'S-USERS.EMAIL_CHANGE_REQUESTED');
       } catch (err: unknown) {
