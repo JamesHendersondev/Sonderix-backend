@@ -1,9 +1,9 @@
 import express from 'express';
 
-import { checkHealth } from '@/modules/health/health.controller';
+import { healthController } from '@/modules/health/health.controller';
 
 const router = express.Router();
 
-router.get('/health', checkHealth);
+router.get('/health', healthController.checkHealth);
 
 export default router;
