@@ -7,7 +7,7 @@ import { env } from '@/config/env';
 import { FRONTEND_ROUTES } from '@/config/frontend-urls';
 import { renderEmailTemplate } from '@/lib/email-template';
 import { logger } from '@/lib/logger';
-import transporter from '@/lib/mailer';
+import { sendMailWithFallback } from '@/lib/mailer';
 import redis from '@/lib/redis';
 
 type EmailJobData = {
@@ -99,7 +99,7 @@ const worker = new Worker<EmailJobData>(
         return;
       }
 
-      const info = await transporter.sendMail(mailOptions);
+      const info = await sendMailWithFallback(mailOptions);
       jobLogger.info(`Email sent: ${info.messageId}`);
 
       const previewUrl = nodemailer.getTestMessageUrl(info);
@@ -114,7 +114,10 @@ const worker = new Worker<EmailJobData>(
     }
   },
   {
-    connection: redis,
+    connection: {
+      ...redis.options,
+      maxRetriesPerRequest: null,
+    },
   }
 );
 

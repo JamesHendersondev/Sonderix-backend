@@ -11,7 +11,7 @@ const redis = new IORedis(redisUrl, {
   maxRetriesPerRequest: 3,
   enableReadyCheck: true,
   connectTimeout: 10000,
-  commandTimeout: 5000,
+  commandTimeout: 15000,
   lazyConnect: false,
   retryStrategy(times) {
     if (times > 3) {
