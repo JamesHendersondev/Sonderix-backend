@@ -1,6 +1,7 @@
-import request from 'tests/utils/Wrapper/request';
+import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import app from '@/app';
 import ErrorCodes from '@/shared/constants/error-codes';
 
 describe('Rate Limiting on Login', () => {
@@ -17,7 +18,7 @@ describe('Rate Limiting on Login', () => {
     let lastResponse;
 
     for (let i = 0; i < MAX_REQUESTS + 1; i++) {
-      lastResponse = await request('auth.sessions');
+      lastResponse = await request(app).post('/auth/sessions');
     }
 
     expect(lastResponse?.status).toBe(
@@ -35,7 +36,7 @@ describe('Rate Limiting on Login', () => {
     let lastResponse;
 
     for (let i = 0; i < MAX_REQUESTS + 1; i++) {
-      lastResponse = await request('users.me');
+      lastResponse = await request(app).get('/users/me');
     }
 
     expect(lastResponse?.status).toBe(
