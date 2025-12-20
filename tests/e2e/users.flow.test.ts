@@ -2,16 +2,17 @@ import { faker } from '@faker-js/faker';
 import { randomUUID } from 'crypto';
 import { subMinutes } from 'date-fns';
 import jwt from 'jsonwebtoken';
+import request from 'supertest';
 import createTestAccount, { genPassword } from 'tests/helpers/auth.helper';
 import getToken from 'tests/utils/emailQueue.utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import app from '@/app';
 import { env } from '@/config/env';
 import type { SanitizedUserType } from '@/modules/types/response.type';
 
 import { findUserSession } from '../utils/database.utils';
 import validateResponse from '../utils/responseValidate';
-import request from '../utils/Wrapper/request';
 
 vi.mock('@/shared/utils/storage/providers/cloudinary', () => ({
   generateSignedUploadParams: vi.fn(),
@@ -66,10 +67,9 @@ describe('User Data Retrieval | GET /users/me', () => {
   it('should successfully fetch the authenticated user profile', async () => {
     const userData = await createTestAccount();
 
-    const res = await request('users.me').set(
-      'Authorization',
-      userData.accessToken
-    );
+    const res = await request(app)
+      .get('/users/me')
+      .set('Authorization', userData.accessToken);
 
     const userFetchedData: SanitizedUserType = res.body.data
       .user as SanitizedUserType;
@@ -86,16 +86,18 @@ describe('User Data Retrieval | GET /users/me', () => {
   });
 
   it('should Send Error | Auth Header Missing', async () => {
-    const res = await request('users.me');
+    const res = await request(app).get('/users/me');
 
     validateResponse(res, 'E-GENERAL.UNAUTHORIZED');
   });
 
   it('should Send Error | Auth Token Invalid', async () => {
-    const res = await request('users.me').set(
-      'Authorization',
-      `Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiJjbWdkMnJyZzMwMDAwdnZjd3BkMGt2cTlpIiwicm9sZSI6Ik1FTUJFUiIsImlhdCI6MTc1OTYzMDg4NiwiZXhwIjoxNzU5NjM0NDg2fQ.YprqYWXU_SPzCjkjaxjn3ccyVlVqmkZH5GjpHHlz6IM`
-    );
+    const res = await request(app)
+      .get('/users/me')
+      .set(
+        'Authorization',
+        `Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiJjbWdkMnJyZzMwMDAwdnZjd3BkMGt2cTlpIiwicm9sZSI6Ik1FTUJFUiIsImlhdCI6MTc1OTYzMDg4NiwiZXhwIjoxNzU5NjM0NDg2fQ.YprqYWXU_SPzCjkjaxjn3ccyVlVqmkZH5GjpHHlz6IM`
+      );
 
     validateResponse(res, 'E-AUTH.INVALID_TOKEN');
   });
@@ -127,7 +129,9 @@ describe('User Data Retrieval | GET /users/me', () => {
       noTimestamp: true,
     });
 
-    const res = await request('users.me').set('Authorization', expiredToken);
+    const res = await request(app)
+      .get('/users/me')
+      .set('Authorization', expiredToken);
 
     validateResponse(res, 'E-AUTH.TOKEN_EXPIRED');
   });
@@ -135,7 +139,8 @@ describe('User Data Retrieval | GET /users/me', () => {
   it("should successfully update the user's name when authenticated", async () => {
     const user = await createTestAccount();
 
-    const res = await request('users.updateMe')
+    const res = await request(app)
+      .patch('/users/me')
       .set('Authorization', user.accessToken)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie)
@@ -149,7 +154,8 @@ describe('User Data Retrieval | GET /users/me', () => {
   it('should return 401 Unauthorized if no token is provided', async () => {
     const user = await createTestAccount();
 
-    const res = await request('users.me')
+    const res = await request(app)
+      .get('/users/me')
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie)
       .send({
@@ -162,7 +168,8 @@ describe('User Data Retrieval | GET /users/me', () => {
   it('should return 400 Bad Request for invalid data', async () => {
     const user = await createTestAccount();
 
-    const res = await request('users.updateMe')
+    const res = await request(app)
+      .patch('/users/me')
       .set('Authorization', user.accessToken)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie)
@@ -178,7 +185,8 @@ describe('User Data Retrieval | GET /users/me', () => {
   it('should handle an empty request body gracefully', async () => {
     const user = await createTestAccount();
 
-    const res = await request('users.updateMe')
+    const res = await request(app)
+      .patch('/users/me')
       .set('Authorization', user.accessToken)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie)
@@ -218,7 +226,8 @@ describe('Avatar Upload Flow', () => {
   it('should successfully finalize an upload when the file is valid', async () => {
     const user = await createTestAccount();
 
-    const signedUrlRes = await request('users.avatarUploadUrl')
+    const signedUrlRes = await request(app)
+      .post('/users/me/avatar-upload-url')
       .set('Authorization', user.accessToken)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie)
@@ -238,7 +247,8 @@ describe('Avatar Upload Flow', () => {
       },
     });
 
-    const confirmRes = await request('users.avatarConfirm')
+    const confirmRes = await request(app)
+      .post('/users/me/avatar')
       .set('Authorization', user.accessToken)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie)
@@ -262,10 +272,9 @@ describe('Avatar Upload Flow', () => {
     );
     expect(mockDeleteAsset).not.toHaveBeenCalled();
 
-    const meRes = await request('users.me').set(
-      'Authorization',
-      user.accessToken
-    );
+    const meRes = await request(app)
+      .get('/users/me')
+      .set('Authorization', user.accessToken);
 
     expect(meRes.status).toBe(200);
     expect(meRes.body.data.user.avatarUrl).toBe(
@@ -286,7 +295,8 @@ describe('Avatar Upload Flow', () => {
 
     const user = await createTestAccount();
 
-    const signedUrlRes = await request('users.avatarUploadUrl')
+    const signedUrlRes = await request(app)
+      .post('/users/me/avatar-upload-url')
       .set('Authorization', user.accessToken)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie)
@@ -297,7 +307,8 @@ describe('Avatar Upload Flow', () => {
 
     validateResponse(signedUrlRes, 'S-USERS.AVATAR_UPLOAD_URL_GENERATED');
 
-    const confirmRes = await request('users.avatarConfirm')
+    const confirmRes = await request(app)
+      .post('/users/me/avatar')
       .set('Authorization', user.accessToken)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie)
@@ -312,10 +323,9 @@ describe('Avatar Upload Flow', () => {
       fakeCloudinaryResponse.public_id
     );
 
-    const meRes = await request('users.me').set(
-      'Authorization',
-      user.accessToken
-    );
+    const meRes = await request(app)
+      .get('/users/me')
+      .set('Authorization', user.accessToken);
 
     validateResponse(meRes, 'S-USERS.PROFILE_FETCHED');
   });
@@ -325,7 +335,8 @@ describe('Avatar Upload Flow', () => {
 
     const user = await createTestAccount();
 
-    const signedUrlRes = await request('users.avatarUploadUrl')
+    const signedUrlRes = await request(app)
+      .post('/users/me/avatar-upload-url')
       .set('Authorization', user.accessToken)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie)
@@ -336,7 +347,8 @@ describe('Avatar Upload Flow', () => {
 
     validateResponse(signedUrlRes, 'S-USERS.AVATAR_UPLOAD_URL_GENERATED');
 
-    const confirmRes = await request('users.avatarConfirm')
+    const confirmRes = await request(app)
+      .post('/users/me/avatar')
       .set('Authorization', user.accessToken)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie)
@@ -356,7 +368,8 @@ describe('Session Testing', () => {
 
     const newPassword = genPassword();
 
-    const res = await request('users.changePassword')
+    const res = await request(app)
+      .patch('/users/me/password')
       .set('Authorization', user.accessToken)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie)
@@ -367,14 +380,14 @@ describe('Session Testing', () => {
 
     validateResponse(res, 'S-USERS.PASSWORD_UPDATED');
 
-    const res_login = await request('auth.login').send({
+    const res_login = await request(app).post('/auth/login').send({
       email: user.email,
       password: user.password,
     });
 
     validateResponse(res_login, 'E-AUTH.INVALID_PASSWORD');
 
-    const res_newLogin = await request('auth.login').send({
+    const res_newLogin = await request(app).post('/auth/login').send({
       email: user.email,
       password: newPassword,
     });
@@ -387,7 +400,8 @@ describe('Session Testing', () => {
 
     const newPassword = genPassword();
 
-    const res = await request('users.changePassword')
+    const res = await request(app)
+      .patch('/users/me/password')
       .set('Authorization', user.accessToken)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie)
@@ -404,7 +418,7 @@ describe('Session Testing', () => {
 
     const tokenDevice1 = user.accessToken;
 
-    const res_login = await request('auth.login').send({
+    const res_login = await request(app).post('/auth/login').send({
       email: user.email,
       password: user.password,
     });
@@ -415,7 +429,8 @@ describe('Session Testing', () => {
 
     const newPassword = genPassword();
 
-    const res = await request('users.changePassword')
+    const res = await request(app)
+      .patch('/users/me/password')
       .set('Authorization', tokenDevice1)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie)
@@ -426,14 +441,16 @@ describe('Session Testing', () => {
 
     validateResponse(res, 'S-USERS.PASSWORD_UPDATED');
 
-    const res_device_1 = await request('users.me')
+    const res_device_1 = await request(app)
+      .get('/users/me')
       .set('Authorization', tokenDevice1)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie);
 
     validateResponse(res_device_1, 'S-USERS.PROFILE_FETCHED');
 
-    const res_device_2 = await request('users.me')
+    const res_device_2 = await request(app)
+      .get('/users/me')
       .set('Authorization', tokenDevice2)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie);
@@ -445,7 +462,8 @@ describe('Session Testing', () => {
 
     const new_Email = faker.internet.email();
 
-    const res = await request('users.changeEmail')
+    const res = await request(app)
+      .post('/users/me/email')
       .set('Authorization', user.accessToken)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie)
@@ -455,12 +473,12 @@ describe('Session Testing', () => {
 
     const token = await getToken(new_Email, 'send-verification-email');
 
-    const res_verify = await request('auth.verifyEmail').query({
+    const res_verify = await request(app).get('/auth/verify-email').query({
       token,
     });
     validateResponse(res_verify, 'S-AUTH.EMAIL_VERIFIED');
 
-    const res_newLogin = await request('auth.login').send({
+    const res_newLogin = await request(app).post('/auth/login').send({
       email: new_Email,
       password: user.password,
     });
@@ -472,7 +490,8 @@ describe('Session Testing', () => {
     const user_A = await createTestAccount();
     const user_B = await createTestAccount();
 
-    const res = await request('users.changeEmail')
+    const res = await request(app)
+      .post('/users/me/email')
       .set('Authorization', user_A.accessToken)
       .set('X-CSRF-Token', user_A.csrfToken)
       .set('Cookie', user_A.csrfCookie)
