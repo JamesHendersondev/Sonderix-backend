@@ -6,25 +6,26 @@ import type { HealthRepository } from '@/modules/health/health.repository';
 import request from '../utils/Wrapper/request';
 
 const mockedHealthRepository = vi.hoisted(() => ({
-  healthRepository: {
-    checkDatabaseStatus: vi.fn<HealthRepository['checkDatabaseStatus']>(),
-    checkRedisStatus: vi.fn<HealthRepository['checkRedisStatus']>(),
-  },
+  checkDatabaseStatus: vi.fn<HealthRepository['checkDatabaseStatus']>(),
+  checkRedisStatus: vi.fn<HealthRepository['checkRedisStatus']>(),
 }));
 
 vi.mock('@/modules/health/health.repository', () => {
-  return mockedHealthRepository;
+  return {
+    HealthRepository: vi.fn().mockImplementation(() => mockedHealthRepository),
+  };
 });
 
 const {
   checkDatabaseStatus: mockedCheckDatabaseStatus,
   checkRedisStatus: mockedCheckRedisStatus,
-} = mockedHealthRepository.healthRepository;
+} = mockedHealthRepository;
 
 describe('test /Health Route', () => {
   afterEach(() => {
     vi.resetAllMocks();
   });
+
   it('should return 200 OK when all services are healthy', async () => {
     mockedCheckDatabaseStatus.mockResolvedValue({ status: 'ok' });
     mockedCheckRedisStatus.mockResolvedValue({ status: 'ok' });
