@@ -2,7 +2,10 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import app from '@/app';
+import { env } from '@/config/env';
 import ErrorCodes from '@/shared/constants/error-codes';
+
+const BASE_URL = env.TEST_DEFAULT_BASE_PATH;
 
 describe('Rate Limiting on Login', () => {
   beforeAll(() => {
@@ -18,7 +21,7 @@ describe('Rate Limiting on Login', () => {
     let lastResponse;
 
     for (let i = 0; i < MAX_REQUESTS + 1; i++) {
-      lastResponse = await request(app).post('/auth/sessions');
+      lastResponse = await request(app).post(`${BASE_URL}/auth/sessions`);
     }
 
     expect(lastResponse?.status).toBe(
@@ -36,7 +39,7 @@ describe('Rate Limiting on Login', () => {
     let lastResponse;
 
     for (let i = 0; i < MAX_REQUESTS + 1; i++) {
-      lastResponse = await request(app).get('/users/me');
+      lastResponse = await request(app).get(`${BASE_URL}/users/me`);
     }
 
     expect(lastResponse?.status).toBe(

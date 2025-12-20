@@ -166,8 +166,8 @@ const getCsrfToken = async (
   csrfToken: string;
 }> => {
   const csrfRes = await request(app)
-    .post(`${BASE_URL}/auth/csrf-token`)
-    .set('Authorization', accessToken);
+    .get(`${BASE_URL}/auth/csrf-token`)
+    .set('Authorization', `Bearer ${accessToken}`);
 
   const headerValue = csrfRes.headers['set-cookie'];
 
