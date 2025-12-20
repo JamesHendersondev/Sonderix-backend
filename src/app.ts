@@ -38,7 +38,7 @@ app.use(helmet());
 app.use(cors({ origin, credentials: true }));
 
 app.post(
-  '/billing/stripe',
+  '/api/v1/billing/stripe',
   express.raw({ type: 'application/json' }),
   billingController.handleStripeWebhook
 );

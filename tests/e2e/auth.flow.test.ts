@@ -268,7 +268,7 @@ describe('Session', () => {
 
     const res_2 = await request(app)
       .get(`${BASE_URL}/auth/sessions`)
-      .set('Authorization', user.accessToken)
+      .set('Authorization', `Bearer ${user.accessToken}`)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie);
 
@@ -299,8 +299,8 @@ describe('Session', () => {
     const { id } = await findUserSession(user.email);
 
     const sessionDel = await request(app)
-      .delete(`/auth/sessions/${id}`)
-      .set('Authorization', user.accessToken)
+      .delete(`${BASE_URL}/auth/sessions/${id}`)
+      .set('Authorization', `Bearer ${user.accessToken}`)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie);
 
@@ -308,7 +308,7 @@ describe('Session', () => {
 
     const session = await request(app)
       .get(`${BASE_URL}/auth/sessions`)
-      .set('Authorization', user.accessToken)
+      .set('Authorization', `Bearer ${user.accessToken}`)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie);
 
@@ -345,7 +345,7 @@ describe('Session', () => {
 
     const sessionsDel = await request(app)
       .post(`${BASE_URL}/auth/sessions/others`)
-      .set('Authorization', user.accessToken)
+      .set('Authorization', `Bearer ${user.accessToken}`)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie);
 
@@ -353,7 +353,7 @@ describe('Session', () => {
 
     const session = await request(app)
       .get(`${BASE_URL}/auth/sessions`)
-      .set('Authorization', user.accessToken)
+      .set('Authorization', `Bearer ${user.accessToken}`)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie);
 
@@ -414,7 +414,7 @@ describe('Session', () => {
 
     const res = await request(app)
       .post(`${BASE_URL}/tfa/setup`)
-      .set('Authorization', user.accessToken)
+      .set('Authorization', `Bearer ${user.accessToken}`)
       .set('Cookie', cookieHeader)
       .set('X-CSRF-Token', user.csrfToken);
 
@@ -427,7 +427,7 @@ describe('Session', () => {
 
     const res_2 = await request(app)
       .post(`${BASE_URL}/tfa/enable`)
-      .set('Authorization', user.accessToken)
+      .set('Authorization', `Bearer ${user.accessToken}`)
       .set('Cookie', cookieHeader)
       .set('X-CSRF-Token', user.csrfToken)
       .send({

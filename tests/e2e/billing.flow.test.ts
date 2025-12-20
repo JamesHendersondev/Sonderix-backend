@@ -74,7 +74,7 @@ describe('Test Suite for Billing Endpoints', () => {
 
     const res = await request(app)
       .post(`${BASE_URL}/billing/create-checkout-session`)
-      .set('Authorization', agent.accessToken)
+      .set('Authorization', `Bearer ${agent.accessToken}`)
       .set('Cookie', cookieHeader)
       .set('X-CSRF-Token', agent.csrfToken)
       .send({ plan: 'PRO' });
@@ -94,8 +94,10 @@ describe('Test Suite for Billing Endpoints', () => {
     const agent = await createTestAccount();
 
     const res = await request(app)
-      .post(`${BASE_URL}/billing/pro-feature`)
-      .set('Authorization', agent.accessToken);
+      .get(`${BASE_URL}/billing/pro-feature`)
+      .set('Authorization', `Bearer ${agent.accessToken}`)
+      .set('Cookie', agent.csrfCookie)
+      .set('X-CSRF-Token', agent.csrfToken);
 
     validateResponse(res, 'E-BILLING.INSUFFICIENT_SUBSCRIPTION');
   });
@@ -115,8 +117,10 @@ describe('Test Suite for Billing Endpoints', () => {
     });
 
     const res = await request(app)
-      .post(`${BASE_URL}/billing/pro-feature`)
-      .set('Authorization', agent.accessToken);
+      .get(`${BASE_URL}/billing/pro-feature`)
+      .set('Authorization', `Bearer ${agent.accessToken}`)
+      .set('Cookie', agent.csrfCookie)
+      .set('X-CSRF-Token', agent.csrfToken);
 
     validateResponse(res, 'S-BILLING.PRO_FEATURE_ACCESSED');
   });
@@ -135,14 +139,15 @@ describe('Test Suite for Billing Endpoints', () => {
       currentPeriodEnd: new Date('2025-12-31'),
     };
 
-    // Spy on the repository instance directly
     const findSubscriptionSpy = vi
       .spyOn(billingRepository, 'findSubscriptionByUserId')
       .mockResolvedValue(mockSubscription);
 
     const res = await request(app)
-      .post(`${BASE_URL}/billing/pro-feature`)
-      .set('Authorization', agent.accessToken);
+      .get(`${BASE_URL}/billing/pro-feature`)
+      .set('Authorization', `Bearer ${agent.accessToken}`)
+      .set('Cookie', agent.csrfCookie)
+      .set('X-CSRF-Token', agent.csrfToken);
 
     expect(findSubscriptionSpy).toHaveBeenCalled();
 
@@ -162,7 +167,7 @@ describe('Test Suite for Billing Endpoints', () => {
 
     const res = await request(app)
       .post(`${BASE_URL}/billing/create-checkout-session`)
-      .set('Authorization', agent.accessToken)
+      .set('Authorization', `Bearer ${agent.accessToken}`)
       .set('Cookie', cookieHeader)
       .set('X-CSRF-Token', agent.csrfToken)
       .send({ plan: 'PRO' });

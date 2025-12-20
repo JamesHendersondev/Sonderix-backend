@@ -15,7 +15,7 @@ describe('Test Suite for Admin User Listing', () => {
 
     const res = await request(app)
       .get(`${BASE_URL}/admin/users`)
-      .set('Authorization', admin.accessToken)
+      .set('Authorization', `Bearer ${admin.accessToken}`)
       .set('Cookie', admin.refreshTokenCookie);
 
     validateResponse(res, 'S-ADMIN.USERS_LISTED');
@@ -26,7 +26,7 @@ describe('Test Suite for Admin User Listing', () => {
 
     const res = await request(app)
       .get(`${BASE_URL}/admin/users`)
-      .set('Authorization', user_2.accessToken)
+      .set('Authorization', `Bearer ${user_2.accessToken}`)
       .set('Cookie', user_2.refreshTokenCookie);
 
     validateResponse(res, 'E-GENERAL.FORBIDDEN');

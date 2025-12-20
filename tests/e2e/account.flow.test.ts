@@ -95,15 +95,18 @@ describe('Test Suite for Password Reset | account.forgotPassword, account.resetP
 
     // should Reject the Old AccessToken
     const testOldAccessToken = await request(app)
-      .post(`${BASE_URL}/users/me`)
-      .set('Authorization', userData.accessToken);
+      .get(`${BASE_URL}/users/me`)
+      .set('Authorization', `Bearer ${userData.accessToken}`);
 
     validateResponse(testOldAccessToken, 'E-AUTH.SESSION_NOT_FOUND');
 
     // should accept the New AccessToken
     const testNewAccessToken = await request(app)
-      .post(`${BASE_URL}/users/me`)
-      .set('Authorization', userLoginNew.body.data.accessToken as string);
+      .get(`${BASE_URL}/users/me`)
+      .set(
+        'Authorization',
+        `Bearer ${userLoginNew.body.data.accessToken as string}`
+      );
 
     validateResponse(testNewAccessToken, 'S-USERS.PROFILE_FETCHED');
   });

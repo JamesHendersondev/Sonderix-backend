@@ -33,7 +33,7 @@ describe('CSRF protection flow', () => {
 
     const res = await request(app)
       .post(`${BASE_URL}/auth/logout`)
-      .set('Authorization', user.accessToken)
+      .set('Authorization', `Bearer ${user.accessToken}`)
       .set('Cookie', user.refreshTokenCookie);
 
     validateResponse(res, 'E-VALIDATION.INVALID_CSRF_TOKEN');
@@ -43,8 +43,8 @@ describe('CSRF protection flow', () => {
     const user = await createTestAccount();
 
     const csrfResponse = await request(app)
-      .post(`${BASE_URL}/auth/csrf-token`)
-      .set('Authorization', user.accessToken);
+      .get(`${BASE_URL}/auth/csrf-token`)
+      .set('Authorization', `Bearer ${user.accessToken}`);
 
     validateResponse(csrfResponse, 'S-AUTH.CSRF_TOKEN_GENERATED');
 
@@ -56,7 +56,7 @@ describe('CSRF protection flow', () => {
 
     const response = await request(app)
       .post(`${BASE_URL}/auth/logout`)
-      .set('Authorization', user.accessToken)
+      .set('Authorization', `Bearer ${user.accessToken}`)
       .set('Cookie', `${user.refreshTokenCookie}; ${csrfCookie}`)
       .set('X-CSRF-Token', csrfToken);
 
@@ -67,8 +67,8 @@ describe('CSRF protection flow', () => {
     const user = await createTestAccount();
 
     const csrfResponse = await request(app)
-      .post(`${BASE_URL}/auth/csrf-token`)
-      .set('Authorization', user.accessToken);
+      .get(`${BASE_URL}/auth/csrf-token`)
+      .set('Authorization', `Bearer ${user.accessToken}`);
 
     validateResponse(csrfResponse, 'S-AUTH.CSRF_TOKEN_GENERATED');
 
@@ -79,7 +79,7 @@ describe('CSRF protection flow', () => {
 
     const res = await request(app)
       .post(`${BASE_URL}/auth/logout`)
-      .set('Authorization', user.accessToken)
+      .set('Authorization', `Bearer ${user.accessToken}`)
       .set('Cookie', `${user.refreshTokenCookie}; ${csrfCookie}`)
       .set('X-CSRF-Token', 'invalid-token');
 

@@ -17,7 +17,7 @@ describe('Test Suite for 2FA Setup', () => {
     const cookieHeader = `${userData.refreshTokenCookie}; ${userData.csrfCookie}`;
     const res = await request(app)
       .post(`${BASE_URL}/tfa/setup`)
-      .set('Authorization', userData.accessToken)
+      .set('Authorization', `Bearer ${userData.accessToken}`)
       .set('Cookie', cookieHeader)
       .set('X-CSRF-Token', userData.csrfToken);
     validateResponse(res, 'S-TFA.SETUP_INITIATED');
@@ -27,7 +27,7 @@ describe('Test Suite for 2FA Setup', () => {
     const cookieHeader = `${userData.refreshTokenCookie}; ${userData.csrfCookie}`;
     const res = await request(app)
       .post(`${BASE_URL}/tfa/setup`)
-      .set('Authorization', userData.accessToken)
+      .set('Authorization', `Bearer ${userData.accessToken}`)
       .set('Cookie', cookieHeader)
       .set('X-CSRF-Token', userData.csrfToken);
 
@@ -40,7 +40,7 @@ describe('Test Suite for 2FA Setup', () => {
 
     const res_2 = await request(app)
       .post(`${BASE_URL}/tfa/enable`)
-      .set('Authorization', userData.accessToken)
+      .set('Authorization', `Bearer ${userData.accessToken}`)
       .set('Cookie', cookieHeader)
       .set('X-CSRF-Token', userData.csrfToken)
       .send({
@@ -55,13 +55,13 @@ describe('Test Suite for 2FA Setup', () => {
     const cookieHeader = `${userData.refreshTokenCookie}; ${userData.csrfCookie}`;
     const res = await request(app)
       .post(`${BASE_URL}/tfa/setup`)
-      .set('Authorization', userData.accessToken)
+      .set('Authorization', `Bearer ${userData.accessToken}`)
       .set('Cookie', cookieHeader)
       .set('X-CSRF-Token', userData.csrfToken);
 
     const res_2 = await request(app)
       .post(`${BASE_URL}/tfa/setup`)
-      .set('Authorization', userData.accessToken)
+      .set('Authorization', `Bearer ${userData.accessToken}`)
       .set('Cookie', cookieHeader)
       .set('X-CSRF-Token', userData.csrfToken);
     validateResponse(res, 'S-TFA.SETUP_INITIATED');
@@ -72,7 +72,7 @@ describe('Test Suite for 2FA Setup', () => {
 
     const res_3 = await request(app)
       .post(`${BASE_URL}/tfa/enable`)
-      .set('Authorization', userData.accessToken)
+      .set('Authorization', `Bearer ${userData.accessToken}`)
       .set('Cookie', cookieHeader)
       .set('X-CSRF-Token', userData.csrfToken)
       .send({
@@ -81,7 +81,7 @@ describe('Test Suite for 2FA Setup', () => {
 
     const res_4 = await request(app)
       .post(`${BASE_URL}/tfa/enable`)
-      .set('Authorization', userData.accessToken)
+      .set('Authorization', `Bearer ${userData.accessToken}`)
       .set('Cookie', cookieHeader)
       .set('X-CSRF-Token', userData.csrfToken)
       .send({
