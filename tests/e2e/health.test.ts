@@ -1,9 +1,9 @@
+import request from 'supertest';
 import validateResponse from 'tests/utils/responseValidate';
 import { afterEach, describe, it, vi } from 'vitest';
 
+import app from '@/app';
 import type { HealthRepository } from '@/modules/health/health.repository';
-
-import request from '../utils/Wrapper/request';
 
 const mockedHealthRepository = vi.hoisted(() => ({
   checkDatabaseStatus: vi.fn<HealthRepository['checkDatabaseStatus']>(),
@@ -30,7 +30,7 @@ describe('test /Health Route', () => {
     mockedCheckDatabaseStatus.mockResolvedValue({ status: 'ok' });
     mockedCheckRedisStatus.mockResolvedValue({ status: 'ok' });
 
-    const res = await request('global.health');
+    const res = await request(app).get('/health');
 
     validateResponse(res, 'S-HEALTH.CHECK_SUCCESS');
   });
@@ -43,7 +43,7 @@ describe('test /Health Route', () => {
 
     mockedCheckRedisStatus.mockResolvedValueOnce({ status: 'ok' });
 
-    const res = await request('global.health');
+    const res = await request(app).get('/health');
 
     validateResponse(res, 'S-HEALTH.CHECK_FAILURE');
   });
@@ -55,7 +55,7 @@ describe('test /Health Route', () => {
       error: 'Connection failed',
     });
 
-    const res = await request('global.health');
+    const res = await request(app).get('/health');
 
     validateResponse(res, 'S-HEALTH.CHECK_FAILURE');
   });
