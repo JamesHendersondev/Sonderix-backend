@@ -2,7 +2,7 @@ import type { Plan } from '@prisma/client';
 import { SubscriptionStatus } from '@prisma/client';
 import type { NextFunction, Request, Response } from 'express';
 
-import { billingRepository } from '@/modules/billing/billing.repository';
+import { billingRepository } from '@/dependencies';
 import ErrorCodes from '@/shared/constants/error-codes';
 import AppError from '@/shared/utils/api-error';
 

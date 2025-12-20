@@ -6,13 +6,13 @@ import helmet from 'helmet';
 import swaggerUi from 'swagger-ui-express';
 
 import { env } from '@/config/env';
+import { billingController } from '@/dependencies';
 import { httpLogger, logger } from '@/lib/logger';
 import { metricsMiddleware, registry } from '@/lib/metrics';
 import { openApiSpecification } from '@/lib/openapi';
 import accountRouter from '@/modules/account/account.routes';
 import adminRouter from '@/modules/admin/admin.routes';
 import authRouter from '@/modules/auth/auth.routes';
-import { billingController } from '@/modules/billing/billing.controller';
 import billingRouter from '@/modules/billing/billing.routes';
 import healthRouter from '@/modules/health/health.routes';
 import tfaRouter from '@/modules/tfa/tfa.routes';
