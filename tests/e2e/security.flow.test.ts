@@ -4,6 +4,10 @@ import { describe, it } from 'vitest';
 
 import app from '@/app';
 
+const BASE_URL = env.TEST_DEFAULT_BASE_PATH;
+
+import { env } from '@/config/env';
+
 import validateResponse from '../utils/responseValidate';
 
 const extractCookie = (
@@ -28,7 +32,7 @@ describe('CSRF protection flow', () => {
     const user = await createTestAccount();
 
     const res = await request(app)
-      .post('/auth/logout')
+      .post(`${BASE_URL}/auth/logout`)
       .set('Authorization', user.accessToken)
       .set('Cookie', user.refreshTokenCookie);
 
@@ -39,7 +43,7 @@ describe('CSRF protection flow', () => {
     const user = await createTestAccount();
 
     const csrfResponse = await request(app)
-      .post('/auth/csrf-token')
+      .post(`${BASE_URL}/auth/csrf-token`)
       .set('Authorization', user.accessToken);
 
     validateResponse(csrfResponse, 'S-AUTH.CSRF_TOKEN_GENERATED');
@@ -51,7 +55,7 @@ describe('CSRF protection flow', () => {
     );
 
     const response = await request(app)
-      .post('/auth/logout')
+      .post(`${BASE_URL}/auth/logout`)
       .set('Authorization', user.accessToken)
       .set('Cookie', `${user.refreshTokenCookie}; ${csrfCookie}`)
       .set('X-CSRF-Token', csrfToken);
@@ -63,7 +67,7 @@ describe('CSRF protection flow', () => {
     const user = await createTestAccount();
 
     const csrfResponse = await request(app)
-      .post('/auth/csrf-token')
+      .post(`${BASE_URL}/auth/csrf-token`)
       .set('Authorization', user.accessToken);
 
     validateResponse(csrfResponse, 'S-AUTH.CSRF_TOKEN_GENERATED');
@@ -74,7 +78,7 @@ describe('CSRF protection flow', () => {
     );
 
     const res = await request(app)
-      .post('/auth/logout')
+      .post(`${BASE_URL}/auth/logout`)
       .set('Authorization', user.accessToken)
       .set('Cookie', `${user.refreshTokenCookie}; ${csrfCookie}`)
       .set('X-CSRF-Token', 'invalid-token');

@@ -3,6 +3,9 @@ import validateResponse from 'tests/utils/responseValidate';
 import { afterEach, describe, it, vi } from 'vitest';
 
 import app from '@/app';
+
+const BASE_URL = env.TEST_DEFAULT_BASE_PATH;
+import { env } from '@/config/env';
 import type { HealthRepository } from '@/modules/health/health.repository';
 
 const mockedHealthRepository = vi.hoisted(() => ({
@@ -30,7 +33,7 @@ describe('test /Health Route', () => {
     mockedCheckDatabaseStatus.mockResolvedValue({ status: 'ok' });
     mockedCheckRedisStatus.mockResolvedValue({ status: 'ok' });
 
-    const res = await request(app).get('/health');
+    const res = await request(app).get(`${BASE_URL}/health`);
 
     validateResponse(res, 'S-HEALTH.CHECK_SUCCESS');
   });
@@ -43,7 +46,7 @@ describe('test /Health Route', () => {
 
     mockedCheckRedisStatus.mockResolvedValueOnce({ status: 'ok' });
 
-    const res = await request(app).get('/health');
+    const res = await request(app).get(`${BASE_URL}/health`);
 
     validateResponse(res, 'S-HEALTH.CHECK_FAILURE');
   });
@@ -55,7 +58,7 @@ describe('test /Health Route', () => {
       error: 'Connection failed',
     });
 
-    const res = await request(app).get('/health');
+    const res = await request(app).get(`${BASE_URL}/health`);
 
     validateResponse(res, 'S-HEALTH.CHECK_FAILURE');
   });

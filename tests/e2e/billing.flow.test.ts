@@ -7,6 +7,9 @@ import validateResponse from 'tests/utils/responseValidate';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import app from '@/app';
+
+const BASE_URL = env.TEST_DEFAULT_BASE_PATH;
+import { env } from '@/config/env';
 import {
   billingRepository,
   billingService,
@@ -70,7 +73,7 @@ describe('Test Suite for Billing Endpoints', () => {
     const cookieHeader = `${agent.refreshTokenCookie}; ${agent.csrfCookie}`;
 
     const res = await request(app)
-      .post('/billing/create-checkout-session')
+      .post(`${BASE_URL}/billing/create-checkout-session`)
       .set('Authorization', agent.accessToken)
       .set('Cookie', cookieHeader)
       .set('X-CSRF-Token', agent.csrfToken)
@@ -91,7 +94,7 @@ describe('Test Suite for Billing Endpoints', () => {
     const agent = await createTestAccount();
 
     const res = await request(app)
-      .post('/billing/pro-feature')
+      .post(`${BASE_URL}/billing/pro-feature`)
       .set('Authorization', agent.accessToken);
 
     validateResponse(res, 'E-BILLING.INSUFFICIENT_SUBSCRIPTION');
@@ -112,7 +115,7 @@ describe('Test Suite for Billing Endpoints', () => {
     });
 
     const res = await request(app)
-      .post('/billing/pro-feature')
+      .post(`${BASE_URL}/billing/pro-feature`)
       .set('Authorization', agent.accessToken);
 
     validateResponse(res, 'S-BILLING.PRO_FEATURE_ACCESSED');
@@ -138,7 +141,7 @@ describe('Test Suite for Billing Endpoints', () => {
       .mockResolvedValue(mockSubscription);
 
     const res = await request(app)
-      .post('/billing/pro-feature')
+      .post(`${BASE_URL}/billing/pro-feature`)
       .set('Authorization', agent.accessToken);
 
     expect(findSubscriptionSpy).toHaveBeenCalled();
@@ -158,7 +161,7 @@ describe('Test Suite for Billing Endpoints', () => {
     });
 
     const res = await request(app)
-      .post('/billing/create-checkout-session')
+      .post(`${BASE_URL}/billing/create-checkout-session`)
       .set('Authorization', agent.accessToken)
       .set('Cookie', cookieHeader)
       .set('X-CSRF-Token', agent.csrfToken)
@@ -180,7 +183,7 @@ describe('Test Suite for Billing Endpoints', () => {
       processWebhookSpy.mockResolvedValue(undefined);
 
       const res = await request(app)
-        .post('/billing/stripe')
+        .post(`${BASE_URL}/billing/stripe`)
         .set('stripe-signature', 'valid_signature')
         .set('Content-Type', 'application/json')
         .send({ some: 'data' });
@@ -195,7 +198,7 @@ describe('Test Suite for Billing Endpoints', () => {
       const processWebhookSpy = vi.spyOn(billingService, 'processWebhookEvent');
 
       const res = await request(app)
-        .post('/billing/stripe')
+        .post(`${BASE_URL}/billing/stripe`)
         .send({ some: 'data' });
 
       validateResponse(res, 'E-VALIDATION.INVALID_WEBHOOK_SIGNATURE');
@@ -211,7 +214,7 @@ describe('Test Suite for Billing Endpoints', () => {
       });
 
       const res = await request(app)
-        .post('/billing/stripe')
+        .post(`${BASE_URL}/billing/stripe`)
         .set('stripe-signature', 'invalid_signature')
         .send({ some: 'data' });
 

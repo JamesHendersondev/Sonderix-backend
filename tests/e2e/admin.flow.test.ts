@@ -4,6 +4,9 @@ import validateResponse from 'tests/utils/responseValidate';
 import { describe, it } from 'vitest';
 
 import app from '@/app';
+import { env } from '@/config/env';
+
+const BASE_URL = env.TEST_DEFAULT_BASE_PATH;
 
 describe('Test Suite for Admin User Listing', () => {
   it('should allow an ADMIN user to list all users', async () => {
@@ -11,7 +14,7 @@ describe('Test Suite for Admin User Listing', () => {
     const admin = await createTestAccount('ADMIN');
 
     const res = await request(app)
-      .get('/admin/users')
+      .get(`${BASE_URL}/admin/users`)
       .set('Authorization', admin.accessToken)
       .set('Cookie', admin.refreshTokenCookie);
 
@@ -22,7 +25,7 @@ describe('Test Suite for Admin User Listing', () => {
     const user_2 = await createTestAccount('MEMBER');
 
     const res = await request(app)
-      .get('/admin/users')
+      .get(`${BASE_URL}/admin/users`)
       .set('Authorization', user_2.accessToken)
       .set('Cookie', user_2.refreshTokenCookie);
 

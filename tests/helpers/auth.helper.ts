@@ -4,6 +4,9 @@ import type { Response } from 'supertest';
 import request from 'supertest';
 
 import app from '@/app';
+
+const BASE_URL = env.TEST_DEFAULT_BASE_PATH;
+import { env } from '@/config/env';
 import { passwordRegex } from '@/modules/account/account.dto';
 import type { RegisterUserInputType } from '@/modules/auth/auth.dto';
 
@@ -97,7 +100,7 @@ const createTestAccount = async (
 
   // Step 1: Register user
   const res_register = await request(app)
-    .post('/auth/register')
+    .post(`${BASE_URL}/auth/register`)
     .send(accountInformation);
 
   if (!res_register.body?.data) {
@@ -110,7 +113,7 @@ const createTestAccount = async (
   const updatedUser = await updateUser(role, accountInformation.email);
 
   // Step 3: Login user
-  const res_login = await request(app).post('/auth/login').send({
+  const res_login = await request(app).post(`${BASE_URL}/auth/login`).send({
     email: accountInformation.email,
     password: accountInformation.password,
   });
@@ -150,7 +153,7 @@ const loginUser = async (
 ): Promise<Response> => {
   const { email, password } = body;
 
-  return await request(app).post('/auth/login').send({
+  return await request(app).post(`${BASE_URL}/auth/login`).send({
     email,
     password,
   });
@@ -163,7 +166,7 @@ const getCsrfToken = async (
   csrfToken: string;
 }> => {
   const csrfRes = await request(app)
-    .post('/auth/csrf-token')
+    .post(`${BASE_URL}/auth/csrf-token`)
     .set('Authorization', accessToken);
 
   const headerValue = csrfRes.headers['set-cookie'];
