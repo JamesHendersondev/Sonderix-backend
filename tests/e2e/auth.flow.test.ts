@@ -1,8 +1,11 @@
 import { faker } from '@faker-js/faker';
 import jwt from 'jsonwebtoken';
 import { authenticator } from 'otplib';
+import request from 'supertest';
 import getToken from 'tests/utils/emailQueue.utils';
 import { describe, expect, it } from 'vitest';
+
+import app from '@/app';
 
 import createTestAccount, {
   getCsrfToken,
@@ -15,29 +18,28 @@ import {
   upsertUserAuthenticator,
 } from '../utils/database.utils';
 import validateResponse from '../utils/responseValidate';
-import request from '../utils/Wrapper/request';
 
 describe('Auth registration | POST /register', () => {
   it('should register a new user successfully with valid data', async () => {
     const body = makeRegisterBody();
-    const res = await request('auth.register').send(body);
+    const res = await request(app).post('/auth/register').send(body);
     validateResponse(res, 'S-AUTH.REGISTER');
   });
 
   it('should return 409 Conflict when email is already taken', async () => {
     const body = makeRegisterBody();
-    const res = await request('auth.register').send(body);
+    const res = await request(app).post('/auth/register').send(body);
 
     validateResponse(res, 'S-AUTH.REGISTER');
 
-    const res_2 = await request('auth.register').send(body);
+    const res_2 = await request(app).post('/auth/register').send(body);
 
     validateResponse(res_2, 'E-USER.USER_ALREADY_EXISTS');
   });
 
   it('should return 400 Bad Request for invalid email', async () => {
     const body = makeRegisterBody();
-    const res = await request('auth.register').send({
+    const res = await request(app).post('/auth/register').send({
       email: 'test',
       password: body.password,
       name: body.name,
@@ -53,34 +55,36 @@ describe('Auth registration | POST /register', () => {
 describe('Auth Verification | GET /verify-email', () => {
   it("should verify a user's email with a valid token", async () => {
     const body = makeRegisterBody();
-    const res = await request('auth.register').send(body);
+    const res = await request(app).post('/auth/register').send(body);
 
     validateResponse(res, 'S-AUTH.REGISTER');
 
     const token = await getToken(body.email, 'send-verification-email');
 
-    const verifyEmailAddress = await request('auth.verifyEmail').query({
-      token,
-    });
+    const verifyEmailAddress = await request(app)
+      .get('/auth/verify-email')
+      .query({
+        token,
+      });
 
     validateResponse(verifyEmailAddress, 'S-AUTH.EMAIL_VERIFIED');
   });
 
   it('should return an error for a used token', async () => {
     const body = makeRegisterBody();
-    const res = await request('auth.register').send(body);
+    const res = await request(app).post('/auth/register').send(body);
 
     validateResponse(res, 'S-AUTH.REGISTER');
 
     const token = await getToken(body.email, 'send-verification-email');
 
-    const res_2 = await request('auth.verifyEmail').query({
+    const res_2 = await request(app).get('/auth/verify-email').query({
       token,
     });
 
     validateResponse(res_2, 'S-AUTH.EMAIL_VERIFIED');
 
-    const res_3 = await request('auth.verifyEmail').query({
+    const res_3 = await request(app).get('/auth/verify-email').query({
       token,
     });
 
@@ -88,7 +92,7 @@ describe('Auth Verification | GET /verify-email', () => {
   });
 
   it('should return an error for an invalid token', async () => {
-    const res = await request('auth.verifyEmail').query({
+    const res = await request(app).get('/auth/verify-email').query({
       token: 'qZwCplRNK1E-8oMqP4V75GcWjpmJmcTsGidSFWE3wZk',
     });
 
@@ -97,7 +101,7 @@ describe('Auth Verification | GET /verify-email', () => {
 
   it('should return an error for a expired token', async () => {
     const body = makeRegisterBody();
-    const res = await request('auth.register').send(body);
+    const res = await request(app).post('/auth/register').send(body);
 
     validateResponse(res, 'S-AUTH.REGISTER');
 
@@ -105,7 +109,7 @@ describe('Auth Verification | GET /verify-email', () => {
 
     await expireEmailVerificationTokens(body.email);
 
-    const res_2 = await request('auth.verifyEmail').query({
+    const res_2 = await request(app).get('/auth/verify-email').query({
       token,
     });
 
@@ -119,7 +123,7 @@ describe('Auth Login | POST /auth/login', () => {
   it('should fail if user is not verified', async () => {
     const body = makeRegisterBody();
 
-    const res = await request('auth.register').send(body);
+    const res = await request(app).post('/auth/register').send(body);
 
     validateResponse(res, 'S-AUTH.REGISTER');
 
@@ -130,13 +134,13 @@ describe('Auth Login | POST /auth/login', () => {
 
   it('should log in a verified user and return a JWT', async () => {
     const body = makeRegisterBody();
-    const res = await request('auth.register').send(body);
+    const res = await request(app).post('/auth/register').send(body);
 
     validateResponse(res, 'S-AUTH.REGISTER');
 
     const token = await getToken(body.email, 'send-verification-email');
 
-    await request('auth.verifyEmail').query({ token });
+    await request(app).get('/auth/verify-email').query({ token });
 
     const res_2 = await loginUser(body);
 
@@ -145,19 +149,19 @@ describe('Auth Login | POST /auth/login', () => {
 
   it('should return a 2FA challenge for a user with 2FA enabled', async () => {
     const body = makeRegisterBody();
-    const res = await request('auth.register').send(body);
+    const res = await request(app).post('/auth/register').send(body);
 
     validateResponse(res, 'S-AUTH.REGISTER');
 
     const token = await getToken(body.email, 'send-verification-email');
 
-    const res_2 = await request('auth.verifyEmail').query({ token });
+    const res_2 = await request(app).get('/auth/verify-email').query({ token });
 
     validateResponse(res_2, 'S-AUTH.EMAIL_VERIFIED');
 
     await upsertUserAuthenticator(body.email, 'test123', 'test123');
 
-    await request('auth.verifyEmail').query({ token });
+    await request(app).get('/auth/verify-email').query({ token });
 
     const res_3 = await loginUser(body);
 
@@ -169,7 +173,7 @@ describe('Resend Verification | POST /auth/resend-verification', () => {
   it('should resend the verification email for an unverified user', async () => {
     const body = makeRegisterBody();
 
-    const res = await request('auth.register').send(body);
+    const res = await request(app).post('/auth/register').send(body);
 
     validateResponse(res, 'S-AUTH.REGISTER');
 
@@ -182,7 +186,7 @@ describe('Resend Verification | POST /auth/resend-verification', () => {
     expect(tokensBefore).not.toBeUndefined();
     expect(tokensBefore?.length).toBe(1);
 
-    const res_2 = await request('auth.resendVerification').send({
+    const res_2 = await request(app).post('/auth/resend-verification').send({
       email: body.email,
     });
 
@@ -201,27 +205,31 @@ describe('Resend Verification | POST /auth/resend-verification', () => {
   it('should return 409 Conflict if the user is already verified', async () => {
     const body = makeRegisterBody();
 
-    const res = await request('auth.register').send(body);
+    const res = await request(app).post('/auth/register').send(body);
 
     validateResponse(res, 'S-AUTH.REGISTER');
 
     const token = await getToken(body.email, 'send-verification-email');
 
-    const verifyEmailAddress = await request('auth.verifyEmail').query({
-      token,
-    });
+    const verifyEmailAddress = await request(app)
+      .get('/auth/verify-email')
+      .query({
+        token,
+      });
 
     validateResponse(verifyEmailAddress, 'S-AUTH.EMAIL_VERIFIED');
 
-    const resendEmail = await request('auth.resendVerification').send({
-      email: body.email,
-    });
+    const resendEmail = await request(app)
+      .post('/auth/resend-verification')
+      .send({
+        email: body.email,
+      });
 
     validateResponse(resendEmail, 'E-AUTH.EMAIL_ALREADY_VERIFIED');
   });
 
   it('should return 404 Saying User Not Found', async () => {
-    const res = await request('auth.resendVerification').send({
+    const res = await request(app).post('/auth/resend-verification').send({
       email: faker.internet.email(),
     });
 
@@ -240,7 +248,8 @@ describe('Session', () => {
 
     validateResponse(res, 'S-AUTH.LOGIN_SUCCESS');
 
-    const res_2 = await request('auth.sessions')
+    const res_2 = await request(app)
+      .get('/auth/sessions')
       .set('Authorization', user.accessToken)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie);
@@ -271,14 +280,16 @@ describe('Session', () => {
 
     const { id } = await findUserSession(user.email);
 
-    const sessionDel = await request('auth.deleteSession', id)
+    const sessionDel = await request(app)
+      .delete(`/auth/sessions/${id}`)
       .set('Authorization', user.accessToken)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie);
 
     validateResponse(sessionDel, 'S-AUTH.SESSION_REVOKED');
 
-    const session = await request('auth.sessions')
+    const session = await request(app)
+      .get('/auth/sessions')
       .set('Authorization', user.accessToken)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie);
@@ -314,14 +325,16 @@ describe('Session', () => {
 
     validateResponse(res_2, 'S-AUTH.LOGIN_SUCCESS');
 
-    const sessionsDel = await request('auth.deleteOtherSessions')
+    const sessionsDel = await request(app)
+      .post('/auth/sessions/others')
       .set('Authorization', user.accessToken)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie);
 
     validateResponse(sessionsDel, 'S-AUTH.OTHER_SESSIONS_REVOKED');
 
-    const session = await request('auth.sessions')
+    const session = await request(app)
+      .get('/auth/sessions')
       .set('Authorization', user.accessToken)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie);
@@ -343,7 +356,8 @@ describe('Session', () => {
   it('Verify the "Refreshing" Refresh Token (Rotation) functionality.', async () => {
     const user = await createTestAccount();
 
-    const res = await request('auth.refresh')
+    const res = await request(app)
+      .post('/auth/refresh')
       .set('Cookie', `${user.refreshTokenCookie}; ${user.csrfCookie}`)
       .set('X-CSRF-Token', user.accessToken);
 
@@ -353,7 +367,8 @@ describe('Session', () => {
   it('Verify the "Refreshing" Refresh Token Error.', async () => {
     const user = await createTestAccount();
 
-    const res = await request('auth.refresh')
+    const res = await request(app)
+      .post('/auth/refresh')
       .set('Cookie', user.csrfCookie)
       .set('X-CSRF-Token', user.accessToken);
 
@@ -363,7 +378,8 @@ describe('Session', () => {
   it('Verify the "Refreshing" Refresh Token Error by sending Invalid Refresh Token', async () => {
     const user = await createTestAccount();
 
-    const res = await request('auth.refresh')
+    const res = await request(app)
+      .post('/auth/refresh')
       .set(
         'Cookie',
         `refresh_token=4JqroV_RupQ_2NMWKg532Vpia5xvqjPMEVbhw9TaDqw; ${user.csrfCookie}`
@@ -378,7 +394,8 @@ describe('Session', () => {
 
     const cookieHeader = `${user.refreshTokenCookie}; ${user.csrfCookie}`;
 
-    const res = await request('tfa.setup')
+    const res = await request(app)
+      .post('/tfa/setup')
       .set('Authorization', user.accessToken)
       .set('Cookie', cookieHeader)
       .set('X-CSRF-Token', user.csrfToken);
@@ -390,7 +407,8 @@ describe('Session', () => {
     const secret = res.body.data.manualEntryCode as string;
     const token = authenticator.generate(secret);
 
-    const res_2 = await request('tfa.enable')
+    const res_2 = await request(app)
+      .post('/tfa/enable')
       .set('Authorization', user.accessToken)
       .set('Cookie', cookieHeader)
       .set('X-CSRF-Token', user.csrfToken)
@@ -415,7 +433,8 @@ describe('Session', () => {
       res_3.body.data.challengeToken as string
     );
 
-    const verify2Fa = await request('auth.verify2fa')
+    const verify2Fa = await request(app)
+      .post('/auth/verify-2fa')
       .set('Cookie', csrfRes.csrfCookie)
       .set('X-CSRF-Token', csrfRes.csrfToken)
       .send({
