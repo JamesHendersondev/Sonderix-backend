@@ -1,17 +1,22 @@
 import { randomUUID } from 'node:crypto';
 
-import { $Enums, Plan, SubscriptionStatus } from '@prisma/client';
+import { Plan, SubscriptionStatus } from '@prisma/client';
 import createTestAccount from 'tests/helpers/auth.helper';
 import validateResponse from 'tests/utils/responseValidate';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import {
+  billingRepository,
+  billingService,
+  userGuardService,
+} from '@/dependencies';
 import prisma from '@/lib/prisma';
-import { billingRepository } from '@/modules/billing/billing.repository';
-import type * as BillingServiceModule from '@/modules/billing/billing.service';
-import { billingService } from '@/modules/billing/billing.service';
-import { userGuardService } from '@/modules/users/user-guard.service';
 
 import request from '../utils/Wrapper/request';
+
+// -----------------------------------------------------------------------------
+// Mocks
+// -----------------------------------------------------------------------------
 
 const { createSessionSpy, createCustomerSpy, constructEventSpy } = vi.hoisted(
   () => ({
@@ -22,34 +27,26 @@ const { createSessionSpy, createCustomerSpy, constructEventSpy } = vi.hoisted(
 );
 
 vi.mock('stripe', () => {
-  const StripeCtor = vi.fn(() => ({
-    customers: {
-      create: createCustomerSpy,
-    },
-    checkout: {
-      sessions: {
-        create: createSessionSpy,
-      },
-    },
-    webhooks: {
-      constructEvent: constructEventSpy,
-    },
-  }));
-  return { default: StripeCtor };
-});
-
-vi.mock('@/modules/billing/billing.service', async (importOriginal) => {
-  const actual = await importOriginal<typeof BillingServiceModule>();
-
-  // Override the method directly on the instance
-  const mockedBillingService = actual.billingService;
-  mockedBillingService.processWebhookEvent = vi.fn();
-
   return {
-    ...actual,
-    billingService: mockedBillingService,
+    default: vi.fn(() => ({
+      customers: {
+        create: createCustomerSpy,
+      },
+      checkout: {
+        sessions: {
+          create: createSessionSpy,
+        },
+      },
+      webhooks: {
+        constructEvent: constructEventSpy,
+      },
+    })),
   };
 });
+
+// -----------------------------------------------------------------------------
+// Tests
+// -----------------------------------------------------------------------------
 
 describe('Test Suite for Billing Endpoints', () => {
   beforeEach(() => {
@@ -131,11 +128,12 @@ describe('Test Suite for Billing Endpoints', () => {
       createdAt: new Date('2025-01-01'),
       updatedAt: new Date('2025-01-02'),
       stripeSubscriptionId: 'stripe_789',
-      plan: $Enums.Plan.PRO,
-      status: $Enums.SubscriptionStatus.CANCELED,
+      plan: Plan.PRO,
+      status: SubscriptionStatus.CANCELED,
       currentPeriodEnd: new Date('2025-12-31'),
     };
 
+    // Spy on the repository instance directly
     const findSubscriptionSpy = vi
       .spyOn(billingRepository, 'findSubscriptionByUserId')
       .mockResolvedValue(mockSubscription);
@@ -179,6 +177,13 @@ describe('Test Suite for Billing Endpoints', () => {
       const mockEvent = { id: 'evt_test_123', type: 'invoice.paid' };
       constructEventSpy.mockReturnValue(mockEvent);
 
+      // Spy on the service instance directly
+      const processWebhookSpy = vi.spyOn(billingService, 'processWebhookEvent');
+      // We don't mockResolvedValue here because we want the real controller to call the real service,
+      // but we want to verify the service was called.
+      // Alternatively, if we want to skip logic, we can mockImplementation.
+      processWebhookSpy.mockResolvedValue(undefined);
+
       const res = await request()
         .post('/billing/stripe')
         .set('stripe-signature', 'valid_signature')
@@ -188,22 +193,24 @@ describe('Test Suite for Billing Endpoints', () => {
       validateResponse(res, 'S-BILLING.WEBHOOK_RECEIVED');
 
       expect(constructEventSpy).toHaveBeenCalled();
-      expect(billingService.processWebhookEvent).toHaveBeenCalledWith(
-        mockEvent
-      );
+      expect(processWebhookSpy).toHaveBeenCalledWith(mockEvent);
     });
 
     it('should throw error when Stripe Signature header is missing', async () => {
+      const processWebhookSpy = vi.spyOn(billingService, 'processWebhookEvent');
+
       const res = await request()
         .post('/billing/stripe')
         .send({ some: 'data' });
 
       validateResponse(res, 'E-VALIDATION.INVALID_WEBHOOK_SIGNATURE');
 
-      expect(billingService.processWebhookEvent).not.toHaveBeenCalled();
+      expect(processWebhookSpy).not.toHaveBeenCalled();
     });
 
     it('should throw error when Stripe Signature verification fails', async () => {
+      const processWebhookSpy = vi.spyOn(billingService, 'processWebhookEvent');
+
       constructEventSpy.mockImplementation(() => {
         throw new Error('Invalid Signature');
       });
@@ -215,7 +222,7 @@ describe('Test Suite for Billing Endpoints', () => {
 
       validateResponse(res, 'E-VALIDATION.INVALID_WEBHOOK_SIGNATURE');
 
-      expect(billingService.processWebhookEvent).not.toHaveBeenCalled();
+      expect(processWebhookSpy).not.toHaveBeenCalled();
     });
   });
 });

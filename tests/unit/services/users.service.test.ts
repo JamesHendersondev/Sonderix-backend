@@ -1,11 +1,10 @@
 import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 
+import { userRepository, userService } from '@/dependencies';
+
 vi.mock('@/modules/users/users.repository', () => ({
   userRepository: { updateUser: vi.fn() },
 }));
-
-import { userRepository } from '@/modules/users/users.repository';
-import { userService } from '@/modules/users/users.service';
 
 const updateUserMock = userRepository.updateUser as unknown as Mock;
 

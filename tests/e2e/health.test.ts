@@ -1,17 +1,14 @@
 import validateResponse from 'tests/utils/responseValidate';
 import { afterEach, describe, it, vi } from 'vitest';
 
-import type { healthRepository } from '@/modules/health/health.repository';
+import type { HealthRepository } from '@/modules/health/health.repository';
 
 import request from '../utils/Wrapper/request';
 
-type HealthRepositoryInstance = typeof healthRepository;
-
 const mockedHealthRepository = vi.hoisted(() => ({
   healthRepository: {
-    checkDatabaseStatus:
-      vi.fn<HealthRepositoryInstance['checkDatabaseStatus']>(),
-    checkRedisStatus: vi.fn<HealthRepositoryInstance['checkRedisStatus']>(),
+    checkDatabaseStatus: vi.fn<HealthRepository['checkDatabaseStatus']>(),
+    checkRedisStatus: vi.fn<HealthRepository['checkRedisStatus']>(),
   },
 }));
 
