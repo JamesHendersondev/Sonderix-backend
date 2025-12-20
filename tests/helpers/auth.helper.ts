@@ -1,13 +1,13 @@
 import { faker } from '@faker-js/faker';
 import { Role } from '@prisma/client';
 import type { Response } from 'supertest';
+import request from 'supertest';
 
+import app from '@/app';
 import { passwordRegex } from '@/modules/account/account.dto';
 import type { RegisterUserInputType } from '@/modules/auth/auth.dto';
 
 import { updateUser } from '../utils/database.utils';
-import request from '../utils/Wrapper/request';
-
 // ============================================================================
 // Types
 // ============================================================================
@@ -96,7 +96,9 @@ const createTestAccount = async (
   const accountInformation = makeRegisterBody();
 
   // Step 1: Register user
-  const res_register = await request('auth.register').send(accountInformation);
+  const res_register = await request(app)
+    .post('/auth/register')
+    .send(accountInformation);
 
   if (!res_register.body?.data) {
     throw new Error(
@@ -108,7 +110,7 @@ const createTestAccount = async (
   const updatedUser = await updateUser(role, accountInformation.email);
 
   // Step 3: Login user
-  const res_login = await request('auth.login').send({
+  const res_login = await request(app).post('/auth/login').send({
     email: accountInformation.email,
     password: accountInformation.password,
   });
@@ -148,7 +150,7 @@ const loginUser = async (
 ): Promise<Response> => {
   const { email, password } = body;
 
-  return await request('auth.login').send({
+  return await request(app).post('/auth/login').send({
     email,
     password,
   });
@@ -160,10 +162,9 @@ const getCsrfToken = async (
   csrfCookie: string;
   csrfToken: string;
 }> => {
-  const csrfRes = await request('auth.csrfToken').set(
-    'Authorization',
-    accessToken
-  );
+  const csrfRes = await request(app)
+    .post('/auth/csrf-token')
+    .set('Authorization', accessToken);
 
   const headerValue = csrfRes.headers['set-cookie'];
 
