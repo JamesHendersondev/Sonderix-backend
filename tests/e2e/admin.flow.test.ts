@@ -1,15 +1,17 @@
+import request from 'supertest';
 import createTestAccount from 'tests/helpers/auth.helper';
 import validateResponse from 'tests/utils/responseValidate';
 import { describe, it } from 'vitest';
 
-import request from '../utils/Wrapper/request';
+import app from '@/app';
 
 describe('Test Suite for Admin User Listing', () => {
   it('should allow an ADMIN user to list all users', async () => {
     await createTestAccount();
     const admin = await createTestAccount('ADMIN');
 
-    const res = await request('admin.listUsers')
+    const res = await request(app)
+      .get('/admin/users')
       .set('Authorization', admin.accessToken)
       .set('Cookie', admin.refreshTokenCookie);
 
@@ -19,7 +21,8 @@ describe('Test Suite for Admin User Listing', () => {
     await createTestAccount();
     const user_2 = await createTestAccount('MEMBER');
 
-    const res = await request('admin.listUsers')
+    const res = await request(app)
+      .get('/admin/users')
       .set('Authorization', user_2.accessToken)
       .set('Cookie', user_2.refreshTokenCookie);
 
