@@ -1,15 +1,17 @@
+import request from 'supertest';
 import createTestAccount, { genPassword } from 'tests/helpers/auth.helper';
 import getToken from 'tests/utils/emailQueue.utils';
 import { describe, expect, it } from 'vitest';
 
+import app from '@/app';
+
 import validateResponse from '../utils/responseValidate';
-import request from '../utils/Wrapper/request';
 
 describe('Test Suite for Password Reset | account.forgotPassword, account.resetPassword', () => {
   it('should send the password reset email when request is made', async () => {
     const userData = await createTestAccount();
 
-    const res = await request('account.forgotPassword').send({
+    const res = await request(app).post('/account/forgot-password').send({
       email: userData.email,
     });
 
@@ -24,7 +26,7 @@ describe('Test Suite for Password Reset | account.forgotPassword, account.resetP
   it('should reset the password and block the old password login', async () => {
     const userData = await createTestAccount();
 
-    const req = await request('account.forgotPassword').send({
+    const req = await request(app).post('/account/forgot-password').send({
       email: userData.email,
     });
 
@@ -34,17 +36,19 @@ describe('Test Suite for Password Reset | account.forgotPassword, account.resetP
 
     const newPassword = genPassword();
 
-    const resResetPassword = await request('account.resetPassword').send({
-      token,
-      password: newPassword,
-    });
+    const resResetPassword = await request(app)
+      .post('/account/reset-password')
+      .send({
+        token,
+        password: newPassword,
+      });
 
     validateResponse(resResetPassword, 'S-ACCOUNT.PASSWORD_RESET_COMPLETED');
 
     //---------------
     // Try to login with Old Password and get an Error
 
-    const userLoginOld = await request('auth.login').send({
+    const userLoginOld = await request(app).post('/auth/login').send({
       email: userData.email,
       password: userData.password,
     });
@@ -55,13 +59,15 @@ describe('Test Suite for Password Reset | account.forgotPassword, account.resetP
   it('should allow login with new password and refresh the session tokens', async () => {
     const userData = await createTestAccount();
 
-    await request('account.forgotPassword').send({ email: userData.email });
+    await request(app)
+      .post('/account/forgot-password')
+      .send({ email: userData.email });
 
     const token = await getToken(userData.email, 'send-password-reset-email');
 
     const newPassword = genPassword();
 
-    await request('account.resetPassword').send({
+    await request(app).post('/account/reset-password').send({
       token,
       password: newPassword,
     });
@@ -69,25 +75,23 @@ describe('Test Suite for Password Reset | account.forgotPassword, account.resetP
     //---------------
     // Try to login with new Password and successful login
 
-    const userLoginNew = await request('auth.login').send({
+    const userLoginNew = await request(app).post('/auth/login').send({
       email: userData.email,
       password: newPassword,
     });
     validateResponse(userLoginNew, 'S-AUTH.LOGIN_SUCCESS');
 
     // should Reject the Old AccessToken
-    const testOldAccessToken = await request('users.me').set(
-      'Authorization',
-      userData.accessToken
-    );
+    const testOldAccessToken = await request(app)
+      .post('/users/me')
+      .set('Authorization', userData.accessToken);
 
     validateResponse(testOldAccessToken, 'E-AUTH.SESSION_NOT_FOUND');
 
     // should accept the New AccessToken
-    const testNewAccessToken = await request('users.me').set(
-      'Authorization',
-      userLoginNew.body.data.accessToken as string
-    );
+    const testNewAccessToken = await request(app)
+      .post('/users/me')
+      .set('Authorization', userLoginNew.body.data.accessToken as string);
 
     validateResponse(testNewAccessToken, 'S-USERS.PROFILE_FETCHED');
   });
