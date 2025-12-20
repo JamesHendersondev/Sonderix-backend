@@ -1,8 +1,10 @@
+import request from 'supertest';
 import createTestAccount from 'tests/helpers/auth.helper';
 import { describe, it } from 'vitest';
 
+import app from '@/app';
+
 import validateResponse from '../utils/responseValidate';
-import request from '../utils/Wrapper/request';
 
 const extractCookie = (
   cookiesInput: string | string[] | undefined,
@@ -25,7 +27,8 @@ describe('CSRF protection flow', () => {
   it('should reject a POST request without a CSRF token', async () => {
     const user = await createTestAccount();
 
-    const res = await request('auth.logout')
+    const res = await request(app)
+      .post('/auth/logout')
       .set('Authorization', user.accessToken)
       .set('Cookie', user.refreshTokenCookie);
 
@@ -35,10 +38,9 @@ describe('CSRF protection flow', () => {
   it('should accept a POST request with a valid CSRF token', async () => {
     const user = await createTestAccount();
 
-    const csrfResponse = await request('auth.csrfToken').set(
-      'Authorization',
-      user.accessToken
-    );
+    const csrfResponse = await request(app)
+      .post('/auth/csrf-token')
+      .set('Authorization', user.accessToken);
 
     validateResponse(csrfResponse, 'S-AUTH.CSRF_TOKEN_GENERATED');
 
@@ -48,7 +50,8 @@ describe('CSRF protection flow', () => {
       '_csrf'
     );
 
-    const response = await request('auth.logout')
+    const response = await request(app)
+      .post('/auth/logout')
       .set('Authorization', user.accessToken)
       .set('Cookie', `${user.refreshTokenCookie}; ${csrfCookie}`)
       .set('X-CSRF-Token', csrfToken);
@@ -59,10 +62,9 @@ describe('CSRF protection flow', () => {
   it('should reject a POST request with an invalid CSRF token', async () => {
     const user = await createTestAccount();
 
-    const csrfResponse = await request('auth.csrfToken').set(
-      'Authorization',
-      user.accessToken
-    );
+    const csrfResponse = await request(app)
+      .post('/auth/csrf-token')
+      .set('Authorization', user.accessToken);
 
     validateResponse(csrfResponse, 'S-AUTH.CSRF_TOKEN_GENERATED');
 
@@ -71,7 +73,8 @@ describe('CSRF protection flow', () => {
       '_csrf'
     );
 
-    const res = await request('auth.logout')
+    const res = await request(app)
+      .post('/auth/logout')
       .set('Authorization', user.accessToken)
       .set('Cookie', `${user.refreshTokenCookie}; ${csrfCookie}`)
       .set('X-CSRF-Token', 'invalid-token');
