@@ -1,18 +1,18 @@
 import { randomUUID } from 'node:crypto';
 
 import { Plan, SubscriptionStatus } from '@prisma/client';
+import request from 'supertest';
 import createTestAccount from 'tests/helpers/auth.helper';
 import validateResponse from 'tests/utils/responseValidate';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import app from '@/app';
 import {
   billingRepository,
   billingService,
   userGuardService,
 } from '@/dependencies';
 import prisma from '@/lib/prisma';
-
-import request from '../utils/Wrapper/request';
 
 // -----------------------------------------------------------------------------
 // Mocks
@@ -69,7 +69,8 @@ describe('Test Suite for Billing Endpoints', () => {
     const agent = await createTestAccount();
     const cookieHeader = `${agent.refreshTokenCookie}; ${agent.csrfCookie}`;
 
-    const res = await request('billing.createCheckoutSession')
+    const res = await request(app)
+      .post('/billing/create-checkout-session')
       .set('Authorization', agent.accessToken)
       .set('Cookie', cookieHeader)
       .set('X-CSRF-Token', agent.csrfToken)
@@ -89,10 +90,9 @@ describe('Test Suite for Billing Endpoints', () => {
   it('should deny access to a pro feature for a user without a subscription', async () => {
     const agent = await createTestAccount();
 
-    const res = await request('billing.proFeature').set(
-      'Authorization',
-      agent.accessToken
-    );
+    const res = await request(app)
+      .post('/billing/pro-feature')
+      .set('Authorization', agent.accessToken);
 
     validateResponse(res, 'E-BILLING.INSUFFICIENT_SUBSCRIPTION');
   });
@@ -111,10 +111,9 @@ describe('Test Suite for Billing Endpoints', () => {
       },
     });
 
-    const res = await request('billing.proFeature').set(
-      'Authorization',
-      agent.accessToken
-    );
+    const res = await request(app)
+      .post('/billing/pro-feature')
+      .set('Authorization', agent.accessToken);
 
     validateResponse(res, 'S-BILLING.PRO_FEATURE_ACCESSED');
   });
@@ -138,10 +137,9 @@ describe('Test Suite for Billing Endpoints', () => {
       .spyOn(billingRepository, 'findSubscriptionByUserId')
       .mockResolvedValue(mockSubscription);
 
-    const res = await request('billing.proFeature').set(
-      'Authorization',
-      agent.accessToken
-    );
+    const res = await request(app)
+      .post('/billing/pro-feature')
+      .set('Authorization', agent.accessToken);
 
     expect(findSubscriptionSpy).toHaveBeenCalled();
 
@@ -159,7 +157,8 @@ describe('Test Suite for Billing Endpoints', () => {
       mode: 'subscription',
     });
 
-    const res = await request('billing.createCheckoutSession')
+    const res = await request(app)
+      .post('/billing/create-checkout-session')
       .set('Authorization', agent.accessToken)
       .set('Cookie', cookieHeader)
       .set('X-CSRF-Token', agent.csrfToken)
@@ -177,14 +176,10 @@ describe('Test Suite for Billing Endpoints', () => {
       const mockEvent = { id: 'evt_test_123', type: 'invoice.paid' };
       constructEventSpy.mockReturnValue(mockEvent);
 
-      // Spy on the service instance directly
       const processWebhookSpy = vi.spyOn(billingService, 'processWebhookEvent');
-      // We don't mockResolvedValue here because we want the real controller to call the real service,
-      // but we want to verify the service was called.
-      // Alternatively, if we want to skip logic, we can mockImplementation.
       processWebhookSpy.mockResolvedValue(undefined);
 
-      const res = await request()
+      const res = await request(app)
         .post('/billing/stripe')
         .set('stripe-signature', 'valid_signature')
         .set('Content-Type', 'application/json')
@@ -199,7 +194,7 @@ describe('Test Suite for Billing Endpoints', () => {
     it('should throw error when Stripe Signature header is missing', async () => {
       const processWebhookSpy = vi.spyOn(billingService, 'processWebhookEvent');
 
-      const res = await request()
+      const res = await request(app)
         .post('/billing/stripe')
         .send({ some: 'data' });
 
@@ -215,7 +210,7 @@ describe('Test Suite for Billing Endpoints', () => {
         throw new Error('Invalid Signature');
       });
 
-      const res = await request()
+      const res = await request(app)
         .post('/billing/stripe')
         .set('stripe-signature', 'invalid_signature')
         .send({ some: 'data' });
