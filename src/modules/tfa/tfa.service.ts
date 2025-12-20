@@ -1,24 +1,26 @@
-import { tfaRepository } from '@/modules/tfa/tfa.repository';
+import type { TfaRepository } from '@/modules/tfa/tfa.repository';
 import {
   generateOtpAuthUrl,
   generateTotpSecret,
   verifyTotpToken,
 } from '@/modules/tfa/tfa.util';
-import { userGuardService } from '@/modules/users/user-guard.service';
+import type { UserGuardService } from '@/modules/users/user-guard.service';
 import { BaseService } from '@/shared/utils/base-service';
 import { decrypt, encrypt, generateRecoveryCodes } from '@/shared/utils/crypto';
 import { hashPassword } from '@/shared/utils/password';
 
 class TfaService extends BaseService {
-  // eslint-disable-next-line @typescript-eslint/no-useless-constructor
-  constructor() {
+  constructor(
+    private readonly userGuardService: UserGuardService,
+    private readonly tfaRepository: TfaRepository
+  ) {
     super();
   }
 
   async initiateTfaSetup(
     userId: string
   ): Promise<{ qrCodeURL: string; manualEntryCode: string }> {
-    const user = await userGuardService.requireUser({ userId });
+    const user = await this.userGuardService.requireUser({ userId });
 
     if (user.authenticator) {
       this.error('E-AUTH.AUTHENTICATOR_ALREADY_EXISTS');
@@ -29,7 +31,7 @@ class TfaService extends BaseService {
     const qrCodeURL = generateOtpAuthUrl(user.email, secret);
     const encryptedSecret = encrypt(secret);
 
-    await tfaRepository.createTotpAuthenticator({
+    await this.tfaRepository.createTotpAuthenticator({
       encryptedTotpSecret: encryptedSecret,
       userID: user.id,
     });
@@ -44,7 +46,7 @@ class TfaService extends BaseService {
     userID: string,
     token: string
   ): Promise<{ recoveryCodes: string[] }> {
-    const findAuth = await tfaRepository.findAuthenticatorByUserId(userID);
+    const findAuth = await this.tfaRepository.findAuthenticatorByUserId(userID);
 
     if (!findAuth) {
       this.error('E-AUTH.AUTHENTICATOR_NOT_FOUND');
@@ -72,7 +74,7 @@ class TfaService extends BaseService {
       })
     );
 
-    await tfaRepository.activateAuthenticator(userID, hashedRecoveryCodes);
+    await this.tfaRepository.activateAuthenticator(userID, hashedRecoveryCodes);
 
     return {
       recoveryCodes,
@@ -80,6 +82,4 @@ class TfaService extends BaseService {
   }
 }
 
-const tfaService = new TfaService();
-
-export { tfaService };
+export { TfaService };

@@ -1,6 +1,6 @@
 import express from 'express';
 
-import { healthController } from '@/modules/health/health.controller';
+import { healthController } from '@/dependencies';
 
 const router = express.Router();
 

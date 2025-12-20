@@ -1,6 +1,6 @@
 import express from 'express';
 
-import { usersController } from '@/modules/users/users.controller';
+import { usersController } from '@/dependencies';
 import {
   confirmAvatarUploadSchema,
   generateAvatarUploadUrlSchema,

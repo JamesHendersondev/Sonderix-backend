@@ -1,24 +1,26 @@
 import prisma from '@/lib/prisma';
 import emailQueue from '@/lib/queue';
-import { userGuardService } from '@/modules/users/user-guard.service';
-import { userRepository } from '@/modules/users/users.repository';
+import type { UserGuardService } from '@/modules/users/user-guard.service';
+import type { UserRepository } from '@/modules/users/users.repository';
 import { BaseService } from '@/shared/utils/base-service';
 import * as passwordUtils from '@/shared/utils/password';
 import * as tokenUtils from '@/shared/utils/verification-token';
 
 class AccountService extends BaseService {
-  // eslint-disable-next-line @typescript-eslint/no-useless-constructor
-  constructor() {
+  constructor(
+    private readonly userGuardService: UserGuardService,
+    private readonly userRepository: UserRepository
+  ) {
     super();
   }
 
   async passwordResetVerification(email: string, reqID: string): Promise<void> {
-    const user = await userGuardService.requireUser({ email: email });
+    const user = await this.userGuardService.requireUser({ email: email });
 
     const token = tokenUtils.generateToken();
     const hashedToken = tokenUtils.hashToken(token);
 
-    await userRepository.createVerificationToken({
+    await this.userRepository.createVerificationToken({
       userID: user.id,
       email: user.email,
       token: hashedToken,
@@ -39,13 +41,13 @@ class AccountService extends BaseService {
   ): Promise<void> {
     const hashedToken = tokenUtils.hashToken(verificationToken);
     await prisma.$transaction(async (tx) => {
-      const user = await userRepository.findAndDeleteToken(
+      const user = await this.userRepository.findAndDeleteToken(
         hashedToken,
         ['PASSWORD_RESET'],
         tx
       );
       const hashedPassword = await passwordUtils.hashPassword(newPassword);
-      await userRepository.updateUserPassword(
+      await this.userRepository.updateUserPassword(
         user.userId,
         hashedPassword,
         undefined,
@@ -55,6 +57,4 @@ class AccountService extends BaseService {
   }
 }
 
-const accountService = new AccountService();
-
-export { accountService };
+export { AccountService };

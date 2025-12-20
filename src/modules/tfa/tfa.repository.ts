@@ -48,4 +48,4 @@ class TfaRepository extends BaseRepository {
   }
 }
 
-export const tfaRepository = new TfaRepository();
+export { TfaRepository };

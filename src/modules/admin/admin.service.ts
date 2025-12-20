@@ -1,11 +1,10 @@
-import { adminRepository } from '@/modules/admin/admin.repository';
+import type { AdminRepository } from '@/modules/admin/admin.repository';
 import type { QueryOptions } from '@/modules/admin/admin.types';
 import type { ListUsersResponseDataType } from '@/modules/types/response.type';
 import { BaseService } from '@/shared/utils/base-service';
 
 class AdminService extends BaseService {
-  // eslint-disable-next-line @typescript-eslint/no-useless-constructor
-  constructor() {
+  constructor(private readonly adminRepository: AdminRepository) {
     super();
   }
 
@@ -14,7 +13,7 @@ class AdminService extends BaseService {
   ): Promise<ListUsersResponseDataType> {
     const normalizedQuery: QueryOptions = { ...query };
     const { users, total, page, limit } =
-      await adminRepository.fetchUsers(normalizedQuery);
+      await this.adminRepository.fetchUsers(normalizedQuery);
 
     const totalPages = limit > 0 ? Math.ceil(total / limit) : 0;
 
@@ -30,6 +29,4 @@ class AdminService extends BaseService {
   }
 }
 
-const adminService = new AdminService();
-
-export { adminService };
+export { AdminService };

@@ -178,4 +178,4 @@ class AuthRepository extends BaseRepository {
   }
 }
 
-export const authRepository = new AuthRepository();
+export { AuthRepository };

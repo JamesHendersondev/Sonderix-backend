@@ -1,7 +1,9 @@
 import type { Request, Response } from 'express';
 
-import type { HealthCheckResult } from '@/modules/health/health.repository';
-import { healthRepository } from '@/modules/health/health.repository';
+import type {
+  HealthCheckResult,
+  HealthRepository,
+} from '@/modules/health/health.repository';
 import { BaseController } from '@/shared/utils/base-controller';
 
 type DependencyCheck = HealthCheckResult & {
@@ -9,8 +11,7 @@ type DependencyCheck = HealthCheckResult & {
 };
 
 class HealthController extends BaseController {
-  // eslint-disable-next-line @typescript-eslint/no-useless-constructor
-  constructor() {
+  constructor(private readonly healthRepository: HealthRepository) {
     super();
   }
 
@@ -20,8 +21,8 @@ class HealthController extends BaseController {
     const timestamp = this.buildTimestamp();
 
     const [databaseResult, redisResult] = await Promise.all([
-      healthRepository.checkDatabaseStatus(),
-      healthRepository.checkRedisStatus(),
+      this.healthRepository.checkDatabaseStatus(),
+      this.healthRepository.checkRedisStatus(),
     ]);
 
     const checks: DependencyCheck[] = [
@@ -46,6 +47,4 @@ class HealthController extends BaseController {
   };
 }
 
-const healthController = new HealthController();
-
-export { healthController };
+export { HealthController };

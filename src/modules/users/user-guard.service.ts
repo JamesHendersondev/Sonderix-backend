@@ -1,11 +1,11 @@
 import type { Prisma } from '@prisma/client';
 
-import type { FindFullUserType } from '@/modules/users/users.repository';
-import { userRepository } from '@/modules/users/users.repository';
+import type {
+  FindFullUserType,
+  UserRepository,
+} from '@/modules/users/users.repository';
 import ErrorCodes from '@/shared/constants/error-codes';
 import AppError from '@/shared/utils/api-error';
-
-type UserRepository = typeof userRepository;
 
 class UserGuardService {
   private readonly userRepository: UserRepository;
@@ -39,4 +39,4 @@ class UserGuardService {
   }
 }
 
-export const userGuardService = new UserGuardService(userRepository);
+export { UserGuardService };

@@ -1,7 +1,7 @@
 import { Plan } from '@prisma/client';
 import express from 'express';
 
-import { billingController } from '@/modules/billing/billing.controller';
+import { billingController } from '@/dependencies';
 import { createCheckoutSessionSchema } from '@/modules/billing/billing.dto';
 import authMiddleware from '@/shared/middleware/auth.middleware';
 import checkSubscription from '@/shared/middleware/subscription.middleware';

@@ -1,6 +1,6 @@
 import express from 'express';
 
-import { accountController } from '@/modules/account/account.controller';
+import { accountController } from '@/dependencies';
 import * as validateSchema from '@/modules/account/account.dto';
 import validate from '@/shared/middleware/validate.middleware';
 

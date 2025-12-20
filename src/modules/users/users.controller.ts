@@ -7,13 +7,12 @@ import type {
   updatePasswordSchemaType,
   updateUserSchemaType,
 } from '@/modules/users/users.dto';
-import { userService } from '@/modules/users/users.service';
+import type { UserService } from '@/modules/users/users.service';
 import type { TypedRequestHandler } from '@/shared/types/express.types';
 import { BaseController } from '@/shared/utils/base-controller';
 
 class UsersController extends BaseController {
-  // eslint-disable-next-line @typescript-eslint/no-useless-constructor
-  constructor() {
+  constructor(private readonly userService: UserService) {
     super();
   }
 
@@ -21,7 +20,7 @@ class UsersController extends BaseController {
     try {
       const userId = req.user.userId;
 
-      const user = await userService.getUserProfile(userId);
+      const user = await this.userService.getUserProfile(userId);
 
       this.response(res, 'S-USERS.PROFILE_FETCHED', { user });
     } catch (err: unknown) {
@@ -38,7 +37,10 @@ class UsersController extends BaseController {
       const userid = req.user.userId;
       const { name } = req.body;
 
-      const updatedUser = await userService.updateUserProfile(userid, name);
+      const updatedUser = await this.userService.updateUserProfile(
+        userid,
+        name
+      );
 
       this.response(res, 'S-USERS.PROFILE_UPDATED', { user: updatedUser });
     } catch (err: unknown) {
@@ -52,11 +54,12 @@ class UsersController extends BaseController {
         const userId = req.user.userId;
         const { contentType, fileSize } = req.body;
 
-        const signedUploadParams = userService.generateAvatarUploadUrlService(
-          userId,
-          contentType,
-          fileSize
-        );
+        const signedUploadParams =
+          this.userService.generateAvatarUploadUrlService(
+            userId,
+            contentType,
+            fileSize
+          );
 
         this.response(res, 'S-USERS.AVATAR_UPLOAD_URL_GENERATED', {
           user: signedUploadParams,
@@ -72,7 +75,7 @@ class UsersController extends BaseController {
         const userId = req.user.userId;
         const uploadResult = req.body;
 
-        const updatedUserProfile = await userService.confirmAvatarUpload(
+        const updatedUserProfile = await this.userService.confirmAvatarUpload(
           userId,
           uploadResult
         );
@@ -94,7 +97,7 @@ class UsersController extends BaseController {
       const { sessionID, userId } = req.user;
       const { currentPassword, newPassword } = req.body;
 
-      await userService.updatePassword(
+      await this.userService.updatePassword(
         userId,
         sessionID,
         currentPassword,
@@ -113,7 +116,11 @@ class UsersController extends BaseController {
         const { userId } = req.user;
         const { currentPassword, newEmail } = req.body;
 
-        await userService.requestEmailChange(userId, newEmail, currentPassword);
+        await this.userService.requestEmailChange(
+          userId,
+          newEmail,
+          currentPassword
+        );
 
         this.response(res, 'S-USERS.EMAIL_CHANGE_REQUESTED');
       } catch (err: unknown) {
@@ -122,6 +129,4 @@ class UsersController extends BaseController {
     };
 }
 
-const usersController = new UsersController();
-
-export { usersController };
+export { UsersController };

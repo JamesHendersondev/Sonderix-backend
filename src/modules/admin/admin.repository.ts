@@ -85,4 +85,4 @@ class AdminRepository extends BaseRepository {
   }
 }
 
-export const adminRepository = new AdminRepository();
+export { AdminRepository };

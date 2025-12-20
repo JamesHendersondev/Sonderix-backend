@@ -5,9 +5,9 @@ import { env } from '@/config/env';
 import { FRONTEND_ROUTES } from '@/config/frontend-urls';
 import { stripe } from '@/config/stripe';
 import { logger } from '@/lib/logger';
-import { billingRepository } from '@/modules/billing/billing.repository';
-import { userGuardService } from '@/modules/users/user-guard.service';
-import { userRepository } from '@/modules/users/users.repository';
+import type { BillingRepository } from '@/modules/billing/billing.repository';
+import type { UserGuardService } from '@/modules/users/user-guard.service';
+import type { UserRepository } from '@/modules/users/users.repository';
 import { BaseService } from '@/shared/utils/base-service';
 
 type StripeSubscriptionStatus = Stripe.Subscription.Status;
@@ -15,8 +15,11 @@ type SubscriptionItem = Stripe.SubscriptionItem;
 type SubscriptionEventPayload = Stripe.Subscription | undefined;
 
 class BillingService extends BaseService {
-  // eslint-disable-next-line @typescript-eslint/no-useless-constructor
-  constructor() {
+  constructor(
+    private readonly billingRepository: BillingRepository,
+    private readonly userGuardService: UserGuardService,
+    private readonly userRepository: UserRepository
+  ) {
     super();
   }
 
@@ -134,7 +137,8 @@ class BillingService extends BaseService {
     );
     const currentPeriodEnd = this.getCurrentPeriodEnd(primaryItem);
 
-    const user = await userRepository.findByStripeCustomerId(stripeCustomerId);
+    const user =
+      await this.userRepository.findByStripeCustomerId(stripeCustomerId);
 
     if (!user) {
       logger.error(
@@ -148,7 +152,7 @@ class BillingService extends BaseService {
       return;
     }
 
-    await billingRepository.upsertSubscription({
+    await this.billingRepository.upsertSubscription({
       stripeSubscriptionId: subscription.id,
       userId: user.id,
       plan,
@@ -183,7 +187,7 @@ class BillingService extends BaseService {
     const primaryItem = this.getPrimarySubscriptionItem(subscription.items);
     const currentPeriodEnd = this.getCurrentPeriodEnd(primaryItem);
 
-    await billingRepository.updateSubscriptionByStripeId(subscription.id, {
+    await this.billingRepository.updateSubscriptionByStripeId(subscription.id, {
       status: SubscriptionStatus.CANCELED,
       plan: Plan.STARTER,
       currentPeriodEnd,
@@ -224,7 +228,7 @@ class BillingService extends BaseService {
   }
 
   async createCheckoutSession(userId: string, plan: Plan) {
-    const user = await userGuardService.requireUser({ userId });
+    const user = await this.userGuardService.requireUser({ userId });
 
     let customerId: string;
 
@@ -245,7 +249,7 @@ class BillingService extends BaseService {
 
       customerId = id;
 
-      await userRepository.updateStripeCustomerId(user.id, id);
+      await this.userRepository.updateStripeCustomerId(user.id, id);
     } else {
       customerId = user.stripeCustomerId;
     }
@@ -272,6 +276,4 @@ class BillingService extends BaseService {
   }
 }
 
-const billingService = new BillingService();
-
-export { billingService };
+export { BillingService };

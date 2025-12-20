@@ -496,4 +496,4 @@ class UserRepository extends BaseRepository {
   }
 }
 
-export const userRepository = new UserRepository();
+export { UserRepository };

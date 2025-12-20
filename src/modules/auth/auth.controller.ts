@@ -8,7 +8,7 @@ import type {
   verify2faType,
   VerifyEmailInputType,
 } from '@/modules/auth/auth.dto';
-import { authService } from '@/modules/auth/auth.service';
+import type { AuthService } from '@/modules/auth/auth.service';
 import type {
   LoginResponseDataType,
   LoginTfaResponseDataType,
@@ -21,8 +21,7 @@ import AppError from '@/shared/utils/api-error';
 import { BaseController } from '@/shared/utils/base-controller';
 
 class AuthController extends BaseController {
-  // eslint-disable-next-line @typescript-eslint/no-useless-constructor
-  constructor() {
+  constructor(private readonly authService: AuthService) {
     super();
   }
 
@@ -32,7 +31,7 @@ class AuthController extends BaseController {
     next
   ) => {
     try {
-      const user: SanitizedUserType = await authService.registerUser(
+      const user: SanitizedUserType = await this.authService.registerUser(
         req.body,
         req.id as string
       );
@@ -58,7 +57,7 @@ class AuthController extends BaseController {
     try {
       const { token } = req.query;
 
-      await authService.verifyEmail(token);
+      await this.authService.verifyEmail(token);
 
       this.response(res, 'S-AUTH.EMAIL_VERIFIED');
     } catch (error) {
@@ -73,7 +72,7 @@ class AuthController extends BaseController {
   ) => {
     try {
       const { email, password } = req.body;
-      const loginResult = await authService.loginUser(email, password);
+      const loginResult = await this.authService.loginUser(email, password);
 
       if (loginResult.tfaRequired) {
         const responseData: LoginTfaResponseDataType = {
@@ -105,7 +104,7 @@ class AuthController extends BaseController {
 
   public logout = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      await authService.loginOut(req.user.userId, req.user.sessionID);
+      await this.authService.loginOut(req.user.userId, req.user.sessionID);
 
       this.response(res, 'S-AUTH.LOGOUT_SUCCESS', undefined, {
         delRefreshToken: true,
@@ -124,7 +123,7 @@ class AuthController extends BaseController {
       const { challengeToken, tfaCode } = req.body;
 
       const { accessToken, refreshToken, refreshExpires } =
-        await authService.verifyTfaLogin(challengeToken, tfaCode);
+        await this.authService.verifyTfaLogin(challengeToken, tfaCode);
 
       this.response(
         res,
@@ -149,7 +148,7 @@ class AuthController extends BaseController {
   ) => {
     try {
       const { email } = req.body;
-      await authService.resendVerificationEmail(email);
+      await this.authService.resendVerificationEmail(email);
       this.response(res, 'S-AUTH.EMAIL_VERIFICATION_RESENT');
     } catch (error) {
       next(error);
@@ -165,7 +164,7 @@ class AuthController extends BaseController {
       const oldRefreshToken = req.cookies[env.COOKIE_REFRESH_NAME] as string;
 
       const { accessToken, refreshToken, refreshExpires } =
-        await authService.sessionRefresh(oldRefreshToken);
+        await this.authService.sessionRefresh(oldRefreshToken);
 
       this.response(
         res,
@@ -217,7 +216,10 @@ class AuthController extends BaseController {
   ) => {
     try {
       const { userId, sessionID } = req.user;
-      const sessions = await authService.listUserSessions(userId, sessionID);
+      const sessions = await this.authService.listUserSessions(
+        userId,
+        sessionID
+      );
       this.response(res, 'S-AUTH.SESSIONS_LISTED', { sessions: sessions });
     } catch (error) {
       next(error);
@@ -241,7 +243,7 @@ class AuthController extends BaseController {
           code: ErrorCodes.AUTH.SESSION_ID_REQUIRED.code,
         });
       }
-      await authService.revokeSession(sessionId, userId);
+      await this.authService.revokeSession(sessionId, userId);
 
       this.response(res, 'S-AUTH.SESSION_REVOKED');
     } catch (error) {
@@ -257,7 +259,7 @@ class AuthController extends BaseController {
     try {
       const { userId, sessionID } = req.user;
 
-      await authService.revokeAllOtherSessions(userId, sessionID);
+      await this.authService.revokeAllOtherSessions(userId, sessionID);
       this.response(res, 'S-AUTH.OTHER_SESSIONS_REVOKED');
     } catch (error) {
       next(error);
@@ -265,6 +267,4 @@ class AuthController extends BaseController {
   };
 }
 
-const authController = new AuthController();
-
-export { authController };
+export { AuthController };

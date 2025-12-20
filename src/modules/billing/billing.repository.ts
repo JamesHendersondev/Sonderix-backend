@@ -70,4 +70,4 @@ class BillingRepository extends BaseRepository {
   }
 }
 
-export const billingRepository = new BillingRepository();
+export { BillingRepository };

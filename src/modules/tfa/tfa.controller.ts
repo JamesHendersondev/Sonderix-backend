@@ -1,11 +1,10 @@
 import type { enableTfaSchemaType } from '@/modules/tfa/tfa.dto';
-import { tfaService } from '@/modules/tfa/tfa.service';
+import type { TfaService } from '@/modules/tfa/tfa.service';
 import type { TypedRequestHandler } from '@/shared/types/express.types';
 import { BaseController } from '@/shared/utils/base-controller';
 
 class TfaController extends BaseController {
-  // eslint-disable-next-line @typescript-eslint/no-useless-constructor
-  constructor() {
+  constructor(private readonly tfaService: TfaService) {
     super();
   }
 
@@ -17,7 +16,7 @@ class TfaController extends BaseController {
     try {
       const userid = req.user.userId;
 
-      const response = await tfaService.initiateTfaSetup(userid);
+      const response = await this.tfaService.initiateTfaSetup(userid);
 
       this.response(res, 'S-TFA.SETUP_INITIATED', {
         qrCodeURL: response.qrCodeURL,
@@ -37,7 +36,7 @@ class TfaController extends BaseController {
       const userid = req.user.userId;
       const { token } = req.body;
 
-      const recoveryCodes = await tfaService.enableTfa(userid, token);
+      const recoveryCodes = await this.tfaService.enableTfa(userid, token);
 
       this.response(res, 'S-TFA.SETUP_COMPLETED', {
         recoveryCodes: recoveryCodes.recoveryCodes,
@@ -48,6 +47,4 @@ class TfaController extends BaseController {
   };
 }
 
-const tfaController = new TfaController();
-
-export { tfaController };
+export { TfaController };

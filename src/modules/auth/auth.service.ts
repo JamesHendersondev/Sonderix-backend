@@ -5,16 +5,16 @@ import { UAParser } from 'ua-parser-js';
 import prisma from '@/lib/prisma';
 import emailQueue from '@/lib/queue';
 import { cacheRepository } from '@/modules/auth/auth.cache';
-import { authRepository } from '@/modules/auth/auth.repository';
+import type { AuthRepository } from '@/modules/auth/auth.repository';
 import type { RegisterUserData } from '@/modules/auth/auth.types';
-import { tfaRepository } from '@/modules/tfa/tfa.repository';
+import type { TfaRepository } from '@/modules/tfa/tfa.repository';
 import { verifyTotpToken } from '@/modules/tfa/tfa.util';
 import type {
   SanitizedUserType,
   SessionDataType,
 } from '@/modules/types/response.type';
-import { userGuardService } from '@/modules/users/user-guard.service';
-import { userRepository } from '@/modules/users/users.repository';
+import type { UserGuardService } from '@/modules/users/user-guard.service';
+import type { UserRepository } from '@/modules/users/users.repository';
 import ErrorCodes from '@/shared/constants/error-codes';
 import AppError from '@/shared/utils/api-error';
 import { BaseService } from '@/shared/utils/base-service';
@@ -36,16 +36,19 @@ type LoginSuccessResult =
     };
 
 class AuthService extends BaseService {
-  // eslint-disable-next-line @typescript-eslint/no-useless-constructor
-  constructor() {
+  constructor(
+    private readonly authRepository: AuthRepository,
+    private readonly tfaRepository: TfaRepository,
+    private readonly userGuardService: UserGuardService,
+    private readonly userRepository: UserRepository
+  ) {
     super();
   }
-
   async registerUser(
     data: RegisterUserData,
     reqID: string
   ): Promise<SanitizedUserType> {
-    if (await userRepository.findFullUser({ email: data.email })) {
+    if (await this.userRepository.findFullUser({ email: data.email })) {
       this.error('E-USER.USER_ALREADY_EXISTS');
     }
 
@@ -55,7 +58,7 @@ class AuthService extends BaseService {
     const hashedToken = tokenUtils.hashToken(token);
     const verificationExpires = new Date(Date.now() + 1000 * 60 * 60 * 24);
 
-    const user = await userRepository.createUserWithVerificationToken({
+    const user = await this.userRepository.createUserWithVerificationToken({
       name: data.name,
       email: data.email,
       hashedPassword: hashedPasswordUtil,
@@ -80,7 +83,7 @@ class AuthService extends BaseService {
     email: string,
     password: string
   ): Promise<LoginSuccessResult> {
-    const user = await userGuardService.requireUser({ email: email });
+    const user = await this.userGuardService.requireUser({ email: email });
 
     if (!user.emailVerified) {
       this.error('E-AUTH.EMAIL_NOT_VERIFIED');
@@ -95,14 +98,14 @@ class AuthService extends BaseService {
       this.error('E-AUTH.INVALID_PASSWORD');
     }
 
-    const authenticator = await tfaRepository.findAuthenticatorByUserId(
+    const authenticator = await this.tfaRepository.findAuthenticatorByUserId(
       user.id
     );
     const hasActiveTfa = authenticator?.active === true;
 
     const refreshToken = cryptoModel.generateRefreshToken();
     const hashedRefreshToken = cryptoModel.hmacHash(refreshToken);
-    const session = await authRepository.createSession(
+    const session = await this.authRepository.createSession(
       user.id,
       hashedRefreshToken
     );
@@ -130,11 +133,11 @@ class AuthService extends BaseService {
   }
 
   async loginOut(userId: string, sessionId: string): Promise<void> {
-    const session = await authRepository.findSessionBySessionId(sessionId);
+    const session = await this.authRepository.findSessionBySessionId(sessionId);
     if (!session || session.userId !== userId) {
       this.error('E-AUTH.SESSION_NOT_FOUND');
     }
-    await authRepository.deleteSession(session.id);
+    await this.authRepository.deleteSession(session.id);
     await cacheRepository.clearSessionCache(session.id);
   }
 
@@ -142,7 +145,7 @@ class AuthService extends BaseService {
     const hashedToken = tokenUtils.hashToken(token);
     await prisma.$transaction(async (tx) => {
       const { userId, purpose, unconfirmedEmail } =
-        await userRepository.findAndDeleteToken(
+        await this.userRepository.findAndDeleteToken(
           hashedToken,
           ['EMAIL_VERIFICATION', 'EMAIL_CHANGE_VERIFICATION'],
           tx
@@ -153,17 +156,17 @@ class AuthService extends BaseService {
           this.error('E-USER.NEW_EMAIL_NOT_FOUND');
         }
 
-        await userRepository.updateEmail(userId, unconfirmedEmail, tx);
+        await this.userRepository.updateEmail(userId, unconfirmedEmail, tx);
       }
 
       if (purpose === 'EMAIL_VERIFICATION') {
-        await userRepository.updateVerificationState(userId, tx);
+        await this.userRepository.updateVerificationState(userId, tx);
       }
     });
   }
 
   async resendVerificationEmail(email: string): Promise<void> {
-    const user = await userGuardService.requireUser({ email: email });
+    const user = await this.userGuardService.requireUser({ email: email });
 
     if (user.emailVerified) {
       this.error('E-AUTH.EMAIL_ALREADY_VERIFIED');
@@ -172,7 +175,7 @@ class AuthService extends BaseService {
     const token = tokenUtils.generateToken();
     const hashedToken = tokenUtils.hashToken(token);
 
-    await userRepository.createVerificationToken({
+    await this.userRepository.createVerificationToken({
       userID: user.id,
       email: user.email,
       token: hashedToken,
@@ -201,7 +204,7 @@ class AuthService extends BaseService {
         this.error('E-AUTH.INVALID_TOKEN');
       }
 
-      const oldSession = await authRepository.findSessionBySessionId(
+      const oldSession = await this.authRepository.findSessionBySessionId(
         payload.sid
       );
 
@@ -209,7 +212,7 @@ class AuthService extends BaseService {
         this.error('E-AUTH.SESSION_NOT_FOUND');
       }
 
-      const userAuthRecord = await tfaRepository.findAuthenticatorByUserId(
+      const userAuthRecord = await this.tfaRepository.findAuthenticatorByUserId(
         oldSession.userId
       );
 
@@ -229,11 +232,11 @@ class AuthService extends BaseService {
         this.error('E-AUTH.INVALID_OTP');
       }
 
-      await authRepository.deleteSession(oldSession.id);
+      await this.authRepository.deleteSession(oldSession.id);
 
       const refreshToken = cryptoModel.generateRefreshToken();
       const hashedRefreshToken = cryptoModel.hmacHash(refreshToken);
-      const session = await authRepository.createSession(
+      const session = await this.authRepository.createSession(
         oldSession.userId,
         hashedRefreshToken
       );
@@ -279,7 +282,7 @@ class AuthService extends BaseService {
 
     const oldHashedRefreshToken = cryptoModel.hmacHash(refreshToken);
 
-    const oldSession = await authRepository.findSessionByToken(
+    const oldSession = await this.authRepository.findSessionByToken(
       oldHashedRefreshToken
     );
 
@@ -290,14 +293,14 @@ class AuthService extends BaseService {
     const shouldInvalidate = isBefore(oldSession.expires, new Date());
 
     if (shouldInvalidate) {
-      await authRepository.deleteSession(oldSession.id);
+      await this.authRepository.deleteSession(oldSession.id);
       this.error('E-AUTH.REFRESH_TOKEN_EXPIRED');
     }
 
     const newRefreshToken = cryptoModel.generateRefreshToken();
     const hashedRefreshToken = cryptoModel.hmacHash(newRefreshToken);
 
-    const session = await authRepository.createSession(
+    const session = await this.authRepository.createSession(
       oldSession.userId,
       hashedRefreshToken
     );
@@ -317,7 +320,8 @@ class AuthService extends BaseService {
         rotationCounter: oldSession.rotationCounter + 1,
       };
 
-      const newSession = await authRepository.updateSession(newSessionData);
+      const newSession =
+        await this.authRepository.updateSession(newSessionData);
 
       if (!newSession) {
         this.error('E-AUTH.SESSION_NOT_FOUND');
@@ -342,7 +346,8 @@ class AuthService extends BaseService {
           rotationCounter: oldSession.rotationCounter + 1,
         };
 
-        const newSession = await authRepository.updateSession(newSessionData);
+        const newSession =
+          await this.authRepository.updateSession(newSessionData);
 
         if (!newSession) {
           this.error('E-AUTH.SESSION_NOT_FOUND');
@@ -354,11 +359,11 @@ class AuthService extends BaseService {
           refreshExpires: newSession.expires,
         };
       } else {
-        await authRepository.deleteSession(oldSession.id);
+        await this.authRepository.deleteSession(oldSession.id);
         this.error('E-AUTH.REFRESH_TOKEN_NOT_FOUND');
       }
     } else {
-      await authRepository.deleteSession(oldSession.id);
+      await this.authRepository.deleteSession(oldSession.id);
       this.error('E-AUTH.REFRESH_TOKEN_NOT_FOUND');
     }
 
@@ -370,7 +375,7 @@ class AuthService extends BaseService {
     userId: string,
     currentSessionId: string
   ): Promise<SessionDataType[]> {
-    const session = await authRepository.findSessionsByUserId(userId);
+    const session = await this.authRepository.findSessionsByUserId(userId);
 
     const newSession: SessionDataType[] = [];
 
@@ -405,7 +410,7 @@ class AuthService extends BaseService {
     sessionIdToRevoke: string,
     requestingUserId: string
   ): Promise<void> {
-    await authRepository.deleteSessionByIdAndUserId(
+    await this.authRepository.deleteSessionByIdAndUserId(
       sessionIdToRevoke,
       requestingUserId
     );
@@ -415,13 +420,11 @@ class AuthService extends BaseService {
     userId: string,
     currentSessionId: string
   ): Promise<void> {
-    await authRepository.deleteAllUserSessionsExceptCurrent(
+    await this.authRepository.deleteAllUserSessionsExceptCurrent(
       userId,
       currentSessionId
     );
   }
 }
 
-const authService = new AuthService();
-
-export { authService };
+export { AuthService };

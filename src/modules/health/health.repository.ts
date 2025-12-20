@@ -30,5 +30,5 @@ class HealthRepository extends BaseRepository {
   }
 }
 
-export const healthRepository = new HealthRepository();
+export { HealthRepository };
 export type { HealthCheckResult };

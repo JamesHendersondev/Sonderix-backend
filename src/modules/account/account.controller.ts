@@ -2,13 +2,12 @@ import type {
   forgotPasswordInputType,
   PasswordResetInputType,
 } from '@/modules/account/account.dto';
-import { accountService } from '@/modules/account/account.service';
+import type { AccountService } from '@/modules/account/account.service';
 import type { TypedRequestHandler } from '@/shared/types/express.types';
 import { BaseController } from '@/shared/utils/base-controller';
 
 class AccountController extends BaseController {
-  // eslint-disable-next-line @typescript-eslint/no-useless-constructor
-  constructor() {
+  constructor(private readonly accountService: AccountService) {
     super();
   }
 
@@ -16,7 +15,10 @@ class AccountController extends BaseController {
     async (req, res, next) => {
       try {
         const { email } = req.body;
-        await accountService.passwordResetVerification(email, req.id as string);
+        await this.accountService.passwordResetVerification(
+          email,
+          req.id as string
+        );
         this.response(res, 'S-ACCOUNT.PASSWORD_RESET_REQUESTED');
       } catch (error) {
         next(error);
@@ -30,7 +32,7 @@ class AccountController extends BaseController {
   ) => {
     try {
       const { token, password } = req.body;
-      await accountService.resetPassword(token, password);
+      await this.accountService.resetPassword(token, password);
 
       this.response(res, 'S-ACCOUNT.PASSWORD_RESET_COMPLETED', undefined, {
         delRefreshToken: true,
@@ -41,6 +43,4 @@ class AccountController extends BaseController {
   };
 }
 
-const accountController = new AccountController();
-
-export { accountController };
+export { AccountController };

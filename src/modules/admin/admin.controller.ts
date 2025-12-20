@@ -1,19 +1,18 @@
 import type { RequestHandler } from 'express';
 
 import type { UserQueryInput } from '@/modules/admin/admin.dto';
-import { adminService } from '@/modules/admin/admin.service';
+import type { AdminService } from '@/modules/admin/admin.service';
 import { BaseController } from '@/shared/utils/base-controller';
 
 class AdminController extends BaseController {
-  // eslint-disable-next-line @typescript-eslint/no-useless-constructor
-  constructor() {
+  constructor(private readonly adminService: AdminService) {
     super();
   }
 
   public listUsers: RequestHandler = async (req, res, next) => {
     try {
       const query = req.query as unknown as UserQueryInput['query'];
-      const response = await adminService.listUsers(query);
+      const response = await this.adminService.listUsers(query);
 
       this.response(res, 'S-ADMIN.USERS_LISTED', response);
     } catch (error) {
@@ -22,6 +21,4 @@ class AdminController extends BaseController {
   };
 }
 
-const adminController = new AdminController();
-
-export { adminController };
+export { AdminController };

@@ -1,8 +1,8 @@
 import emailQueue from '@/lib/queue';
 import type { SanitizedUserType } from '@/modules/types/response.type';
-import { userGuardService } from '@/modules/users/user-guard.service';
+import type { UserGuardService } from '@/modules/users/user-guard.service';
 import type { ConfirmAvatarUploadSchemaType } from '@/modules/users/users.dto';
-import { userRepository } from '@/modules/users/users.repository';
+import type { UserRepository } from '@/modules/users/users.repository';
 import ErrorCodes from '@/shared/constants/error-codes';
 import AppError from '@/shared/utils/api-error';
 import { BaseService } from '@/shared/utils/base-service';
@@ -23,14 +23,16 @@ import * as tokenUtils from '@/shared/utils/verification-token';
 type ConfirmAvatarUploadPayload = ConfirmAvatarUploadSchemaType['body'];
 
 class UserService extends BaseService {
-  // eslint-disable-next-line @typescript-eslint/no-useless-constructor
-  constructor() {
+  constructor(
+    private readonly userGuardService: UserGuardService,
+    private readonly userRepository: UserRepository
+  ) {
     super();
   }
 
   async getUserProfile(userId: string): Promise<SanitizedUserType> {
     try {
-      const user = await userGuardService.requireUser({
+      const user = await this.userGuardService.requireUser({
         userId,
       });
 
@@ -63,7 +65,7 @@ class UserService extends BaseService {
     userID: string,
     name: string
   ): Promise<SanitizedUserType> {
-    const updatedUser = await userRepository.updateUser(userID, {
+    const updatedUser = await this.userRepository.updateUser(userID, {
       name,
     });
     return updatedUser;
@@ -112,7 +114,7 @@ class UserService extends BaseService {
       this.error('E-VALIDATION.INVALID_IMAGE_FORMAT');
     }
 
-    const updatedUser = await userRepository.updateUser(userId, {
+    const updatedUser = await this.userRepository.updateUser(userId, {
       avatarUrl: assetDetails.secureUrl,
     });
 
@@ -126,7 +128,7 @@ class UserService extends BaseService {
     newPassword: string
   ): Promise<void> {
     try {
-      const user = await userGuardService.requireUser({ userId });
+      const user = await this.userGuardService.requireUser({ userId });
 
       const isValidPassword = await passwordUtils.comparePassword(
         currentPassword,
@@ -139,7 +141,7 @@ class UserService extends BaseService {
 
       const newHashedPassword = await passwordUtils.hashPassword(newPassword);
 
-      await userRepository.updateUserPassword(
+      await this.userRepository.updateUserPassword(
         userId,
         newHashedPassword,
         sessionId
@@ -167,7 +169,7 @@ class UserService extends BaseService {
     currentPassword: string
   ): Promise<void> {
     try {
-      const user = await userGuardService.requireUser({ userId });
+      const user = await this.userGuardService.requireUser({ userId });
 
       const isValidPassword = await passwordUtils.comparePassword(
         currentPassword,
@@ -178,7 +180,7 @@ class UserService extends BaseService {
         this.error('E-AUTH.INVALID_PASSWORD');
       }
 
-      const idUserWithEmail = await userRepository.findFullUser({
+      const idUserWithEmail = await this.userRepository.findFullUser({
         email: newEmail,
       });
 
@@ -186,13 +188,13 @@ class UserService extends BaseService {
         this.error('E-USER.USER_ALREADY_EXISTS');
       }
 
-      await userRepository.updateEmailPending(user.id, newEmail);
+      await this.userRepository.updateEmailPending(user.id, newEmail);
 
       const token = tokenUtils.generateToken();
       const hashedToken = tokenUtils.hashToken(token);
       const verificationExpires = new Date(Date.now() + 1000 * 60 * 60 * 24);
 
-      await userRepository.createNewVerificationToken(
+      await this.userRepository.createNewVerificationToken(
         user.id,
         hashedToken,
         verificationExpires,
@@ -222,6 +224,4 @@ class UserService extends BaseService {
   }
 }
 
-const userService = new UserService();
-
-export { userService };
+export { UserService };

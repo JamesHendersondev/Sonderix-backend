@@ -1,6 +1,6 @@
 import express from 'express';
 
-import { authController } from '@/modules/auth/auth.controller';
+import { authController } from '@/dependencies';
 import * as validateSchema from '@/modules/auth/auth.dto';
 import authMiddleware from '@/shared/middleware/auth.middleware';
 import validate from '@/shared/middleware/validate.middleware';
