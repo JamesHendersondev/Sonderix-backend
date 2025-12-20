@@ -1,15 +1,18 @@
 import { authenticator } from 'otplib';
+import request from 'supertest';
 import createTestAccount from 'tests/helpers/auth.helper';
 import { describe, expect, it } from 'vitest';
 
+import app from '@/app';
+
 import validateResponse from '../utils/responseValidate';
-import request from '../utils/Wrapper/request';
 
 describe('Test Suite for 2FA Setup', () => {
   it('should successfully set up TOTP for a user', async () => {
     const userData = await createTestAccount();
     const cookieHeader = `${userData.refreshTokenCookie}; ${userData.csrfCookie}`;
-    const res = await request('tfa.setup')
+    const res = await request(app)
+      .post('/tfa/setup')
       .set('Authorization', userData.accessToken)
       .set('Cookie', cookieHeader)
       .set('X-CSRF-Token', userData.csrfToken);
@@ -18,7 +21,8 @@ describe('Test Suite for 2FA Setup', () => {
   it('should successfully enable TOTP for a user', async () => {
     const userData = await createTestAccount();
     const cookieHeader = `${userData.refreshTokenCookie}; ${userData.csrfCookie}`;
-    const res = await request('tfa.setup')
+    const res = await request(app)
+      .post('/tfa/setup')
       .set('Authorization', userData.accessToken)
       .set('Cookie', cookieHeader)
       .set('X-CSRF-Token', userData.csrfToken);
@@ -30,7 +34,8 @@ describe('Test Suite for 2FA Setup', () => {
     const secret = res.body.data.manualEntryCode as string;
     const token = authenticator.generate(secret);
 
-    const res_2 = await request('tfa.enable')
+    const res_2 = await request(app)
+      .post('/tfa/enable')
       .set('Authorization', userData.accessToken)
       .set('Cookie', cookieHeader)
       .set('X-CSRF-Token', userData.csrfToken)
@@ -44,12 +49,14 @@ describe('Test Suite for 2FA Setup', () => {
   it('should sendError Duplicate set up TOTP for a same user', async () => {
     const userData = await createTestAccount();
     const cookieHeader = `${userData.refreshTokenCookie}; ${userData.csrfCookie}`;
-    const res = await request('tfa.setup')
+    const res = await request(app)
+      .post('/tfa/setup')
       .set('Authorization', userData.accessToken)
       .set('Cookie', cookieHeader)
       .set('X-CSRF-Token', userData.csrfToken);
 
-    const res_2 = await request('tfa.setup')
+    const res_2 = await request(app)
+      .post('/tfa/setup')
       .set('Authorization', userData.accessToken)
       .set('Cookie', cookieHeader)
       .set('X-CSRF-Token', userData.csrfToken);
@@ -59,7 +66,8 @@ describe('Test Suite for 2FA Setup', () => {
     const secret = res.body.data.manualEntryCode as string;
     const token = authenticator.generate(secret);
 
-    const res_3 = await request('tfa.enable')
+    const res_3 = await request(app)
+      .post('/tfa/enable')
       .set('Authorization', userData.accessToken)
       .set('Cookie', cookieHeader)
       .set('X-CSRF-Token', userData.csrfToken)
@@ -67,7 +75,8 @@ describe('Test Suite for 2FA Setup', () => {
         token: token,
       });
 
-    const res_4 = await request('tfa.enable')
+    const res_4 = await request(app)
+      .post('/tfa/enable')
       .set('Authorization', userData.accessToken)
       .set('Cookie', cookieHeader)
       .set('X-CSRF-Token', userData.csrfToken)
