@@ -1,3 +1,5 @@
+import { injectable } from 'tsyringe';
+
 import type { TfaRepository } from '@/modules/tfa/tfa.repository';
 import {
   generateOtpAuthUrl,
@@ -9,6 +11,7 @@ import { BaseService } from '@/shared/utils/base-service';
 import { decrypt, encrypt, generateRecoveryCodes } from '@/shared/utils/crypto';
 import { hashPassword } from '@/shared/utils/password';
 
+@injectable()
 class TfaService extends BaseService {
   constructor(
     private readonly userGuardService: UserGuardService,

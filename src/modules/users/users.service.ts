@@ -1,3 +1,5 @@
+import { injectable } from 'tsyringe';
+
 import emailQueue from '@/lib/queue';
 import type { SanitizedUserType } from '@/modules/types/response.type';
 import type { UserGuardService } from '@/modules/users/user-guard.service';
@@ -22,6 +24,7 @@ import * as tokenUtils from '@/shared/utils/verification-token';
 
 type ConfirmAvatarUploadPayload = ConfirmAvatarUploadSchemaType['body'];
 
+@injectable()
 class UserService extends BaseService {
   constructor(
     private readonly userGuardService: UserGuardService,

@@ -1,5 +1,6 @@
 import { Plan, SubscriptionStatus } from '@prisma/client';
 import type Stripe from 'stripe';
+import { injectable } from 'tsyringe';
 
 import { env } from '@/config/env';
 import { FRONTEND_ROUTES } from '@/config/frontend-urls';
@@ -14,6 +15,7 @@ type StripeSubscriptionStatus = Stripe.Subscription.Status;
 type SubscriptionItem = Stripe.SubscriptionItem;
 type SubscriptionEventPayload = Stripe.Subscription | undefined;
 
+@injectable()
 class BillingService extends BaseService {
   constructor(
     private readonly billingRepository: BillingRepository,

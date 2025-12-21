@@ -1,3 +1,5 @@
+import { injectable } from 'tsyringe';
+
 import prisma from '@/lib/prisma';
 import emailQueue from '@/lib/queue';
 import type { UserGuardService } from '@/modules/users/user-guard.service';
@@ -6,6 +8,7 @@ import { BaseService } from '@/shared/utils/base-service';
 import * as passwordUtils from '@/shared/utils/password';
 import * as tokenUtils from '@/shared/utils/verification-token';
 
+@injectable()
 class AccountService extends BaseService {
   constructor(
     private readonly userGuardService: UserGuardService,

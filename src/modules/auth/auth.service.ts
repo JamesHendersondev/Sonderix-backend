@@ -1,5 +1,6 @@
 import type { Session } from '@prisma/client';
 import { addSeconds, isAfter, isBefore } from 'date-fns';
+import { injectable } from 'tsyringe';
 import { UAParser } from 'ua-parser-js';
 
 import prisma from '@/lib/prisma';
@@ -35,6 +36,7 @@ type LoginSuccessResult =
       challengeToken: string;
     };
 
+@injectable()
 class AuthService extends BaseService {
   constructor(
     private readonly authRepository: AuthRepository,
