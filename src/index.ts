@@ -1,3 +1,5 @@
+import 'reflect-metadata';
+
 import { type Server } from 'http';
 
 import app from '@/app';
