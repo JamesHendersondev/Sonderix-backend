@@ -1,10 +1,8 @@
 import type { Prisma } from '@prisma/client';
-import { injectable } from 'tsyringe';
+import { inject, injectable } from 'tsyringe';
 
-import type {
-  FindFullUserType,
-  UserRepository,
-} from '@/modules/users/users.repository';
+import type { FindFullUserType } from '@/modules/users/users.repository';
+import { UserRepository } from '@/modules/users/users.repository';
 import ErrorCodes from '@/shared/constants/error-codes';
 import AppError from '@/shared/utils/api-error';
 
@@ -12,7 +10,7 @@ import AppError from '@/shared/utils/api-error';
 class UserGuardService {
   private readonly userRepository: UserRepository;
 
-  constructor(userRepository: UserRepository) {
+  constructor(@inject(UserRepository) userRepository: UserRepository) {
     this.userRepository = userRepository;
   }
 

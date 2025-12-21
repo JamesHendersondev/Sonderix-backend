@@ -1,10 +1,8 @@
 import type { Request, Response } from 'express';
-import { injectable } from 'tsyringe';
+import { inject, injectable } from 'tsyringe';
 
-import type {
-  HealthCheckResult,
-  HealthRepository,
-} from '@/modules/health/health.repository';
+import type { HealthCheckResult } from '@/modules/health/health.repository';
+import { HealthRepository } from '@/modules/health/health.repository';
 import { BaseController } from '@/shared/utils/base-controller';
 
 type DependencyCheck = HealthCheckResult & {
@@ -13,7 +11,10 @@ type DependencyCheck = HealthCheckResult & {
 
 @injectable()
 class HealthController extends BaseController {
-  constructor(private readonly healthRepository: HealthRepository) {
+  constructor(
+    @inject(HealthRepository)
+    private readonly healthRepository: HealthRepository
+  ) {
     super();
   }
 

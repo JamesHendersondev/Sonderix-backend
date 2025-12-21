@@ -1,13 +1,15 @@
-import { injectable } from 'tsyringe';
+import { inject, injectable } from 'tsyringe';
 
-import type { AdminRepository } from '@/modules/admin/admin.repository';
+import { AdminRepository } from '@/modules/admin/admin.repository';
 import type { QueryOptions } from '@/modules/admin/admin.types';
 import type { ListUsersResponseDataType } from '@/modules/types/response.type';
 import { BaseService } from '@/shared/utils/base-service';
 
 @injectable()
 class AdminService extends BaseService {
-  constructor(private readonly adminRepository: AdminRepository) {
+  constructor(
+    @inject(AdminRepository) private readonly adminRepository: AdminRepository
+  ) {
     super();
   }
 

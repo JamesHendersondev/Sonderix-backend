@@ -8,7 +8,7 @@ import authorizationMiddleware from '@/shared/middleware/authorize.middleware';
 import validate from '@/shared/middleware/validate.middleware';
 
 const router = express.Router();
-const adminController = container.resolve(AdminController);
+const getAdminController = () => container.resolve(AdminController);
 
 /**
  * @openapi
@@ -132,7 +132,7 @@ router.get(
   authMiddleware,
   authorizationMiddleware(['ADMIN']),
   validate(userQuerySchema),
-  adminController.listUsers
+  (req, res, next) => getAdminController().listUsers(req, res, next)
 );
 
 export default router;

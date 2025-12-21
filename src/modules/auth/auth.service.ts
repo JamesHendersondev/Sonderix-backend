@@ -1,21 +1,21 @@
 import type { Session } from '@prisma/client';
 import { addSeconds, isAfter, isBefore } from 'date-fns';
-import { injectable } from 'tsyringe';
+import { inject, injectable } from 'tsyringe';
 import { UAParser } from 'ua-parser-js';
 
 import prisma from '@/lib/prisma';
 import emailQueue from '@/lib/queue';
 import { cacheRepository } from '@/modules/auth/auth.cache';
-import type { AuthRepository } from '@/modules/auth/auth.repository';
+import { AuthRepository } from '@/modules/auth/auth.repository';
 import type { RegisterUserData } from '@/modules/auth/auth.types';
-import type { TfaRepository } from '@/modules/tfa/tfa.repository';
+import { TfaRepository } from '@/modules/tfa/tfa.repository';
 import { verifyTotpToken } from '@/modules/tfa/tfa.util';
 import type {
   SanitizedUserType,
   SessionDataType,
 } from '@/modules/types/response.type';
-import type { UserGuardService } from '@/modules/users/user-guard.service';
-import type { UserRepository } from '@/modules/users/users.repository';
+import { UserGuardService } from '@/modules/users/user-guard.service';
+import { UserRepository } from '@/modules/users/users.repository';
 import ErrorCodes from '@/shared/constants/error-codes';
 import AppError from '@/shared/utils/api-error';
 import { BaseService } from '@/shared/utils/base-service';
@@ -39,10 +39,11 @@ type LoginSuccessResult =
 @injectable()
 class AuthService extends BaseService {
   constructor(
-    private readonly authRepository: AuthRepository,
-    private readonly tfaRepository: TfaRepository,
+    @inject(AuthRepository) private readonly authRepository: AuthRepository,
+    @inject(TfaRepository) private readonly tfaRepository: TfaRepository,
+    @inject(UserGuardService)
     private readonly userGuardService: UserGuardService,
-    private readonly userRepository: UserRepository
+    @inject(UserRepository) private readonly userRepository: UserRepository
   ) {
     super();
   }

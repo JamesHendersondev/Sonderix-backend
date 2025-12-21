@@ -7,7 +7,7 @@ import authMiddleware from '@/shared/middleware/auth.middleware';
 import validate from '@/shared/middleware/validate.middleware';
 
 const router = express.Router();
-const authController = container.resolve(AuthController);
+const getAuthController = () => container.resolve(AuthController);
 
 /**
  * @openapi
@@ -68,7 +68,7 @@ const authController = container.resolve(AuthController);
 router.post(
   '/register',
   validate(validateSchema.registerUserSchema),
-  authController.register
+  (req, res, next) => getAuthController().register(req, res, next)
 );
 
 /**
@@ -113,7 +113,7 @@ router.post(
 router.get(
   '/verify-email',
   validate(validateSchema.verifyEmailSchema),
-  authController.verifyEmail
+  (req, res, next) => getAuthController().verifyEmail(req as never, res, next)
 );
 
 /**
@@ -187,10 +187,8 @@ router.get(
  *             schema:
  *               $ref: '#/components/schemas/ErrorResponse'
  */
-router.post(
-  '/login',
-  validate(validateSchema.loginSchema),
-  authController.login
+router.post('/login', validate(validateSchema.loginSchema), (req, res, next) =>
+  getAuthController().login(req, res, next)
 );
 
 /**
@@ -243,7 +241,7 @@ router.post(
 router.post(
   '/verify-2fa',
   validate(validateSchema.verify2fa),
-  authController.verify2fa
+  (req, res, next) => getAuthController().verify2fa(req, res, next)
 );
 
 /**
@@ -293,7 +291,7 @@ router.post(
 router.post(
   '/resend-verification',
   validate(validateSchema.resendEmailSchema),
-  authController.reSendEmailVerify
+  (req, res, next) => getAuthController().reSendEmailVerify(req, res, next)
 );
 
 /**
@@ -334,7 +332,9 @@ router.post(
  *             schema:
  *               $ref: '#/components/schemas/ErrorResponse'
  */
-router.post('/refresh', authController.refreshSession);
+router.post('/refresh', async (req, res, next) =>
+  getAuthController().refreshSession(req, res, next)
+);
 
 /**
  * @openapi
@@ -370,7 +370,9 @@ router.post('/refresh', authController.refreshSession);
  *             schema:
  *               $ref: '#/components/schemas/ErrorResponse'
  */
-router.get('/csrf-token', authMiddleware, authController.getCsrfToken);
+router.get('/csrf-token', authMiddleware, (req, res, next) =>
+  getAuthController().getCsrfToken(req, res, next)
+);
 
 /**
  * @openapi
@@ -400,7 +402,9 @@ router.get('/csrf-token', authMiddleware, authController.getCsrfToken);
  *             schema:
  *               $ref: '#/components/schemas/ErrorResponse'
  */
-router.post('/logout', authMiddleware, authController.logout);
+router.post('/logout', authMiddleware, async (req, res, next) =>
+  getAuthController().logout(req, res, next)
+);
 
 /**
  * @openapi
@@ -444,8 +448,9 @@ router.post('/logout', authMiddleware, authController.logout);
  *                       isCurrent:
  *                         type: boolean
  */
-
-router.get('/sessions', authMiddleware, authController.listSessions);
+router.get('/sessions', authMiddleware, async (req, res, next) =>
+  getAuthController().listSessions(req, res, next)
+);
 
 /**
  * @openapi
@@ -460,11 +465,8 @@ router.get('/sessions', authMiddleware, authController.listSessions);
  *       '200':
  *         description: given specific session has been deleted.
  */
-
-router.delete(
-  '/sessions/:sessionId',
-  authMiddleware,
-  authController.revokeSession
+router.delete('/sessions/:sessionId', authMiddleware, async (req, res, next) =>
+  getAuthController().revokeSession(req, res, next)
 );
 
 /**
@@ -480,10 +482,8 @@ router.delete(
  *       '204':
  *         description: all session without current session
  */
-router.post(
-  '/sessions/others',
-  authMiddleware,
-  authController.revokeAllOtherSessions
+router.post('/sessions/others', authMiddleware, async (req, res, next) =>
+  getAuthController().revokeAllOtherSessions(req, res, next)
 );
 
 export default router;

@@ -1,14 +1,14 @@
 import { Plan, SubscriptionStatus } from '@prisma/client';
 import type Stripe from 'stripe';
-import { injectable } from 'tsyringe';
+import { inject, injectable } from 'tsyringe';
 
 import { env } from '@/config/env';
 import { FRONTEND_ROUTES } from '@/config/frontend-urls';
 import { stripe } from '@/config/stripe';
 import { logger } from '@/lib/logger';
-import type { BillingRepository } from '@/modules/billing/billing.repository';
-import type { UserGuardService } from '@/modules/users/user-guard.service';
-import type { UserRepository } from '@/modules/users/users.repository';
+import { BillingRepository } from '@/modules/billing/billing.repository';
+import { UserGuardService } from '@/modules/users/user-guard.service';
+import { UserRepository } from '@/modules/users/users.repository';
 import { BaseService } from '@/shared/utils/base-service';
 
 type StripeSubscriptionStatus = Stripe.Subscription.Status;
@@ -18,9 +18,11 @@ type SubscriptionEventPayload = Stripe.Subscription | undefined;
 @injectable()
 class BillingService extends BaseService {
   constructor(
+    @inject(BillingRepository)
     private readonly billingRepository: BillingRepository,
+    @inject(UserGuardService)
     private readonly userGuardService: UserGuardService,
-    private readonly userRepository: UserRepository
+    @inject(UserRepository) private readonly userRepository: UserRepository
   ) {
     super();
   }

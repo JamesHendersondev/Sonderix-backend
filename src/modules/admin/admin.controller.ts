@@ -1,13 +1,15 @@
 import type { RequestHandler } from 'express';
-import { injectable } from 'tsyringe';
+import { inject, injectable } from 'tsyringe';
 
 import type { UserQueryInput } from '@/modules/admin/admin.dto';
-import type { AdminService } from '@/modules/admin/admin.service';
+import { AdminService } from '@/modules/admin/admin.service';
 import { BaseController } from '@/shared/utils/base-controller';
 
 @injectable()
 class AdminController extends BaseController {
-  constructor(private readonly adminService: AdminService) {
+  constructor(
+    @inject(AdminService) private readonly adminService: AdminService
+  ) {
     super();
   }
 

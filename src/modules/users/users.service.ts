@@ -1,10 +1,10 @@
-import { injectable } from 'tsyringe';
+import { inject, injectable } from 'tsyringe';
 
 import emailQueue from '@/lib/queue';
 import type { SanitizedUserType } from '@/modules/types/response.type';
-import type { UserGuardService } from '@/modules/users/user-guard.service';
+import { UserGuardService } from '@/modules/users/user-guard.service';
 import type { ConfirmAvatarUploadSchemaType } from '@/modules/users/users.dto';
-import type { UserRepository } from '@/modules/users/users.repository';
+import { UserRepository } from '@/modules/users/users.repository';
 import ErrorCodes from '@/shared/constants/error-codes';
 import AppError from '@/shared/utils/api-error';
 import { BaseService } from '@/shared/utils/base-service';
@@ -27,8 +27,9 @@ type ConfirmAvatarUploadPayload = ConfirmAvatarUploadSchemaType['body'];
 @injectable()
 class UserService extends BaseService {
   constructor(
+    @inject(UserGuardService)
     private readonly userGuardService: UserGuardService,
-    private readonly userRepository: UserRepository
+    @inject(UserRepository) private readonly userRepository: UserRepository
   ) {
     super();
   }

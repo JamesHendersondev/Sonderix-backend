@@ -1,3 +1,6 @@
+import 'reflect-metadata';
+import '@/container';
+
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import type { Request, Response } from 'express';
@@ -29,7 +32,7 @@ if (!env.CORS_ORIGIN) {
 }
 
 const app = express();
-const billingController = container.resolve(BillingController);
+const getBillingController = () => container.resolve(BillingController);
 app.set('trust proxy', 1);
 
 app.use(metricsMiddleware);
@@ -40,9 +43,9 @@ app.use(helmet());
 app.use(cors({ origin, credentials: true }));
 
 app.post(
-  '/api/v1/billing/stripe',
+  `${env.DEFAULT_BASE_PATH}/billing/stripe`,
   express.raw({ type: 'application/json' }),
-  billingController.handleStripeWebhook
+  (req, res, next) => getBillingController().handleStripeWebhook(req, res, next)
 );
 
 app.use(express.json());
@@ -64,7 +67,7 @@ apiV1Router.use('/admin', rateLimiterMiddleware('apiLimiter'), adminRouter);
 apiV1Router.use('/billing', rateLimiterMiddleware('apiLimiter'), billingRouter);
 
 // Mount the versioned API router onto the main app
-app.use('/api/v1', apiV1Router);
+app.use(env.DEFAULT_BASE_PATH, apiV1Router);
 
 app.get('/metrics', async (_req: Request, res: Response) => {
   try {

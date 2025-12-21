@@ -1,5 +1,5 @@
 import type { NextFunction, Request, Response } from 'express';
-import { injectable } from 'tsyringe';
+import { inject, injectable } from 'tsyringe';
 
 import { env } from '@/config/env';
 import type {
@@ -9,7 +9,7 @@ import type {
   verify2faType,
   VerifyEmailInputType,
 } from '@/modules/auth/auth.dto';
-import type { AuthService } from '@/modules/auth/auth.service';
+import { AuthService } from '@/modules/auth/auth.service';
 import type {
   LoginResponseDataType,
   LoginTfaResponseDataType,
@@ -23,7 +23,7 @@ import { BaseController } from '@/shared/utils/base-controller';
 
 @injectable()
 class AuthController extends BaseController {
-  constructor(private readonly authService: AuthService) {
+  constructor(@inject(AuthService) private readonly authService: AuthService) {
     super();
   }
 
@@ -180,7 +180,6 @@ class AuthController extends BaseController {
         }
       );
     } catch (error) {
-      // Manually clear cookie on error since BaseController only handles success responses
       res.clearCookie(env.COOKIE_REFRESH_NAME, {
         httpOnly: true,
         secure: env.COOKIE_SECURE,

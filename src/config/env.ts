@@ -187,6 +187,7 @@ const envSchema = z.object({
 
   // test
   TEST_DEFAULT_BASE_PATH: z.string().default('/api/v1'),
+  DEFAULT_BASE_PATH: z.string().default('/api/v1'),
 });
 
 const parsedEnv = envSchema.safeParse(process.env);

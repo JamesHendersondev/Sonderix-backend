@@ -1,12 +1,12 @@
-import { injectable } from 'tsyringe';
+import { inject, injectable } from 'tsyringe';
 
-import type { TfaRepository } from '@/modules/tfa/tfa.repository';
+import { TfaRepository } from '@/modules/tfa/tfa.repository';
 import {
   generateOtpAuthUrl,
   generateTotpSecret,
   verifyTotpToken,
 } from '@/modules/tfa/tfa.util';
-import type { UserGuardService } from '@/modules/users/user-guard.service';
+import { UserGuardService } from '@/modules/users/user-guard.service';
 import { BaseService } from '@/shared/utils/base-service';
 import { decrypt, encrypt, generateRecoveryCodes } from '@/shared/utils/crypto';
 import { hashPassword } from '@/shared/utils/password';
@@ -14,8 +14,9 @@ import { hashPassword } from '@/shared/utils/password';
 @injectable()
 class TfaService extends BaseService {
   constructor(
+    @inject(UserGuardService)
     private readonly userGuardService: UserGuardService,
-    private readonly tfaRepository: TfaRepository
+    @inject(TfaRepository) private readonly tfaRepository: TfaRepository
   ) {
     super();
   }
