@@ -7,7 +7,7 @@ import authMiddleware from '@/shared/middleware/auth.middleware';
 import validate from '@/shared/middleware/validate.middleware';
 
 const router = express.Router();
-const getTfaController = () => container.resolve(TfaController);
+const tfaController = container.resolve(TfaController);
 
 /**
  * @openapi
@@ -59,8 +59,10 @@ const getTfaController = () => container.resolve(TfaController);
  *               $ref: '#/components/schemas/ErrorResponse'
  */
 
-router.post('/setup', authMiddleware, (req, res, next) =>
-  getTfaController().initiateTfaSetup(req, res, next)
+router.post(
+  '/setup',
+  authMiddleware,
+  tfaController.initiateTfaSetup.bind(tfaController)
 );
 
 /**
@@ -125,6 +127,6 @@ router.post(
   '/enable',
   authMiddleware,
   validate(enableTfaSchema),
-  (req, res, next) => getTfaController().enableTfa(req, res, next)
+  tfaController.enableTfa.bind(tfaController)
 );
 export default router;

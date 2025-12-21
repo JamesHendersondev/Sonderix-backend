@@ -6,7 +6,7 @@ import * as validateSchema from '@/modules/account/account.dto';
 import validate from '@/shared/middleware/validate.middleware';
 
 const router = express.Router();
-const getAccountController = () => container.resolve(AccountController);
+const accountController = container.resolve(AccountController);
 
 /**
  * @openapi
@@ -47,8 +47,7 @@ const getAccountController = () => container.resolve(AccountController);
 router.post(
   '/forgot-password',
   validate(validateSchema.forgotPasswordSchema),
-  (req, res, next) =>
-    getAccountController().requestPasswordReset(req, res, next)
+  accountController.requestPasswordReset.bind(accountController)
 );
 
 /**
@@ -97,7 +96,7 @@ router.post(
 router.post(
   '/reset-password',
   validate(validateSchema.PasswordResetSchema),
-  (req, res, next) => getAccountController().resetPassword(req, res, next)
+  accountController.resetPassword.bind(accountController)
 );
 
 export default router;

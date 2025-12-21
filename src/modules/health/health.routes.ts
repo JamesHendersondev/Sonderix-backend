@@ -4,7 +4,7 @@ import { container } from 'tsyringe';
 import { HealthController } from '@/modules/health/health.controller';
 
 const router = express.Router();
-const getHealthController = () => container.resolve(HealthController);
+const healthController = container.resolve(HealthController);
 
 /**
  * @openapi
@@ -46,8 +46,6 @@ const getHealthController = () => container.resolve(HealthController);
  *                         type: string
  *                         nullable: true
  */
-router.get('/health', async (req, res) =>
-  getHealthController().checkHealth(req, res)
-);
+router.get('/health', healthController.checkHealth.bind(healthController));
 
 export default router;

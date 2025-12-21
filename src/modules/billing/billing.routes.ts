@@ -9,7 +9,7 @@ import checkSubscription from '@/shared/middleware/subscription.middleware';
 import validate from '@/shared/middleware/validate.middleware';
 
 const router = express.Router();
-const getBillingController = () => container.resolve(BillingController);
+const billingController = container.resolve(BillingController);
 
 /**
  * @openapi
@@ -63,8 +63,7 @@ router.post(
   '/create-checkout-session',
   authMiddleware,
   validate(createCheckoutSessionSchema),
-  (req, res, next) =>
-    getBillingController().createCheckoutSession(req, res, next)
+  billingController.createCheckoutSession.bind(billingController)
 );
 
 /**
@@ -105,6 +104,6 @@ router.get(
   '/pro-feature',
   authMiddleware,
   checkSubscription([Plan.PRO, Plan.ENTERPRISE]),
-  (req, res, next) => getBillingController().getProFeature(req, res, next)
+  billingController.getProFeature.bind(billingController)
 );
 export default router;
