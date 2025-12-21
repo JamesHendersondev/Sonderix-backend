@@ -1,6 +1,7 @@
 import type { Session, User, VerificationTokenPurpose } from '@prisma/client';
 import { Prisma } from '@prisma/client';
 import { isBefore } from 'date-fns';
+import { singleton } from 'tsyringe';
 
 import { cacheRepository } from '@/modules/auth/auth.cache';
 import type { VerificationEmailInput } from '@/modules/auth/auth.types';
@@ -33,6 +34,7 @@ export type FindFullUserType =
   | { userId: string; email?: string }
   | { userId?: string; email: string };
 
+@singleton()
 class UserRepository extends BaseRepository {
   public constructor() {
     super();

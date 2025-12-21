@@ -1,4 +1,5 @@
 import type { Prisma as prismaTypes } from '@prisma/client';
+import { singleton } from 'tsyringe';
 
 import type {
   QueryOptions,
@@ -6,6 +7,7 @@ import type {
 } from '@/modules/admin/admin.types';
 import { BaseRepository } from '@/shared/utils/base-repository';
 
+@singleton()
 class AdminRepository extends BaseRepository {
   public constructor() {
     super();

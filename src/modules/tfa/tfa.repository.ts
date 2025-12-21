@@ -1,6 +1,9 @@
+import { singleton } from 'tsyringe';
+
 import type { authRecord, CreateTotpAuth } from '@/modules/tfa/tfa.types';
 import { BaseRepository } from '@/shared/utils/base-repository';
 
+@singleton()
 class TfaRepository extends BaseRepository {
   public constructor() {
     super();

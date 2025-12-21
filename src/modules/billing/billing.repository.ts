@@ -1,4 +1,5 @@
 import type { Plan, Subscription, SubscriptionStatus } from '@prisma/client';
+import { singleton } from 'tsyringe';
 
 import { BaseRepository } from '@/shared/utils/base-repository';
 
@@ -16,6 +17,7 @@ type UpdateSubscriptionInput = {
   currentPeriodEnd?: Date;
 };
 
+@singleton()
 class BillingRepository extends BaseRepository {
   public constructor() {
     super();

@@ -1,8 +1,11 @@
+import { singleton } from 'tsyringe';
+
 import redis from '@/lib/redis';
 import { BaseRepository } from '@/shared/utils/base-repository';
 
 type HealthCheckResult = { status: 'ok' } | { status: 'error'; error: string };
 
+@singleton()
 class HealthRepository extends BaseRepository {
   public constructor() {
     super();
