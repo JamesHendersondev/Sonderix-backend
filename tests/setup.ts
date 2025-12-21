@@ -1,3 +1,5 @@
+import 'reflect-metadata';
+
 import { execSync } from 'node:child_process';
 
 const setup = async (): Promise<() => Promise<void>> => {
