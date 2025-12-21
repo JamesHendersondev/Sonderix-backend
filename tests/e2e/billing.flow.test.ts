@@ -9,13 +9,17 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import app from '@/app';
 
 const BASE_URL = env.TEST_DEFAULT_BASE_PATH;
+import { container } from 'tsyringe';
+
 import { env } from '@/config/env';
-import {
-  billingRepository,
-  billingService,
-  userGuardService,
-} from '@/dependencies';
 import prisma from '@/lib/prisma';
+import { BillingRepository } from '@/modules/billing/billing.repository';
+import { BillingService } from '@/modules/billing/billing.service';
+import { UserGuardService } from '@/modules/users/user-guard.service';
+
+const billingRepository = container.resolve(BillingRepository);
+const billingService = container.resolve(BillingService);
+const userGuardService = container.resolve(UserGuardService);
 
 // -----------------------------------------------------------------------------
 // Mocks

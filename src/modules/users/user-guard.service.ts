@@ -1,4 +1,5 @@
 import type { Prisma } from '@prisma/client';
+import { injectable } from 'tsyringe';
 
 import type {
   FindFullUserType,
@@ -7,6 +8,7 @@ import type {
 import ErrorCodes from '@/shared/constants/error-codes';
 import AppError from '@/shared/utils/api-error';
 
+@injectable()
 class UserGuardService {
   private readonly userRepository: UserRepository;
 

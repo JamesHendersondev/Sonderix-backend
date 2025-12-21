@@ -1,6 +1,9 @@
+import { container } from 'tsyringe';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { userService } from '@/dependencies';
+import { UserService } from '@/modules/users/users.service';
+
+const userService = container.resolve(UserService);
 
 const mockUpdateUser = vi.hoisted(() => vi.fn());
 

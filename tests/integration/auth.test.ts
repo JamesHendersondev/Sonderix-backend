@@ -1,8 +1,11 @@
+import { container } from 'tsyringe';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { userRepository } from '@/dependencies';
 import prisma from '@/lib/prisma';
+import { UserRepository } from '@/modules/users/users.repository';
 import { comparePassword, hashPassword } from '@/shared/utils/password';
+
+const userRepository = container.resolve(UserRepository);
 
 const tables = [
   '"VerificationToken"',
