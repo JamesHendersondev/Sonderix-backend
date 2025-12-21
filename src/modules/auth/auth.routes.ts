@@ -1,11 +1,13 @@
 import express from 'express';
+import { container } from 'tsyringe';
 
-import { authController } from '@/dependencies';
+import { AuthController } from '@/modules/auth/auth.controller';
 import * as validateSchema from '@/modules/auth/auth.dto';
 import authMiddleware from '@/shared/middleware/auth.middleware';
 import validate from '@/shared/middleware/validate.middleware';
 
 const router = express.Router();
+const authController = container.resolve(AuthController);
 
 /**
  * @openapi

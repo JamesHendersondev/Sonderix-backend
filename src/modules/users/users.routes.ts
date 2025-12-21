@@ -1,6 +1,7 @@
 import express from 'express';
+import { container } from 'tsyringe';
 
-import { usersController } from '@/dependencies';
+import { UsersController } from '@/modules/users/users.controller';
 import {
   confirmAvatarUploadSchema,
   generateAvatarUploadUrlSchema,
@@ -12,6 +13,7 @@ import authMiddleware from '@/shared/middleware/auth.middleware';
 import validate from '@/shared/middleware/validate.middleware';
 
 const router = express.Router();
+const usersController = container.resolve(UsersController);
 
 /**
  * @openapi

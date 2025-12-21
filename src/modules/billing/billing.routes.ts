@@ -1,13 +1,15 @@
 import { Plan } from '@prisma/client';
 import express from 'express';
+import { container } from 'tsyringe';
 
-import { billingController } from '@/dependencies';
+import { BillingController } from '@/modules/billing/billing.controller';
 import { createCheckoutSessionSchema } from '@/modules/billing/billing.dto';
 import authMiddleware from '@/shared/middleware/auth.middleware';
 import checkSubscription from '@/shared/middleware/subscription.middleware';
 import validate from '@/shared/middleware/validate.middleware';
 
 const router = express.Router();
+const billingController = container.resolve(BillingController);
 
 /**
  * @openapi

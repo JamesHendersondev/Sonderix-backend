@@ -1,8 +1,10 @@
 import express from 'express';
+import { container } from 'tsyringe';
 
-import { healthController } from '@/dependencies';
+import { HealthController } from '@/modules/health/health.controller';
 
 const router = express.Router();
+const healthController = container.resolve(HealthController);
 
 /**
  * @openapi

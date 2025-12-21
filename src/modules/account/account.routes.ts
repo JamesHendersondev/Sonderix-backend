@@ -1,10 +1,12 @@
 import express from 'express';
+import { container } from 'tsyringe';
 
-import { accountController } from '@/dependencies';
+import { AccountController } from '@/modules/account/account.controller';
 import * as validateSchema from '@/modules/account/account.dto';
 import validate from '@/shared/middleware/validate.middleware';
 
 const router = express.Router();
+const accountController = container.resolve(AccountController);
 
 /**
  * @openapi

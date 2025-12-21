@@ -1,11 +1,13 @@
 import express from 'express';
+import { container } from 'tsyringe';
 
-import { tfaController } from '@/dependencies';
+import { TfaController } from '@/modules/tfa/tfa.controller';
 import { enableTfaSchema } from '@/modules/tfa/tfa.dto';
 import authMiddleware from '@/shared/middleware/auth.middleware';
 import validate from '@/shared/middleware/validate.middleware';
 
 const router = express.Router();
+const tfaController = container.resolve(TfaController);
 
 /**
  * @openapi

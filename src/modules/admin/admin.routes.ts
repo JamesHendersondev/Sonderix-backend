@@ -1,12 +1,14 @@
 import express from 'express';
+import { container } from 'tsyringe';
 
-import { adminController } from '@/dependencies';
+import { AdminController } from '@/modules/admin/admin.controller';
 import { userQuerySchema } from '@/modules/admin/admin.dto';
 import authMiddleware from '@/shared/middleware/auth.middleware';
 import authorizationMiddleware from '@/shared/middleware/authorize.middleware';
 import validate from '@/shared/middleware/validate.middleware';
 
 const router = express.Router();
+const adminController = container.resolve(AdminController);
 
 /**
  * @openapi
