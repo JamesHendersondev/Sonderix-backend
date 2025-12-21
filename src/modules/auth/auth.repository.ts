@@ -1,5 +1,6 @@
 import type { Prisma, Session } from '@prisma/client';
 import { min } from 'date-fns';
+import { singleton } from 'tsyringe';
 
 import { env } from '@/config/env';
 import { cacheRepository } from '@/modules/auth/auth.cache';
@@ -14,7 +15,7 @@ type UpdateSession = {
   previousTokenGraceUntil?: Date;
   rotationCounter: number;
 };
-
+@singleton()
 class AuthRepository extends BaseRepository {
   public constructor() {
     super();
