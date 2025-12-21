@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from 'express';
+import { injectable } from 'tsyringe';
 
 import { env } from '@/config/env';
 import type {
@@ -20,6 +21,7 @@ import type { TypedRequestHandler } from '@/shared/types/express.types';
 import AppError from '@/shared/utils/api-error';
 import { BaseController } from '@/shared/utils/base-controller';
 
+@injectable()
 class AuthController extends BaseController {
   constructor(private readonly authService: AuthService) {
     super();

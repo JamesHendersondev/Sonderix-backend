@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from 'express';
+import { injectable } from 'tsyringe';
 
 import type {
   ConfirmAvatarUploadSchemaType,
@@ -11,6 +12,7 @@ import type { UserService } from '@/modules/users/users.service';
 import type { TypedRequestHandler } from '@/shared/types/express.types';
 import { BaseController } from '@/shared/utils/base-controller';
 
+@injectable()
 class UsersController extends BaseController {
   constructor(private readonly userService: UserService) {
     super();

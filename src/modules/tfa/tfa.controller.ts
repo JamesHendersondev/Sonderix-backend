@@ -1,8 +1,11 @@
+import { injectable } from 'tsyringe';
+
 import type { enableTfaSchemaType } from '@/modules/tfa/tfa.dto';
 import type { TfaService } from '@/modules/tfa/tfa.service';
 import type { TypedRequestHandler } from '@/shared/types/express.types';
 import { BaseController } from '@/shared/utils/base-controller';
 
+@injectable()
 class TfaController extends BaseController {
   constructor(private readonly tfaService: TfaService) {
     super();

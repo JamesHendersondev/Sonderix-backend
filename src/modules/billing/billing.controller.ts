@@ -1,5 +1,6 @@
 import type { RequestHandler } from 'express';
 import type Stripe from 'stripe';
+import { injectable } from 'tsyringe';
 
 import { env } from '@/config/env';
 import { stripe } from '@/config/stripe';
@@ -10,6 +11,7 @@ import type { TypedRequestHandler } from '@/shared/types/express.types';
 import AppError from '@/shared/utils/api-error';
 import { BaseController } from '@/shared/utils/base-controller';
 
+@injectable()
 class BillingController extends BaseController {
   constructor(private readonly billingService: BillingService) {
     super();

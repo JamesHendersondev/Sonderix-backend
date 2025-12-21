@@ -1,3 +1,5 @@
+import { injectable } from 'tsyringe';
+
 import type {
   forgotPasswordInputType,
   PasswordResetInputType,
@@ -6,6 +8,7 @@ import type { AccountService } from '@/modules/account/account.service';
 import type { TypedRequestHandler } from '@/shared/types/express.types';
 import { BaseController } from '@/shared/utils/base-controller';
 
+@injectable()
 class AccountController extends BaseController {
   constructor(private readonly accountService: AccountService) {
     super();

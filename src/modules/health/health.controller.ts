@@ -1,4 +1,5 @@
 import type { Request, Response } from 'express';
+import { injectable } from 'tsyringe';
 
 import type {
   HealthCheckResult,
@@ -10,6 +11,7 @@ type DependencyCheck = HealthCheckResult & {
   name: 'database' | 'redis';
 };
 
+@injectable()
 class HealthController extends BaseController {
   constructor(private readonly healthRepository: HealthRepository) {
     super();
