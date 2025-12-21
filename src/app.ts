@@ -1,5 +1,4 @@
 import 'reflect-metadata';
-import '@/container';
 
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
@@ -32,7 +31,7 @@ if (!env.CORS_ORIGIN) {
 }
 
 const app = express();
-const getBillingController = () => container.resolve(BillingController);
+const getBillingController = container.resolve(BillingController);
 app.set('trust proxy', 1);
 
 app.use(metricsMiddleware);
@@ -45,7 +44,7 @@ app.use(cors({ origin, credentials: true }));
 app.post(
   `${env.DEFAULT_BASE_PATH}/billing/stripe`,
   express.raw({ type: 'application/json' }),
-  (req, res, next) => getBillingController().handleStripeWebhook(req, res, next)
+  getBillingController.handleStripeWebhook.bind(getBillingController)
 );
 
 app.use(express.json());

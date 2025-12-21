@@ -4,7 +4,7 @@ import { Plan, SubscriptionStatus } from '@prisma/client';
 import request from 'supertest';
 import createTestAccount from 'tests/helpers/auth.helper';
 import validateResponse from 'tests/utils/responseValidate';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import app from '@/app';
 
@@ -181,15 +181,38 @@ describe('Test Suite for Billing Endpoints', () => {
 
   // ---------------------------------------------------------
   // WEBHOOK TESTS
-  // ---------------------------------------------------------
+  // ---- -----------------------------------------------------
 
   describe('Stripe Webhook Handling', () => {
-    it('should process a valid webhook event and return 200', async () => {
-      const mockEvent = { id: 'evt_test_123', type: 'invoice.paid' };
-      constructEventSpy.mockReturnValue(mockEvent);
+    let processWebhookSpy: any;
 
-      const processWebhookSpy = vi.spyOn(billingService, 'processWebhookEvent');
-      processWebhookSpy.mockResolvedValue(undefined);
+    beforeEach(() => {
+      processWebhookSpy = vi
+        .spyOn(BillingService.prototype, 'processWebhookEvent')
+        .mockResolvedValue(undefined);
+    });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+    it('should process a valid webhook event and return 200', async () => {
+      const mockEvent = {
+        id: 'evt_test_123',
+        object: 'event',
+        type: 'invoice.paid',
+        data: {
+          object: {
+            id: 'in_test_123',
+            object: 'invoice',
+            customer: 'cus_test_123',
+            subscription: 'sub_test_123',
+            amount_paid: 1000,
+            currency: 'usd',
+          },
+        },
+      };
+
+      constructEventSpy.mockReturnValue(mockEvent);
 
       const res = await request(app)
         .post(`${BASE_URL}/billing/stripe`)
