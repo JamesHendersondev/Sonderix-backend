@@ -115,38 +115,22 @@ class AuthRepository extends BaseRepository {
     return this.execute('Delete All User Sessions Except Current', async () => {
       const db = tx || this.prisma;
 
-      const allSessions = await db.session.findMany({
-        where: {
-          userId,
-        },
+      const sessions = await db.session.findMany({
+        where: { userId, id: { not: currentSessionId } },
+        select: { id: true },
       });
 
-      const sessionIdsToDelete = Array.from(
-        new Set(
-          allSessions
-            .filter((session) => session.id !== currentSessionId)
-            .map((session) => session.id)
-        )
-      );
+      if (sessions.length === 0) return;
+
+      const idsToDelete = sessions.map((s) => s.id);
 
       await db.session.deleteMany({
-        where: {
-          id: {
-            in: sessionIdsToDelete,
-          },
-        },
+        where: { id: { in: idsToDelete } },
       });
 
-      const clearPromises = sessionIdsToDelete.map(
-        async (sessionId) =>
-          await cacheRepository
-            .clearSessionCache(sessionId)
-            .catch((err: unknown) => {
-              console.error(`Failed to clear session ${sessionId}:`, err);
-            })
+      await Promise.all(
+        idsToDelete.map(async (id) => cacheRepository.clearSessionCache(id))
       );
-
-      await Promise.all(clearPromises);
     });
   }
 

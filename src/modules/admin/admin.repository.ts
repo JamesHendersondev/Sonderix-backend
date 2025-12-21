@@ -50,29 +50,26 @@ class AdminRepository extends BaseRepository {
 
   async fetchUsers(query: QueryOptions): Promise<RepositoryUserResult> {
     return this.execute('Fetch Users', async () => {
-      const page = this.coercePositiveInt(query.page, 1);
-      const limit = this.coercePositiveInt(query.limit, 10);
-
-      query.page = page;
-      query.limit = limit;
+      const page = query.page ?? 1;
+      const limit = query.limit ?? 10;
 
       const where = this.buildUserWhereClause(query);
 
       const orderByField = query.sortBy ?? 'createdAt';
       const orderByDirection = query.sortOrder ?? 'desc';
+
       const orderBy = {
         [orderByField]: orderByDirection,
       } as prismaTypes.UserOrderByWithRelationInput;
 
       const skip = (page - 1) * limit;
-      const take = limit;
 
       const [total, users] = await this.prisma.$transaction([
         this.prisma.user.count({ where }),
         this.prisma.user.findMany({
           where,
           skip,
-          take,
+          take: limit,
           orderBy,
         }),
       ]);
