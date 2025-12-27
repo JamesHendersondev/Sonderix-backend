@@ -1,3 +1,5 @@
+import 'reflect-metadata';
+
 import { afterEach } from 'vitest';
 
 import prisma from '@/lib/prisma';
