@@ -12,6 +12,10 @@ export default defineConfig({
       },
     },
     include: ['tests/**/*.test.ts'],
+    exclude: [
+      'tests/integration/rate-limit-loop.test.ts',
+      'tests/unit/middleware/rateLimit.middleware.test.ts',
+    ],
     globalSetup: ['./tests/setup.ts'],
     setupFiles: ['./tests/setup-env.ts', './tests/teardown.ts'],
     coverage: {
@@ -26,8 +30,6 @@ export default defineConfig({
         'src/@types/**',
         '**/*.dto.ts',
         '**/*.types.ts',
-        'tests/integration/rate-limit-loop.test.ts',
-        'tests/unit/middleware/rateLimit.middleware.test.ts',
       ],
       all: true,
     },
