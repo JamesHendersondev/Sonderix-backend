@@ -1,5 +1,8 @@
+import 'reflect-metadata';
+
 import { afterEach } from 'vitest';
 
+import { env } from '@/config/env';
 import prisma from '@/lib/prisma';
 import redis from '@/lib/redis';
 
@@ -45,6 +48,17 @@ afterEach(async () => {
       `TRUNCATE TABLE ${tables.join(', ')} RESTART IDENTITY CASCADE`
     ),
     'database cleanup'
+  );
+
+  console.log(
+    '\x1b[1;32m' + '='.repeat(process.stdout.columns || 80) + '\x1b[0m'
+  );
+  console.log('GIT CI DEBUGGING');
+  console.log(env.PORT);
+  console.log(env.ADMIN_PASSWORD);
+  console.log(env.SMTP_PASS);
+  console.log(
+    '\x1b[1;31m' + '-'.repeat(process.stdout.columns || 80) + '\x1b[0m'
   );
 
   if (redis.status === 'ready') {
