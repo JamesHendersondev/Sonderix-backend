@@ -16,6 +16,18 @@ const tables = [
 
 const CLEANUP_TIMEOUT_MS = 7_500;
 
+console.log(
+  '\x1b[1;32m' + '='.repeat(process.stdout.columns || 80) + '\x1b[0m'
+);
+console.log('GIT CI DEBUGGING');
+console.log('Environment', env.NODE_ENV ?? null);
+console.log('PORT', env.PORT ?? null);
+console.log('ADMIN_PASSWORD', env.ADMIN_PASSWORD ?? null);
+console.log('SMTP_PASS', env.SMTP_PASS ?? null);
+console.log(
+  '\x1b[1;31m' + '-'.repeat(process.stdout.columns || 80) + '\x1b[0m'
+);
+
 const withTimeout = async <T>(
   promise: Promise<T>,
   task: string
@@ -49,18 +61,6 @@ afterEach(async () => {
     ),
     'database cleanup'
   );
-
-  console.log(
-    '\x1b[1;32m' + '='.repeat(process.stdout.columns || 80) + '\x1b[0m'
-  );
-  console.log('GIT CI DEBUGGING');
-  console.log(env.PORT);
-  console.log(env.ADMIN_PASSWORD);
-  console.log(env.SMTP_PASS);
-  console.log(
-    '\x1b[1;31m' + '-'.repeat(process.stdout.columns || 80) + '\x1b[0m'
-  );
-
   if (redis.status === 'ready') {
     await withTimeout(redis.flushall(), 'redis flush');
   }
