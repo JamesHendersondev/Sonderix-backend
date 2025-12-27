@@ -1,26 +1,25 @@
 import { container } from 'tsyringe';
 
+import { AccountController } from '@/modules/account/account.controller';
+import { AccountService } from '@/modules/account/account.service';
+import { AdminController } from '@/modules/admin/admin.controller';
+import { AdminRepository } from '@/modules/admin/admin.repository';
+import { AdminService } from '@/modules/admin/admin.service';
 import { AuthController } from '@/modules/auth/auth.controller';
 import { AuthRepository } from '@/modules/auth/auth.repository';
 import { AuthService } from '@/modules/auth/auth.service';
+import { BillingController } from '@/modules/billing/billing.controller';
+import { BillingRepository } from '@/modules/billing/billing.repository';
+import { BillingService } from '@/modules/billing/billing.service';
+import { HealthController } from '@/modules/health/health.controller';
+import { HealthRepository } from '@/modules/health/health.repository';
+import { TfaController } from '@/modules/tfa/tfa.controller';
+import { TfaRepository } from '@/modules/tfa/tfa.repository';
+import { TfaService } from '@/modules/tfa/tfa.service';
+import { UserGuardService } from '@/modules/users/user-guard.service';
 import { UsersController } from '@/modules/users/users.controller';
 import { UserRepository } from '@/modules/users/users.repository';
 import { UserService } from '@/modules/users/users.service';
-
-import { AccountController } from './modules/account/account.controller';
-import { AccountService } from './modules/account/account.service';
-import { AdminController } from './modules/admin/admin.controller';
-import { AdminRepository } from './modules/admin/admin.repository';
-import { AdminService } from './modules/admin/admin.service';
-import { BillingController } from './modules/billing/billing.controller';
-import { BillingRepository } from './modules/billing/billing.repository';
-import { BillingService } from './modules/billing/billing.service';
-import { HealthController } from './modules/health/health.controller';
-import { HealthRepository } from './modules/health/health.repository';
-import { TfaController } from './modules/tfa/tfa.controller';
-import { TfaRepository } from './modules/tfa/tfa.repository';
-import { TfaService } from './modules/tfa/tfa.service';
-import { UserGuardService } from './modules/users/user-guard.service';
 
 // Auth Module
 container.registerSingleton(AuthRepository);

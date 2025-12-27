@@ -183,14 +183,6 @@ describe('Test Suite for Billing Endpoints', () => {
       .set('X-CSRF-Token', agent.csrfToken)
       .send({ plan: 'PRO' });
 
-    console.log(
-      '\x1b[1;32m' + '='.repeat(process.stdout.columns || 80) + '\x1b[0m'
-    );
-    console.log(res.body);
-    console.log(
-      '\x1b[1;31m' + '-'.repeat(process.stdout.columns || 80) + '\x1b[0m'
-    );
-
     validateResponse(res, 'E-BILLING.CHECKOUT_SESSION_FAILED');
   });
 
