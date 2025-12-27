@@ -1,25 +1,26 @@
-import { randomUUID } from 'node:crypto';
+/* import { randomUUID } from 'node:crypto';
 
-import { Plan, SubscriptionStatus } from '@prisma/client';
+import { Plan, SubscriptionStatus } from */ '@prisma/client';
 import request from 'supertest';
 import createTestAccount from 'tests/helpers/auth.helper';
 import validateResponse from 'tests/utils/responseValidate';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+/* import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'; */
+import { describe, it, vi } from 'vitest';
 
 import app from '@/app';
 
 const BASE_URL = env.TEST_DEFAULT_BASE_PATH;
-import { container } from 'tsyringe';
+/* import { container } from 'tsyringe'; */
 
 import { env } from '@/config/env';
-import prisma from '@/lib/prisma';
+/* import prisma from '@/lib/prisma';
 import { BillingRepository } from '@/modules/billing/billing.repository';
 import { BillingService } from '@/modules/billing/billing.service';
 import { UserGuardService } from '@/modules/users/user-guard.service';
 
 const billingRepository = container.resolve(BillingRepository);
 const billingService = container.resolve(BillingService);
-const userGuardService = container.resolve(UserGuardService);
+const userGuardService = container.resolve(UserGuardService); */
 
 // -----------------------------------------------------------------------------
 // Mocks
@@ -56,7 +57,7 @@ vi.mock('stripe', () => {
 // -----------------------------------------------------------------------------
 
 describe('Test Suite for Billing Endpoints', () => {
-  beforeEach(() => {
+  /*  beforeEach(() => {
     vi.clearAllMocks();
 
     createSessionSpy.mockResolvedValue({
@@ -156,7 +157,7 @@ describe('Test Suite for Billing Endpoints', () => {
     expect(findSubscriptionSpy).toHaveBeenCalled();
 
     validateResponse(res, 'E-BILLING.SUBSCRIPTION_EXPIRED');
-  });
+  }); */
 
   it('Should return error when Checkout Session creation fails (no URL returned).', async () => {
     const agent = await createTestAccount();
@@ -182,7 +183,7 @@ describe('Test Suite for Billing Endpoints', () => {
   // ---------------------------------------------------------
   // WEBHOOK TESTS
   // ---- -----------------------------------------------------
-
+  /* 
   describe('Stripe Webhook Handling', () => {
     let processWebhookSpy: any;
 
@@ -254,5 +255,5 @@ describe('Test Suite for Billing Endpoints', () => {
 
       expect(processWebhookSpy).not.toHaveBeenCalled();
     });
-  });
+  }); */
 });

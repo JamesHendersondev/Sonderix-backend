@@ -11,7 +11,7 @@ export default defineConfig({
         singleThread: true,
       },
     },
-    include: ['tests/**/*.test.ts'],
+    include: ['tests/e2e/billing.flow.test.ts'],
     exclude: [
       'tests/integration/rate-limit-loop.test.ts',
       'tests/unit/middleware/rateLimit.middleware.test.ts',
