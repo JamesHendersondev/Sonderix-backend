@@ -179,11 +179,12 @@ const envSchema = z.object({
   AUTH_POINT: z
     .string()
     .transform((val) => Number(val))
-    .optional(),
+    .default(10),
+
   API_POINT: z
     .string()
     .transform((val) => Number(val))
-    .optional(),
+    .default(100),
 
   // test
   TEST_DEFAULT_BASE_PATH: z.string().default('/api/v1'),

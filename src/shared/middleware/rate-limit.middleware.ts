@@ -32,29 +32,15 @@ const rateLimiterMiddleware = (
   customMessage?: string
 ) => {
   return async (req: Request, res: Response, next: NextFunction) => {
-    const authLimiterPoints = env.AUTH_POINT
-      ? env.NODE_ENV === 'test'
-        ? process.env.AUTH_POINT !== undefined
-          ? Number(process.env.AUTH_POINT)
-          : env.AUTH_POINT
-        : env.AUTH_POINT
-      : env.NODE_ENV === 'test'
-        ? process.env.AUTH_POINT !== undefined
-          ? Number(process.env.AUTH_POINT)
-          : 10
-        : 10;
+    const authLimiterPoints =
+      env.NODE_ENV === 'test' && process.env.AUTH_POINT !== undefined
+        ? Number(process.env.AUTH_POINT)
+        : env.AUTH_POINT;
 
-    const apiLimiterPoints = env.API_POINT
-      ? env.NODE_ENV === 'test'
-        ? process.env.API_POINT
-          ? Number(process.env.API_POINT)
-          : env.API_POINT
-        : env.API_POINT
-      : env.NODE_ENV === 'test'
-        ? process.env.API_POINT
-          ? Number(process.env.API_POINT)
-          : 100
-        : 100;
+    const apiLimiterPoints =
+      env.NODE_ENV === 'test' && process.env.API_POINT !== undefined
+        ? Number(process.env.API_POINT)
+        : env.API_POINT;
 
     const authLimiter = new RateLimiterRedis({
       storeClient: redis,
