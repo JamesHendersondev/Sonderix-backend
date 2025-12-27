@@ -2,7 +2,6 @@ import 'reflect-metadata';
 
 import { afterEach } from 'vitest';
 
-import { env } from '@/config/env';
 import prisma from '@/lib/prisma';
 import redis from '@/lib/redis';
 
@@ -15,14 +14,6 @@ const tables = [
 ];
 
 const CLEANUP_TIMEOUT_MS = 7_500;
-
-console.log(
-  '\x1b[1;32m' + '='.repeat(process.stdout.columns || 80) + '\x1b[0m'
-);
-console.log(env.AUTH_POINT, env.API_POINT);
-console.log(
-  '\x1b[1;31m' + '-'.repeat(process.stdout.columns || 80) + '\x1b[0m'
-);
 
 const withTimeout = async <T>(
   promise: Promise<T>,

@@ -42,20 +42,6 @@ const rateLimiterMiddleware = (
         ? Number(process.env.API_POINT)
         : env.API_POINT;
 
-    console.log(
-      '\x1b[1;32m' + '='.repeat(process.stdout.columns || 80) + '\x1b[0m'
-    );
-    console.log('authLimiterPoints', authLimiterPoints);
-    console.log('AUTH_POINT', env.AUTH_POINT);
-    console.log('process AUTH_POINT', process.env.AUTH_POINT);
-    console.log();
-    console.log('apiLimiterPoints', apiLimiterPoints);
-    console.log('API_POINT', env.API_POINT);
-    console.log('process API_POINT', process.env.API_POINT);
-    console.log(
-      '\x1b[1;31m' + '-'.repeat(process.stdout.columns || 80) + '\x1b[0m'
-    );
-
     const authLimiter = new RateLimiterRedis({
       storeClient: redis,
       keyPrefix: 'auth_fail',
