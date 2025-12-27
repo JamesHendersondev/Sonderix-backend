@@ -1,6 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
 import type Redis from 'ioredis';
 import {
+  afterAll,
   afterEach,
   beforeAll,
   beforeEach,
@@ -128,10 +129,26 @@ const makeRes = (): MockResponse => {
 };
 
 describe('rateLimiterMiddleware', () => {
+  const originalAuthPoint = process.env.AUTH_POINT;
+  const originalApiPoint = process.env.API_POINT;
+
   beforeAll(() => {
     process.env.NODE_ENV = 'test';
     process.env.AUTH_POINT = '10';
     process.env.API_POINT = '100';
+  });
+
+  afterAll(() => {
+    if (originalAuthPoint !== undefined) {
+      process.env.AUTH_POINT = originalAuthPoint;
+    } else {
+      delete process.env.AUTH_POINT;
+    }
+    if (originalApiPoint !== undefined) {
+      process.env.API_POINT = originalApiPoint;
+    } else {
+      delete process.env.API_POINT;
+    }
   });
 
   beforeEach(() => {
