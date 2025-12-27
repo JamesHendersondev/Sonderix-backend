@@ -1,33 +1,39 @@
-import { env } from '@/config/env';
-import { logger } from '@/lib/logger';
-import { Server } from 'http';
+import type { Server } from 'http';
 import readline from 'readline';
 
-const GRACEFUL_SHUTDOWN_TIMEOUT =
-  Number(env.GRACEFUL_SHUTDOWN_TIMEOUT) || 15000;
+import { env } from '@/config/env';
+import { logger } from '@/lib/logger';
+
+const GRACEFUL_SHUTDOWN_TIMEOUT = env.GRACEFUL_SHUTDOWN_TIMEOUT || 15000;
 
 const cleanupAndExit = async () => {
   logger.info('Shutting down database...');
-  // Example Database Closing:
   await new Promise((res) => setTimeout(res, 2500));
   logger.info('Database closed');
-  process.exit(0);
+  throw new Error('CLEANUP_COMPLETE');
 };
 
 export const shutdown = (server: Server) => {
   logger.warn(`Received signal. Shutting down gracefully...`);
 
-  server.close(async () => {
+  server.close(() => {
     logger.info('Server closed. All connections terminated.');
-    await cleanupAndExit();
-    process.exit(0);
+    cleanupAndExit()
+      .then(() => {
+        throw new Error('EXIT:0');
+      })
+      .catch((err: unknown) => {
+        const msg = err instanceof Error ? err.message : String(err);
+        logger.error(`Error during cleanup: ${msg}`);
+        throw err;
+      });
   });
 
   setTimeout(() => {
     logger.error(
       'Could not close connections in time, forcefully shutting down.'
     );
-    process.exit(1);
+    throw new Error('FORCE_SHUTDOWN');
   }, GRACEFUL_SHUTDOWN_TIMEOUT);
 };
 
@@ -35,8 +41,8 @@ const terminateAlert = (server: Server) => {
   readline.emitKeypressEvents(process.stdin);
   if (process.stdin.isTTY) process.stdin.setRawMode(true);
 
-  process.stdin.on('keypress', (str, key) => {
-    if (key.sequence === '\u0003') {
+  process.stdin.on('keypress', (str: string, key?: { sequence?: string }) => {
+    if (key?.sequence === '\u0003') {
       shutdown(server);
     }
   });

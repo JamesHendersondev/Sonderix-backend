@@ -1,5 +1,7 @@
-import { registry } from '@/lib/openapi-registry';
 import { z } from 'zod';
+
+import { registry } from '@/lib/openapi-registry';
+import { firstOrPrimitive } from '@/shared/utils/dto.util';
 
 /**
  * @openapi
@@ -47,12 +49,8 @@ export const passwordRegex =
 const forgotPasswordSchema = z.object({
   body: z.object({
     email: z.preprocess(
-      (val) => {
-        if (Array.isArray(val)) return val[0];
-        if (val == null) return '';
-        return String(val);
-      },
-      z.string().email({ message: 'Invalid email address' })
+      (v) => firstOrPrimitive(v, 'string'),
+      z.email({ message: 'Invalid email address' })
     ),
   }),
 });
@@ -65,17 +63,12 @@ registry.register(
 
 const PasswordResetSchema = z.object({
   body: z.object({
-    token: z.preprocess((val) => {
-      if (Array.isArray(val)) return val[0];
-      if (val == null) return '';
-      return String(val);
-    }, z.string().min(1)),
+    token: z.preprocess(
+      (v) => firstOrPrimitive(v, 'string'),
+      z.string().min(1)
+    ),
     password: z.preprocess(
-      (val) => {
-        if (Array.isArray(val)) return val[0];
-        if (val == null) return '';
-        return String(val);
-      },
+      (v) => firstOrPrimitive(v, 'string'),
       z
         .string()
         .min(12, { message: 'Password must be at least 12 characters' })

@@ -1,6 +1,8 @@
-import { registry } from '@/lib/openapi-registry';
-import { z } from 'zod';
 import { Role } from '@prisma/client';
+import { z } from 'zod';
+
+import { registry } from '@/lib/openapi-registry';
+import { firstOrPrimitive } from '@/shared/utils/dto.util';
 
 /**
  * @openapi
@@ -45,38 +47,39 @@ import { Role } from '@prisma/client';
  *           description: Sorting direction.
  */
 
-const firstOrEmpty = (val: unknown) => {
-  if (Array.isArray(val)) return val[0];
-  if (val == null || val === '') return undefined;
-  return String(val);
-};
-
 const userQuerySchema = z.object({
   query: z.object({
     page: z
       .preprocess(
-        (v) => (Array.isArray(v) ? v[0] : v),
+        (v) => firstOrPrimitive(v, 'number'),
         z.coerce.number().int().positive()
       )
       .default(1),
     limit: z
       .preprocess(
-        (v) => (Array.isArray(v) ? v[0] : v),
+        (v) => firstOrPrimitive(v, 'number'),
         z.coerce.number().int().positive()
       )
       .default(10),
-    role: z.preprocess(firstOrEmpty, z.nativeEnum(Role).optional()),
-    search: z.preprocess(firstOrEmpty, z.string().trim().optional()),
+    role: z.preprocess(
+      (v) => firstOrPrimitive(v, 'string'),
+      z.enum(Role).optional()
+    ),
+    search: z.preprocess(
+      (v) => firstOrPrimitive(v, 'string'),
+      z.string().trim().optional()
+    ),
     sortBy: z.preprocess(
-      firstOrEmpty,
+      (v) => firstOrPrimitive(v, 'string'),
       z.enum(['name', 'email', 'role', 'createdAt']).optional()
     ),
     sortOrder: z.preprocess(
-      firstOrEmpty,
+      (v) => firstOrPrimitive(v, 'string'),
       z.enum(['asc', 'desc']).default('desc')
     ),
   }),
 });
+
 registry.register(
   'AdminListUsersQuery',
   userQuerySchema.shape.query.openapi({

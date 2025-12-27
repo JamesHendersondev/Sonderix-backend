@@ -1,10 +1,13 @@
 import express from 'express';
-import * as tfaController from '@/modules/tfa/tfa.controller';
-import validate from '@/shared/middleware/validate.middleware';
-import authMiddleware from '@/shared/middleware/auth.middleware';
+import { container } from 'tsyringe';
+
+import { TfaController } from '@/modules/tfa/tfa.controller';
 import { enableTfaSchema } from '@/modules/tfa/tfa.dto';
+import authMiddleware from '@/shared/middleware/auth.middleware';
+import validate from '@/shared/middleware/validate.middleware';
 
 const router = express.Router();
+const tfaController = container.resolve(TfaController);
 
 /**
  * @openapi
@@ -55,7 +58,12 @@ const router = express.Router();
  *             schema:
  *               $ref: '#/components/schemas/ErrorResponse'
  */
-router.post('/setup', authMiddleware, tfaController.initiateTfaSetup);
+
+router.post(
+  '/setup',
+  authMiddleware,
+  tfaController.initiateTfaSetup.bind(tfaController)
+);
 
 /**
  * @openapi
@@ -119,7 +127,6 @@ router.post(
   '/enable',
   authMiddleware,
   validate(enableTfaSchema),
-  tfaController.enableTfa
+  tfaController.enableTfa.bind(tfaController)
 );
-
 export default router;

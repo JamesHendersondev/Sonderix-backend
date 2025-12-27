@@ -1,25 +1,21 @@
 import request from 'supertest';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import app from '@/app';
-import type { DependencyCheck } from '@/modules/health/health.controller';
+import validateResponse from 'tests/utils/responseValidate';
+import { afterEach, describe, it, vi } from 'vitest';
 
-type HealthRepositoryModule =
-  typeof import('@/modules/health/health.repository');
+import app from '@/app';
+
+const BASE_URL = env.TEST_DEFAULT_BASE_PATH;
+import { env } from '@/config/env';
+import type { HealthRepository } from '@/modules/health/health.repository';
 
 const mockedHealthRepository = vi.hoisted(() => ({
-  checkDatabaseStatus: vi.fn<HealthRepositoryModule['checkDatabaseStatus']>(),
-  checkRedisStatus: vi.fn<HealthRepositoryModule['checkRedisStatus']>(),
+  checkDatabaseStatus: vi.fn<HealthRepository['checkDatabaseStatus']>(),
+  checkRedisStatus: vi.fn<HealthRepository['checkRedisStatus']>(),
 }));
 
-vi.mock('@/modules/health/health.repository', async () => {
-  const actual = await vi.importActual<HealthRepositoryModule>(
-    '@/modules/health/health.repository'
-  );
-
+vi.mock('@/modules/health/health.repository', () => {
   return {
-    ...actual,
-    checkDatabaseStatus: mockedHealthRepository.checkDatabaseStatus,
-    checkRedisStatus: mockedHealthRepository.checkRedisStatus,
+    HealthRepository: vi.fn().mockImplementation(() => mockedHealthRepository),
   };
 });
 
@@ -28,41 +24,18 @@ const {
   checkRedisStatus: mockedCheckRedisStatus,
 } = mockedHealthRepository;
 
-beforeEach(async () => {
-  const actual = await vi.importActual<HealthRepositoryModule>(
-    '@/modules/health/health.repository'
-  );
-
-  mockedCheckDatabaseStatus.mockImplementation(actual.checkDatabaseStatus);
-  mockedCheckRedisStatus.mockImplementation(actual.checkRedisStatus);
-});
-
-afterEach(() => {
-  vi.resetAllMocks();
-});
-
 describe('test /Health Route', () => {
+  afterEach(() => {
+    vi.resetAllMocks();
+  });
+
   it('should return 200 OK when all services are healthy', async () => {
-    const res = await request(app).get('/health');
+    mockedCheckDatabaseStatus.mockResolvedValue({ status: 'ok' });
+    mockedCheckRedisStatus.mockResolvedValue({ status: 'ok' });
 
-    expect(res.status).toBe(200);
-    expect(res.body.status).toBe('ok');
+    const res = await request(app).get(`${BASE_URL}/health`);
 
-    expect(Array.isArray(res.body.checks)).toBe(true);
-
-    const checks: DependencyCheck[] = res.body.checks;
-    const dbCheck = checks.find((c: DependencyCheck) => c.name === 'database');
-    const redisCheck = checks.find((c: DependencyCheck) => c.name === 'redis');
-
-    if (!dbCheck || !redisCheck) {
-      throw new Error('sum of Database or Redis is missing from response');
-    }
-
-    expect(dbCheck).toBeDefined();
-    expect(dbCheck.status).toBe('ok');
-
-    expect(redisCheck).toBeDefined();
-    expect(redisCheck.status).toBe('ok');
+    validateResponse(res, 'S-HEALTH.CHECK_SUCCESS');
   });
 
   it('should return 503 Service Unavailable when the database is down', async () => {
@@ -73,23 +46,9 @@ describe('test /Health Route', () => {
 
     mockedCheckRedisStatus.mockResolvedValueOnce({ status: 'ok' });
 
-    const res = await request(app).get('/health');
+    const res = await request(app).get(`${BASE_URL}/health`);
 
-    expect(res.status).toBe(503);
-    expect(res.body.status).toBe('error');
-
-    const checks: DependencyCheck[] = res.body.checks;
-    const dbCheck = checks.find((c: DependencyCheck) => c.name === 'database');
-
-    if (!dbCheck) {
-      throw new Error('database check is missing from response');
-    }
-
-    expect(dbCheck.status).toBe('error');
-    if (dbCheck.status !== 'error') {
-      throw new Error('database check did not report an error');
-    }
-    expect(dbCheck.error).toBe('Connection failed');
+    validateResponse(res, 'S-HEALTH.CHECK_FAILURE');
   });
 
   it('should return 503 Service Unavailable when Redis is down', async () => {
@@ -99,22 +58,8 @@ describe('test /Health Route', () => {
       error: 'Connection failed',
     });
 
-    const res = await request(app).get('/health');
+    const res = await request(app).get(`${BASE_URL}/health`);
 
-    expect(res.status).toBe(503);
-    expect(res.body.status).toBe('error');
-
-    const checks: DependencyCheck[] = res.body.checks;
-    const redisCheck = checks.find((c: DependencyCheck) => c.name === 'redis');
-
-    if (!redisCheck) {
-      throw new Error('redis check is missing from response');
-    }
-
-    expect(redisCheck.status).toBe('error');
-    if (redisCheck.status !== 'error') {
-      throw new Error('redis check did not report an error');
-    }
-    expect(redisCheck.error).toBe('Connection failed');
+    validateResponse(res, 'S-HEALTH.CHECK_FAILURE');
   });
 });

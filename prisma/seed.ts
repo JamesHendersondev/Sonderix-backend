@@ -1,9 +1,11 @@
-import { PrismaClient, Role } from '@prisma/client';
+import { loadEnvFile } from '@/config/envLoader';
 
 loadEnvFile();
 
+import { PrismaClient, Role } from '@prisma/client';
+
+import { logger } from '@/lib/logger';
 import { hashPassword } from '@/shared/utils/password';
-import { loadEnvFile } from 'process';
 
 const prisma = new PrismaClient();
 
@@ -23,7 +25,7 @@ async function main(): Promise<void> {
   });
 
   if (existingUser) {
-    console.log(
+    logger.info(
       `Admin user with email ${adminEmail} already exists. Skipping creation.`
     );
     return;
@@ -40,14 +42,16 @@ async function main(): Promise<void> {
     },
   });
 
-  console.log(`Admin user with email ${adminEmail} created successfully.`);
+  logger.info(`Admin user with email ${adminEmail} created successfully.`);
 }
 
-main()
-  .catch((error) => {
-    console.error('Failed to seed admin user:', error);
-    process.exit(1);
-  })
-  .finally(async () => {
-    await prisma.$disconnect();
-  });
+try {
+  await main();
+} catch (error: unknown) {
+  logger.error({ error }, 'Failed to run dev seed');
+  console.error('Failed to run dev seed:', error);
+  process.exit(1);
+} finally {
+  await prisma.$disconnect();
+  logger.info('Disconnected prisma client after dev seed run');
+}

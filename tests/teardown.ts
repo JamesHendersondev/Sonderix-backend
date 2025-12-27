@@ -1,6 +1,9 @@
-import redis from '@/lib/redis';
-import prisma from '@/lib/prisma';
+import 'reflect-metadata';
+
 import { afterEach } from 'vitest';
+
+import prisma from '@/lib/prisma';
+import redis from '@/lib/redis';
 
 const tables = [
   '"VerificationToken"',

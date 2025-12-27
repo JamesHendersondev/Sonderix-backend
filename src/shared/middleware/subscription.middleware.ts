@@ -1,8 +1,13 @@
-import { NextFunction, Request, Response } from 'express';
-import { Plan, SubscriptionStatus } from '@prisma/client';
+import type { Plan } from '@prisma/client';
+import { SubscriptionStatus } from '@prisma/client';
+import type { NextFunction, Request, Response } from 'express';
+import { container } from 'tsyringe';
+
+import { BillingRepository } from '@/modules/billing/billing.repository';
 import ErrorCodes from '@/shared/constants/error-codes';
 import AppError from '@/shared/utils/api-error';
-import { findSubscriptionByUserId } from '@/modules/billing/billing.repository';
+
+const billingRepository = container.resolve(BillingRepository);
 
 const checkSubscription = (allowedPlans: Plan[]) => {
   return async (req: Request, res: Response, next: NextFunction) => {
@@ -17,11 +22,12 @@ const checkSubscription = (allowedPlans: Plan[]) => {
       });
     }
 
-    const subscription = await findSubscriptionByUserId(userId);
+    const subscription =
+      await billingRepository.findSubscriptionByUserId(userId);
 
-    if (!subscription) {
+    if (!subscription || !allowedPlans.includes(subscription.plan)) {
       throw new AppError({
-        message: 'A paid subscription is required to access this resource.',
+        message: ErrorCodes.BILLING.INSUFFICIENT_SUBSCRIPTION.message,
         statusCode: ErrorCodes.BILLING.INSUFFICIENT_SUBSCRIPTION.statusCode,
         isOperational: true,
         code: ErrorCodes.BILLING.INSUFFICIENT_SUBSCRIPTION.code,
@@ -30,19 +36,10 @@ const checkSubscription = (allowedPlans: Plan[]) => {
 
     if (subscription.status !== SubscriptionStatus.ACTIVE) {
       throw new AppError({
-        message: 'Your subscription is not active.',
+        message: ErrorCodes.BILLING.SUBSCRIPTION_EXPIRED.message,
         statusCode: ErrorCodes.BILLING.SUBSCRIPTION_EXPIRED.statusCode,
         isOperational: true,
         code: ErrorCodes.BILLING.SUBSCRIPTION_EXPIRED.code,
-      });
-    }
-
-    if (!allowedPlans.includes(subscription.plan)) {
-      throw new AppError({
-        message: 'You must upgrade your plan to access this feature.',
-        statusCode: ErrorCodes.BILLING.INSUFFICIENT_SUBSCRIPTION.statusCode,
-        isOperational: true,
-        code: ErrorCodes.BILLING.INSUFFICIENT_SUBSCRIPTION.code,
       });
     }
 

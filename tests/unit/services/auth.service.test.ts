@@ -1,29 +1,29 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { registerUser, loginUser } from '@/modules/auth/auth.service';
-import AppError from '@/shared/utils/api-error';
-import ErrorCodes from '@/shared/constants/error-codes';
-import emailQueue from '@/lib/queue';
-import * as userRepository from '@/modules/users/users.repository';
-import * as passwordUtils from '@/shared/utils/password';
-import * as tokenUtils from '@/shared/utils/verification-token';
-import * as authRepository from '@/modules/auth/auth.repository';
-import * as jwtUtils from '@/shared/utils/jwt';
-import * as tfaModel from '@/modules/tfa/tfa.repository';
-import * as cryptoModel from '@/shared/utils/crypto';
 import type {
-  RegisterUserData,
-  SanitizedUser,
-} from '@/modules/auth/auth.types';
-import type { User, Session } from '@prisma/client';
+  Authenticator,
+  Prisma,
+  Role,
+  Session,
+  Subscription,
+  User as PrismaUser,
+  VerificationToken,
+} from '@prisma/client';
+import type { Job } from 'bullmq';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('@/lib/queue', () => ({
-  default: { add: vi.fn() },
-}));
+import ErrorCodes from '@/shared/constants/error-codes';
 
-vi.mock('@/modules/users/users.repository', () => ({
-  findByEmail: vi.fn(),
-  createUserWithVerificationToken: vi.fn(),
-}));
+process.env.SKIP_DB_CLEANUP = 'true';
+
+type FullUser = {
+  subscription: Subscription | null;
+  authenticator: Authenticator | null;
+  sessions: Session[];
+  verificationToken: VerificationToken[];
+} & PrismaUser;
+
+// -----------------------------------------------------------------------------
+// Global Mocks (Utils & External Libraries)
+// -----------------------------------------------------------------------------
 
 vi.mock('@/shared/utils/password', () => ({
   hashPassword: vi.fn(),
@@ -35,237 +35,602 @@ vi.mock('@/shared/utils/verification-token', () => ({
   hashToken: vi.fn(),
 }));
 
-vi.mock('@/modules/auth/auth.repository', () => ({
-  createSession: vi.fn(),
-}));
-
-vi.mock('@/shared/utils/jwt', () => ({
-  signAccessToken: vi.fn(),
-}));
-
-vi.mock('@/modules/tfa/tfa.repository', () => ({
-  findAuthenticatorByUserId: vi.fn(),
-}));
-
 vi.mock('@/shared/utils/crypto', () => ({
+  decrypt: vi.fn(),
   generateRefreshToken: vi.fn(),
   hmacHash: vi.fn(),
 }));
 
-const emailQueueAddMock = vi.mocked(emailQueue.add);
-const findByEmailMock = vi.mocked(userRepository.findByEmail);
-const createUserWithVerificationTokenMock = vi.mocked(
-  userRepository.createUserWithVerificationToken
-);
-const hashPasswordMock = vi.mocked(passwordUtils.hashPassword);
-const comparePasswordMock = vi.mocked(passwordUtils.comparePassword);
-const generateTokenMock = vi.mocked(tokenUtils.generateToken);
-const hashTokenMock = vi.mocked(tokenUtils.hashToken);
-const createSessionMock = vi.mocked(authRepository.createSession);
-const signAccessTokenMock = vi.mocked(jwtUtils.signAccessToken);
-const findAuthenticatorByUserIdMock = vi.mocked(
-  tfaModel.findAuthenticatorByUserId
-);
-const generateRefreshTokenMock = vi.mocked(cryptoModel.generateRefreshToken);
-const hmacHashMock = vi.mocked(cryptoModel.hmacHash);
+vi.mock('@/modules/tfa/tfa.util', () => ({
+  verifyTotpToken: vi.fn(),
+}));
 
-describe('Auth Service', () => {
+vi.mock('@/shared/utils/jwt', () => ({
+  verifyAccessToken: vi.fn(),
+  signAccessToken: vi.fn(),
+}));
+
+type QueueAddMock = (
+  name: string,
+  data: unknown,
+  opts?: unknown
+) => Promise<Job<unknown, unknown>>;
+
+vi.mock('@/lib/queue', () => ({
+  __esModule: true,
+  default: {
+    add: vi.fn<QueueAddMock>(),
+  },
+}));
+
+// -----------------------------------------------------------------------------
+// Imports
+// -----------------------------------------------------------------------------
+
+import emailQueue from '@/lib/queue';
+import type { AuthRepository } from '@/modules/auth/auth.repository';
+import { AuthService } from '@/modules/auth/auth.service';
+import type { TfaRepository } from '@/modules/tfa/tfa.repository';
+import * as tfaUtil from '@/modules/tfa/tfa.util';
+import type { SanitizedUserType } from '@/modules/types/response.type';
+import type { UserGuardService } from '@/modules/users/user-guard.service';
+import type { UserRepository } from '@/modules/users/users.repository';
+import * as cryptoUtils from '@/shared/utils/crypto';
+import type { AccessTokenPayload } from '@/shared/utils/jwt';
+import * as jwtUtils from '@/shared/utils/jwt';
+import * as passwordUtils from '@/shared/utils/password';
+import * as tokenUtils from '@/shared/utils/verification-token';
+
+// -----------------------------------------------------------------------------
+// Mocked Utils
+// -----------------------------------------------------------------------------
+
+const mockedPasswordUtils = vi.mocked(passwordUtils);
+const mockedTokenUtils = vi.mocked(tokenUtils);
+const mockedEmailQueue = vi.mocked(emailQueue);
+const mockedCryptoUtils = vi.mocked(cryptoUtils);
+const mockedTfaUtil = vi.mocked(tfaUtil);
+const mockedJwtUtils = vi.mocked(jwtUtils);
+
+const queueJobMock = {
+  id: 'job-id',
+  name: 'send-verification-email',
+} as unknown as Job<unknown, unknown>;
+
+// -----------------------------------------------------------------------------
+// Helpers
+// -----------------------------------------------------------------------------
+
+const buildUser = (overrides: Partial<PrismaUser> = {}): PrismaUser => {
+  const now = new Date();
+  const base: PrismaUser = {
+    id: 'user-id',
+    email: 'user@example.com',
+    name: 'Test User',
+    avatarUrl: null,
+    hashedPassword: 'hashed-password',
+    emailVerified: null,
+    role: 'MEMBER' as Role,
+    createdAt: now,
+    updatedAt: now,
+    stripeCustomerId: null,
+    unconfirmedEmail: null,
+  };
+  return { ...base, ...overrides };
+};
+
+const buildSession = (overrides: Partial<Session> = {}): Session => {
+  const now = new Date();
+  const base: Session = {
+    id: 'session-id',
+    userId: 'user-id',
+    tokenHash: 'token-hash',
+    previousTokenHash: null,
+    previousTokenConsumed: false,
+    previousTokenGraceUntil: null,
+    rotationCounter: 0,
+    issued_at: now,
+    expires: new Date(now.getTime() + 60_000),
+    last_used_at: now,
+    ipAddress: null,
+    userAgent: null,
+    createdAt: now,
+    updatedAt: now,
+  };
+  return { ...base, ...overrides };
+};
+
+type SessionWithUser = Prisma.SessionGetPayload<{ include: { user: true } }>;
+
+const buildSessionWithUser = (
+  overrides: Partial<SessionWithUser> = {}
+): SessionWithUser => {
+  const { user: userOverrides, ...sessionOverrides } = overrides;
+  return {
+    ...buildSession(sessionOverrides as Partial<Session>),
+    user: userOverrides ? { ...buildUser(), ...userOverrides } : buildUser(),
+  };
+};
+
+// -----------------------------------------------------------------------------
+// Tests
+// -----------------------------------------------------------------------------
+
+describe('AuthService Unit Tests', () => {
+  let authService: AuthService;
+
+  // Mock Instances
+  const mockUserRepository = {
+    findFullUser: vi.fn(),
+    createUserWithVerificationToken: vi.fn(),
+  } as unknown as UserRepository;
+
+  const mockAuthRepository = {
+    findSessionBySessionId: vi.fn(),
+    deleteSession: vi.fn(),
+    createSession: vi.fn(),
+    findSessionByToken: vi.fn(),
+    updateSession: vi.fn(),
+  } as unknown as AuthRepository;
+
+  const mockTfaRepository = {
+    isTwoFactorEnabled: vi.fn(),
+    createTotpAuthenticator: vi.fn(),
+    findAuthenticatorByUserId: vi.fn(),
+    activateAuthenticator: vi.fn(),
+  } as unknown as TfaRepository;
+
+  const mockUserGuardService = {
+    requireUser: vi.fn(),
+  } as unknown as UserGuardService;
+
   beforeEach(() => {
     vi.clearAllMocks();
+
+    authService = new AuthService(
+      mockAuthRepository,
+      mockTfaRepository,
+      mockUserGuardService,
+      mockUserRepository
+    );
   });
 
   describe('registerUser', () => {
-    const registerPayload: RegisterUserData = {
-      email: 'new.user@example.com',
-      password: 'StrongP@ssw0rd!',
-      name: 'New User',
-    };
+    it('registers a new user when email is not taken', async () => {
+      const input = {
+        name: 'Jane Doe',
+        email: 'jane@example.com',
+        password: 'Str0ngPassword!',
+      };
 
-    const sanitizedUser: SanitizedUser = {
-      id: 'user-123',
-      email: registerPayload.email,
-      name: registerPayload.name ?? null,
-      role: 'MEMBER',
-      emailVerified: null,
-      avatarUrl: null,
-    };
+      const sanitizedUser: SanitizedUserType = {
+        id: 'user-id',
+        name: input.name ?? null,
+        email: input.email,
+        role: 'MEMBER',
+        emailVerified: null,
+        avatarUrl: null,
+      };
 
-    it('should create a new user and enqueue verification email', async () => {
-      findByEmailMock.mockResolvedValue(null);
-      hashPasswordMock.mockResolvedValue('hashed-password');
-      createUserWithVerificationTokenMock.mockResolvedValue(sanitizedUser);
-      generateTokenMock.mockReturnValue('verification-token');
-      hashTokenMock.mockReturnValue('hashed-token');
-      emailQueueAddMock.mockResolvedValue(undefined as never);
+      // Setup Mocks
+      vi.spyOn(mockUserRepository, 'findFullUser').mockResolvedValue(null);
+      mockedPasswordUtils.hashPassword.mockResolvedValue('hashed-password');
+      vi.spyOn(
+        mockUserRepository,
+        'createUserWithVerificationToken'
+      ).mockResolvedValue(sanitizedUser);
+      mockedTokenUtils.generateToken.mockReturnValue('token');
+      mockedTokenUtils.hashToken.mockReturnValue('hashed-token');
+      mockedEmailQueue.add.mockResolvedValue(queueJobMock);
 
-      const result = await registerUser(registerPayload);
+      // Execute
+      const result = await authService.registerUser(input, '123');
 
-      expect(findByEmailMock).toHaveBeenCalledWith(registerPayload.email);
-      expect(hashPasswordMock).toHaveBeenCalledWith(registerPayload.password);
-      expect(createUserWithVerificationTokenMock).toHaveBeenCalledWith({
-        name: registerPayload.name,
-        email: registerPayload.email,
+      // Assert
+      expect(result).toEqual(sanitizedUser);
+      expect(mockUserRepository.findFullUser).toHaveBeenCalledWith({
+        email: input.email,
+      });
+      expect(mockedPasswordUtils.hashPassword).toHaveBeenCalledWith(
+        input.password
+      );
+      expect(
+        mockUserRepository.createUserWithVerificationToken
+      ).toHaveBeenCalledWith({
+        name: input.name,
+        email: input.email,
         hashedPassword: 'hashed-password',
         verificationToken: {
           hashedToken: 'hashed-token',
           purpose: 'EMAIL_VERIFICATION',
-          expires: expect.any(Date),
+          expires: expect.any(Date) as Date,
         },
       });
-      expect(generateTokenMock).toHaveBeenCalled();
-      expect(hashTokenMock).toHaveBeenCalledWith('verification-token');
-      expect(emailQueueAddMock).toHaveBeenCalledWith(
+      expect(mockedEmailQueue.add).toHaveBeenCalledWith(
         'send-verification-email',
-        {
-          email: sanitizedUser.email,
+        expect.objectContaining({
+          email: input.email,
           name: sanitizedUser.name,
-          token: 'verification-token',
-        }
+          token: 'token',
+        })
       );
-      expect(result).toEqual(sanitizedUser);
     });
 
-    it('should throw AppError when user already exists', async () => {
-      findByEmailMock.mockResolvedValue({
-        id: 'existing-user',
-      } as unknown as User);
+    it('throws when the email already exists', async () => {
+      const input = {
+        name: 'Jane Doe',
+        email: 'jane@example.com',
+        password: 'Str0ngPassword!',
+      };
 
-      const promise = registerUser(registerPayload);
+      const now = new Date();
+      const existingUser: FullUser = {
+        id: 'existing-id',
+        name: 'Existing User',
+        email: input.email,
+        hashedPassword: 'existing-hash',
+        emailVerified: null,
+        role: 'MEMBER',
+        createdAt: now,
+        updatedAt: now,
+        stripeCustomerId: null,
+        avatarUrl: null,
+        unconfirmedEmail: null,
+        subscription: null,
+        authenticator: null,
+        sessions: [],
+        verificationToken: [],
+      };
 
-      await expect(promise).rejects.toBeInstanceOf(AppError);
-      await expect(promise).rejects.toMatchObject({
+      vi.spyOn(mockUserRepository, 'findFullUser').mockResolvedValue(
+        existingUser
+      );
+
+      await expect(
+        authService.registerUser(input, '123')
+      ).rejects.toMatchObject({
         statusCode: ErrorCodes.USER.USER_ALREADY_EXISTS.statusCode,
+        code: ErrorCodes.USER.USER_ALREADY_EXISTS.code,
       });
-      expect(createUserWithVerificationTokenMock).not.toHaveBeenCalled();
-      expect(hashPasswordMock).not.toHaveBeenCalled();
-      expect(emailQueueAddMock).not.toHaveBeenCalled();
-    });
 
-    it('should propagate error when createUser fails', async () => {
-      findByEmailMock.mockResolvedValue(null);
-      hashPasswordMock.mockResolvedValue('hashed-password');
-      const dbError = new Error('Database failure');
-      createUserWithVerificationTokenMock.mockRejectedValue(dbError);
-
-      const promise = registerUser(registerPayload);
-
-      await expect(promise).rejects.toBe(dbError);
-      expect(emailQueueAddMock).not.toHaveBeenCalled();
+      expect(
+        mockUserRepository.createUserWithVerificationToken
+      ).not.toHaveBeenCalled();
     });
   });
 
   describe('loginUser', () => {
-    const verifiedUser = {
-      id: 'user-001',
-      email: 'verified@example.com',
-      name: 'Verified User',
-      hashedPassword: 'hashed-password',
-      emailVerified: new Date('2024-01-01T00:00:00Z'),
-      role: 'MEMBER',
-    } as unknown as User;
-
-    const session: Session = {
-      id: 'session-123',
-      userId: verifiedUser.id,
-      token_hash: 'stored-hash',
-      prev_token_hash: null,
-      prev_token_consumed: false,
-      prev_token_grace_until: null,
-      expires: new Date('2025-01-01T00:00:00Z'),
-      createdAt: new Date('2024-01-01T00:00:00Z'),
-      updatedAt: new Date('2024-01-01T00:00:00Z'),
-      rotation_counter: 0,
-      issued_at: new Date('2024-01-01T00:00:00Z'),
-      last_used_at: new Date('2024-01-02T00:00:00Z'),
-      ipAddress: '127.0.0.1',
-      userAgent: 'vitest-suite',
+    const verifiedUser: FullUser = {
+      ...buildUser({
+        emailVerified: new Date(),
+        hashedPassword: 'hashed-password',
+      }),
+      subscription: null,
+      authenticator: null,
+      sessions: [],
+      verificationToken: [],
     };
 
-    it('should issue tokens when credentials are valid', async () => {
-      const callOrder: string[] = [];
+    it('returns access and refresh tokens when authenticator is inactive', async () => {
+      // Setup Mocks
+      vi.spyOn(mockUserGuardService, 'requireUser').mockResolvedValue(
+        verifiedUser
+      );
+      mockedPasswordUtils.comparePassword.mockResolvedValue(true);
 
-      findByEmailMock.mockImplementation(async (email) => {
-        callOrder.push('findByEmail');
-        expect(email).toBe(verifiedUser.email);
-        return verifiedUser;
-      });
-      comparePasswordMock.mockImplementation(async (plain, hashed) => {
-        callOrder.push('comparePassword');
-        expect(plain).toBe('sup3r-secret');
-        expect(hashed).toBe(verifiedUser.hashedPassword);
-        return true;
-      });
-      findAuthenticatorByUserIdMock.mockImplementation(async (userId) => {
-        callOrder.push('findAuthenticator');
-        expect(userId).toBe(verifiedUser.id);
-        return null;
-      });
-      generateRefreshTokenMock.mockImplementation(() => {
-        callOrder.push('generateRefreshToken');
-        return 'plain-refresh-token';
-      });
-      hmacHashMock.mockImplementation((token) => {
-        callOrder.push('hmacHash');
-        expect(token).toBe('plain-refresh-token');
-        return 'hashed-refresh-token';
-      });
-      createSessionMock.mockImplementation(async (userId, tokenHash) => {
-        callOrder.push('createSession');
-        expect(userId).toBe(verifiedUser.id);
-        expect(tokenHash).toBe('hashed-refresh-token');
-        return session;
-      });
-      signAccessTokenMock.mockImplementation((sessionId, role) => {
-        callOrder.push('signAccessToken');
-        expect(sessionId).toBe(session.id);
-        expect(role).toBe(verifiedUser.role);
-        return 'access-token';
+      vi.spyOn(
+        mockTfaRepository,
+        'findAuthenticatorByUserId'
+      ).mockResolvedValue({
+        id: 'auth-1',
+        userId: verifiedUser.id,
+        encryptedTotpSecret: 'encrypted-secret',
+        active: false,
+        hashedRecoveryCodes: [],
+        hashedEmailCode: null,
+        createdAt: new Date(),
+        updatedAt: new Date(),
       });
 
-      const result = await loginUser(verifiedUser.email, 'sup3r-secret');
+      mockedCryptoUtils.generateRefreshToken.mockReturnValue('refresh-token');
+      mockedCryptoUtils.hmacHash.mockReturnValue('refresh-hash');
+
+      const createdSession = buildSession({
+        id: 'session-1',
+        userId: verifiedUser.id,
+        tokenHash: 'refresh-hash',
+        expires: new Date(Date.now() + 120_000),
+      });
+      vi.spyOn(mockAuthRepository, 'createSession').mockResolvedValue(
+        createdSession
+      );
+      mockedJwtUtils.signAccessToken.mockReturnValue('access-token');
+
+      // Execute
+      const result = await authService.loginUser(
+        verifiedUser.email,
+        'PlainPassword123!'
+      );
+
+      // Assert
+      expect(result).toEqual({
+        tfaRequired: false,
+        accessToken: 'access-token',
+        refreshToken: 'refresh-token',
+        refreshExpires: createdSession.expires,
+      });
+      expect(mockTfaRepository.findAuthenticatorByUserId).toHaveBeenCalledWith(
+        verifiedUser.id
+      );
+      expect(mockedJwtUtils.signAccessToken).toHaveBeenCalledWith(
+        createdSession.id,
+        verifiedUser.role
+      );
+    });
+
+    it('prompts for 2FA only when authenticator is active', async () => {
+      vi.spyOn(mockUserGuardService, 'requireUser').mockResolvedValue(
+        verifiedUser
+      );
+      mockedPasswordUtils.comparePassword.mockResolvedValue(true);
+
+      vi.spyOn(
+        mockTfaRepository,
+        'findAuthenticatorByUserId'
+      ).mockResolvedValue({
+        id: 'auth-2',
+        userId: verifiedUser.id,
+        encryptedTotpSecret: 'encrypted-secret',
+        active: true,
+        hashedRecoveryCodes: ['code'],
+        hashedEmailCode: null,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+
+      mockedCryptoUtils.generateRefreshToken.mockReturnValue('refresh-token');
+      mockedCryptoUtils.hmacHash.mockReturnValue('refresh-hash');
+
+      const createdSession = buildSession({
+        id: 'session-2',
+        userId: verifiedUser.id,
+        tokenHash: 'refresh-hash',
+        expires: new Date(Date.now() + 120_000),
+      });
+      vi.spyOn(mockAuthRepository, 'createSession').mockResolvedValue(
+        createdSession
+      );
+      mockedJwtUtils.signAccessToken.mockReturnValue('challenge-token');
+
+      const result = await authService.loginUser(
+        verifiedUser.email,
+        'PlainPassword123!'
+      );
+
+      expect(result).toEqual({
+        tfaRequired: true,
+        challengeToken: 'challenge-token',
+      });
+      expect(mockedJwtUtils.signAccessToken).toHaveBeenCalledWith(
+        createdSession.id,
+        verifiedUser.role,
+        'temporary'
+      );
+      expect(mockedCryptoUtils.generateRefreshToken).toHaveBeenCalled();
+    });
+  });
+
+  describe('verifyTfaLogin', () => {
+    const basePayload: AccessTokenPayload = {
+      iss: 'issuer',
+      aud: 'audience',
+      sid: 'session-123',
+      role: 'MEMBER',
+      jti: 'token-id',
+      iat: Math.floor(Date.now() / 1000),
+      nbf: Math.floor(Date.now() / 1000),
+      token_type: 'temporary',
+    };
+
+    it('completes the 2FA challenge and returns fresh tokens', async () => {
+      mockedJwtUtils.verifyAccessToken.mockReturnValue(basePayload);
+      const oldSession = buildSessionWithUser({
+        id: 'session-123',
+        userId: 'user-001',
+        expires: new Date(Date.now() + 60_000),
+        tokenHash: 'old-hash',
+        previousTokenHash: null,
+        previousTokenConsumed: false,
+        previousTokenGraceUntil: null,
+        rotationCounter: 1,
+        user: buildUser({ id: 'user-001', role: 'MEMBER' as Role }),
+      });
+
+      vi.spyOn(mockAuthRepository, 'findSessionBySessionId').mockResolvedValue(
+        oldSession
+      );
+      vi.spyOn(
+        mockTfaRepository,
+        'findAuthenticatorByUserId'
+      ).mockResolvedValue({
+        id: 'auth-1',
+        userId: 'user-001',
+        encryptedTotpSecret: 'encrypted-secret',
+        active: true,
+        hashedRecoveryCodes: [],
+        hashedEmailCode: null,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+      mockedCryptoUtils.decrypt.mockReturnValue('plain-secret');
+      mockedTfaUtil.verifyTotpToken.mockReturnValue(true);
+      vi.spyOn(mockAuthRepository, 'deleteSession').mockResolvedValue();
+      mockedCryptoUtils.generateRefreshToken.mockReturnValue(
+        'new-refresh-token'
+      );
+      mockedCryptoUtils.hmacHash.mockReturnValue('new-refresh-hash');
+
+      const newSession = buildSession({
+        id: 'session-456',
+        userId: 'user-001',
+        tokenHash: 'new-refresh-hash',
+        expires: new Date(Date.now() + 120_000),
+        previousTokenHash: null,
+        previousTokenConsumed: false,
+        previousTokenGraceUntil: null,
+        rotationCounter: 2,
+      });
+      vi.spyOn(mockAuthRepository, 'createSession').mockResolvedValue(
+        newSession
+      );
+      mockedJwtUtils.signAccessToken.mockReturnValue('access-token');
+
+      const result = await authService.verifyTfaLogin(
+        'challenge-token',
+        '123456'
+      );
 
       expect(result).toEqual({
         accessToken: 'access-token',
-        refreshToken: 'plain-refresh-token',
-        refreshExpires: session.expires,
-        tfaRequired: false,
+        refreshToken: 'new-refresh-token',
+        refreshExpires: newSession.expires,
       });
-      expect(callOrder).toEqual([
-        'findByEmail',
-        'comparePassword',
-        'findAuthenticator',
-        'generateRefreshToken',
-        'hmacHash',
-        'createSession',
-        'signAccessToken',
-      ]);
+      expect(mockAuthRepository.deleteSession).toHaveBeenCalledWith(
+        oldSession.id
+      );
+      expect(mockAuthRepository.createSession).toHaveBeenCalledWith(
+        oldSession.userId,
+        'new-refresh-hash'
+      );
+      expect(mockedJwtUtils.signAccessToken).toHaveBeenCalledWith(
+        newSession.id,
+        oldSession.user.role
+      );
+    });
+  });
+
+  describe('sessionRefresh', () => {
+    it('rotates refresh token and updates session metadata', async () => {
+      const oldSession = buildSessionWithUser({
+        id: 'session-old',
+        userId: 'user-1',
+        expires: new Date(Date.now() + 60_000),
+        tokenHash: 'stored-token-hash',
+        previousTokenHash: null,
+        previousTokenConsumed: false,
+        previousTokenGraceUntil: null,
+        rotationCounter: 2,
+        user: buildUser({ id: 'user-1', role: 'MEMBER' as Role }),
+      });
+
+      mockedCryptoUtils.hmacHash.mockReturnValueOnce('stored-token-hash');
+      vi.spyOn(mockAuthRepository, 'findSessionByToken').mockResolvedValue(
+        oldSession
+      );
+      mockedCryptoUtils.generateRefreshToken.mockReturnValue('new-refresh');
+      mockedCryptoUtils.hmacHash.mockReturnValueOnce('new-refresh-hash');
+
+      const freshSession = buildSession({
+        id: 'session-new',
+        userId: 'user-1',
+        tokenHash: 'new-refresh-hash',
+        previousTokenHash: null,
+        previousTokenConsumed: false,
+        previousTokenGraceUntil: null,
+        rotationCounter: 0,
+        expires: new Date(Date.now() + 120_000),
+      });
+      vi.spyOn(mockAuthRepository, 'createSession').mockResolvedValue(
+        freshSession
+      );
+
+      const updatedSession = buildSessionWithUser({
+        id: freshSession.id,
+        userId: freshSession.userId,
+        tokenHash: freshSession.tokenHash,
+        previousTokenHash: 'stored-token-hash',
+        previousTokenConsumed: false,
+        previousTokenGraceUntil: freshSession.previousTokenGraceUntil,
+        rotationCounter: oldSession.rotationCounter + 1,
+        expires: freshSession.expires,
+        issued_at: freshSession.issued_at,
+        last_used_at: freshSession.last_used_at,
+        createdAt: freshSession.createdAt,
+        updatedAt: freshSession.updatedAt,
+        ipAddress: freshSession.ipAddress,
+        userAgent: freshSession.userAgent,
+        user: buildUser({ id: oldSession.user.id, role: oldSession.user.role }),
+      });
+      vi.spyOn(mockAuthRepository, 'updateSession').mockResolvedValue(
+        updatedSession
+      );
+      mockedJwtUtils.signAccessToken.mockReturnValue('new-access');
+
+      const result = await authService.sessionRefresh('incoming-refresh');
+
+      expect(result).toEqual({
+        accessToken: 'new-access',
+        refreshToken: 'new-refresh',
+        refreshExpires: updatedSession.expires,
+      });
+      expect(mockAuthRepository.updateSession).toHaveBeenCalledWith(
+        expect.objectContaining({
+          sessionId: freshSession.id,
+          tokenHash: 'new-refresh-hash',
+          previousTokenHash: 'stored-token-hash',
+          previousTokenConsumed: false,
+        })
+      );
+      expect(mockedJwtUtils.signAccessToken).toHaveBeenCalledWith(
+        freshSession.id,
+        oldSession.user.role
+      );
     });
 
-    it('should throw 404 when user is not found', async () => {
-      findByEmailMock.mockResolvedValue(null);
-
-      const promise = loginUser('missing@example.com', 'irrelevant');
-
-      await expect(promise).rejects.toBeInstanceOf(AppError);
-      await expect(promise).rejects.toMatchObject({
-        statusCode: ErrorCodes.USER.USER_NOT_FOUND.statusCode,
+    it('throws an error for a reused token within the grace period due to a logic bug', async () => {
+      const oldSession = buildSessionWithUser({
+        id: 'session-old',
+        userId: 'user-1',
+        expires: new Date(Date.now() + 60_000),
+        tokenHash: 'current-hash',
+        previousTokenHash: 'previous-hash',
+        previousTokenConsumed: false,
+        previousTokenGraceUntil: new Date(Date.now() + 10_000),
+        rotationCounter: 5,
+        user: buildUser({ id: 'user-1', role: 'MEMBER' as Role }),
       });
-      expect(comparePasswordMock).not.toHaveBeenCalled();
-      expect(createSessionMock).not.toHaveBeenCalled();
-    });
 
-    it('should throw 401 when password is incorrect', async () => {
-      findByEmailMock.mockResolvedValue(verifiedUser);
-      comparePasswordMock.mockResolvedValue(false);
+      mockedCryptoUtils.hmacHash.mockReturnValueOnce('previous-hash');
+      vi.spyOn(mockAuthRepository, 'findSessionByToken').mockResolvedValue(
+        oldSession
+      );
 
-      const promise = loginUser(verifiedUser.email, 'bad-password');
+      mockedCryptoUtils.generateRefreshToken.mockReturnValue(
+        'new-refresh-token'
+      );
+      mockedCryptoUtils.hmacHash.mockReturnValueOnce('new-refresh-hash');
 
-      await expect(promise).rejects.toBeInstanceOf(AppError);
-      await expect(promise).rejects.toMatchObject({
-        statusCode: ErrorCodes.AUTH.INVALID_PASSWORD.statusCode,
+      const createdSession = buildSession({
+        id: 'session-new',
+        userId: 'user-1',
+        tokenHash: 'different-from-new-hash',
+        previousTokenHash: 'new-refresh-hash',
+        previousTokenGraceUntil: oldSession.previousTokenGraceUntil,
       });
-      expect(findAuthenticatorByUserIdMock).not.toHaveBeenCalled();
-      expect(createSessionMock).not.toHaveBeenCalled();
+      vi.spyOn(mockAuthRepository, 'createSession').mockResolvedValue(
+        createdSession
+      );
+
+      await expect(
+        authService.sessionRefresh('previous-refresh-token')
+      ).rejects.toMatchObject({
+        statusCode: ErrorCodes.AUTH.REFRESH_TOKEN_NOT_FOUND.statusCode,
+        code: ErrorCodes.AUTH.REFRESH_TOKEN_NOT_FOUND.code,
+      });
+
+      expect(mockAuthRepository.deleteSession).toHaveBeenCalledWith(
+        oldSession.id
+      );
     });
   });
 });

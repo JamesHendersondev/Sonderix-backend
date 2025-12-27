@@ -7,7 +7,7 @@ type TemplateVariables = Record<string, TemplateValue>;
 const TEMPLATE_CACHE = new Map<string, string>();
 const TEMPLATE_DIRS = [
   path.join(process.cwd(), 'templates', 'email'),
-  path.join(__dirname, '..', '..', 'templates', 'email'),
+  path.join(import.meta.dirname, '..', '..', 'templates', 'email'),
 ];
 
 const loadTemplate = async (templateName: string): Promise<string> => {
@@ -38,8 +38,10 @@ const renderEmailTemplate = async (
 ): Promise<string> => {
   const template = await loadTemplate(templateName);
 
-  return template.replace(/{{\s*(\w+)\s*}}/g, (_, key: string) => {
-    const value = variables[key];
+  const variablesMap = new Map(Object.entries(variables));
+
+  return template.replaceAll(/{{\s*(\w+)\s*}}/g, (_, key: string) => {
+    const value = variablesMap.get(key);
     if (value === undefined || value === null) {
       return '';
     }

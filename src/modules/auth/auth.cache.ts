@@ -1,31 +1,39 @@
-import prisma from '@/lib/prisma';
-import redis from '@/lib/redis';
-import { Session } from '@prisma/client';
+import type { Session } from '@prisma/client';
 
-const findSessionById = async (sessionId: string): Promise<Session | null> => {
-  const key = `session:${sessionId}`;
+import { BaseRepository } from '@/shared/utils/base-repository';
 
-  const cache = await redis.get(key);
+class CacheRepository extends BaseRepository {
+  public constructor() {
+    super();
+  }
 
-  if (cache) {
-    const session: Session = JSON.parse(cache);
-    return session;
-  } else {
-    const session = await prisma.session.findUnique({
-      where: { id: sessionId },
-    });
+  async findSessionById(sessionId: string): Promise<Session | null> {
+    const key = `session:${sessionId}`;
+
+    const cache = await this.getCache<Session>(key);
+
+    if (cache) return cache;
+
+    const session = await this.execute(
+      'Finding Session Via Session ID',
+      async () => {
+        return await this.prisma.session.findUnique({
+          where: { id: sessionId },
+        });
+      }
+    );
+
     if (session) {
-      await redis.set(key, JSON.stringify(session), 'EX', 3600);
+      await this.setCache(key, session, 3600);
       return session;
     } else {
       return null;
     }
   }
-};
 
-const clearSessionCache = async (sessionId: string): Promise<void> => {
-  const key = `session:${sessionId}`;
-  await redis.del(key);
-};
+  async clearSessionCache(sessionId: string): Promise<void> {
+    await this.deleteCache(`session:${sessionId}`);
+  }
+}
 
-export { clearSessionCache, findSessionById };
+export const cacheRepository = new CacheRepository();

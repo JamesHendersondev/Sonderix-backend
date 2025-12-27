@@ -1,17 +1,22 @@
-import { Worker, Job } from 'bullmq';
+import type { Job } from 'bullmq';
+import { Worker } from 'bullmq';
 import type { SendMailOptions } from 'nodemailer';
 import nodemailer from 'nodemailer';
-import redis from '@/lib/redis';
-import transporter from '@/lib/mailer';
-import { logger } from '@/lib/logger';
+
 import { env } from '@/config/env';
 import { FRONTEND_ROUTES } from '@/config/frontend-urls';
 import { renderEmailTemplate } from '@/lib/email-template';
+import { logger } from '@/lib/logger';
+import { sendMailWithFallback } from '@/lib/mailer';
+import redis from '@/lib/redis';
 
 type EmailJobData = {
   email: string;
   name?: string;
   token: string;
+  _meta?: {
+    requestId?: string;
+  };
 };
 
 const QUEUE_NAME = 'emailQueue';
@@ -26,7 +31,7 @@ const buildVerificationEmail = async ({
   const recipientName = name ?? 'User';
 
   return {
-    from: env.SMTP_FROM as string,
+    from: env.SMTP_FROM,
     to: `"${recipientName}" <${email}>`,
     subject: 'Verify Your Email Address',
     text: `Hello ${recipientName}, please verify your email address by visiting ${verificationLink}.`,
@@ -49,7 +54,7 @@ const buildPasswordResetEmail = async ({
   const recipientName = name ?? 'User';
 
   return {
-    from: env.SMTP_FROM as string,
+    from: env.SMTP_FROM,
     to: `"${recipientName}" <${email}>`,
     subject: 'Reset Your Password',
     text: `Hello ${recipientName}, reset your password by visiting ${resetLink}. If you did not request this change, you can ignore this email.`,
@@ -78,30 +83,41 @@ const composeMail = async (
 const worker = new Worker<EmailJobData>(
   QUEUE_NAME,
   async (job) => {
+    const jobLogger = logger.child({
+      requestId: job.data._meta?.requestId,
+      jobId: job.id,
+      jobName: job.name,
+    });
+
     try {
+      jobLogger.info('Processing job...');
+
       const mailOptions = await composeMail(job);
 
       if (!mailOptions) {
-        logger.warn(`No handler for job: ${job.name}`);
+        jobLogger.warn(`No handler for job: ${job.name}`);
         return;
       }
 
-      const info = await transporter.sendMail(mailOptions);
-      logger.info(`Email sent: ${info.messageId}`);
+      const info = await sendMailWithFallback(mailOptions);
+      jobLogger.info(`Email sent: ${info.messageId}`);
 
       const previewUrl = nodemailer.getTestMessageUrl(info);
       if (previewUrl) {
-        logger.info(`Preview URL: ${previewUrl}`);
+        jobLogger.info(`Preview URL: ${previewUrl}`);
       }
     } catch (err) {
-      logger.error(
+      jobLogger.error(
         `Error processing job ${job.id} (${job.name}): ${(err as Error).message}`
       );
       throw err;
     }
   },
   {
-    connection: redis,
+    connection: {
+      ...redis.options,
+      maxRetriesPerRequest: null,
+    },
   }
 );
 
@@ -110,9 +126,7 @@ worker.on('completed', (job) => {
 });
 
 worker.on('failed', (job, err) => {
-  logger.error(
-    `Job ${job?.id ?? 'unknown'} has failed: ${(err as Error).message}`
-  );
+  logger.error(`Job ${job?.id ?? 'unknown'} has failed: ${err.message}`);
 });
 
 export default worker;

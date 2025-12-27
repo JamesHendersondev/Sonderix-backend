@@ -1,12 +1,15 @@
-import express from 'express';
 import { Plan } from '@prisma/client';
-import * as billingController from '@/modules/billing/billing.controller';
+import express from 'express';
+import { container } from 'tsyringe';
+
+import { BillingController } from '@/modules/billing/billing.controller';
+import { createCheckoutSessionSchema } from '@/modules/billing/billing.dto';
 import authMiddleware from '@/shared/middleware/auth.middleware';
 import checkSubscription from '@/shared/middleware/subscription.middleware';
 import validate from '@/shared/middleware/validate.middleware';
-import { createCheckoutSessionSchema } from '@/modules/billing/billing.dto';
 
 const router = express.Router();
+const billingController = container.resolve(BillingController);
 
 /**
  * @openapi
@@ -60,7 +63,7 @@ router.post(
   '/create-checkout-session',
   authMiddleware,
   validate(createCheckoutSessionSchema),
-  billingController.createCheckoutSession
+  billingController.createCheckoutSession.bind(billingController)
 );
 
 /**
@@ -101,6 +104,6 @@ router.get(
   '/pro-feature',
   authMiddleware,
   checkSubscription([Plan.PRO, Plan.ENTERPRISE]),
-  billingController.getProFeature
+  billingController.getProFeature.bind(billingController)
 );
 export default router;

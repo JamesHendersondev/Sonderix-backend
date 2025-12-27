@@ -8,9 +8,10 @@ import {
 
 loadEnvFile();
 
+import { loadEnvFile } from 'node:process';
+
 import { logger } from '@/lib/logger';
 import { hashPassword } from '@/shared/utils/password';
-import { loadEnvFile } from 'process';
 
 const prisma = new PrismaClient();
 
@@ -435,7 +436,7 @@ async function main(): Promise<void> {
 
     const hashedRecoveryCodes = seed.authenticator?.hashedRecoveryCodes
       ? await Promise.all(
-          seed.authenticator.hashedRecoveryCodes.map((code) =>
+          seed.authenticator.hashedRecoveryCodes.map(async (code) =>
             hashPassword(code)
           )
         )
@@ -491,7 +492,7 @@ async function main(): Promise<void> {
                   ipAddress: session.ipAddress ?? null,
                   userAgent: session.userAgent ?? null,
                   expires: session.expires,
-                  token_hash: await hashPassword(
+                  tokenHash: await hashPassword(
                     `${seed.email}-${session.expires.getTime()}`
                   ),
                 }))
@@ -524,13 +525,13 @@ async function main(): Promise<void> {
   logger.info({ count: createdEmails.length }, 'Finished dev seed run');
 }
 
-main()
-  .catch((error) => {
-    logger.error({ error }, 'Failed to run dev seed');
-    console.error('Failed to run dev seed:', error);
-    process.exit(1);
-  })
-  .finally(async () => {
-    await prisma.$disconnect();
-    logger.info('Disconnected prisma client after dev seed run');
-  });
+try {
+  await main();
+} catch (error: unknown) {
+  logger.error({ error }, 'Failed to run dev seed');
+  console.error('Failed to run dev seed:', error);
+  process.exit(1);
+} finally {
+  await prisma.$disconnect();
+  logger.info('Disconnected prisma client after dev seed run');
+}

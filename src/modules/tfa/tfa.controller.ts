@@ -1,46 +1,53 @@
-import { TypedRequestHandler } from '@/shared/types/express.types';
-import { enableTfaSchemaType } from '@/modules/tfa/tfa.dto';
-import * as service from '@/modules/tfa/tfa.service';
+import { inject, injectable } from 'tsyringe';
 
-const initiateTfaSetup: TypedRequestHandler<enableTfaSchemaType> = async (
-  req,
-  res,
-  next
-) => {
-  try {
-    const userid = req.user.userId;
+import type { enableTfaSchemaType } from '@/modules/tfa/tfa.dto';
+import { TfaService } from '@/modules/tfa/tfa.service';
+import type { TypedRequestHandler } from '@/shared/types/express.types';
+import { BaseController } from '@/shared/utils/base-controller';
 
-    const response = await service.initiateTfaSetup(userid);
-
-    res.status(200).json({
-      message:
-        'Two-factor authentication setup initiated. Please scan the QR code and verify.',
-      qrCodeURL: response.qrCodeURL,
-      manualEntryCode: response.manualEntryCode,
-    });
-  } catch (error) {
-    next(error);
+@injectable()
+class TfaController extends BaseController {
+  constructor(@inject(TfaService) private readonly tfaService: TfaService) {
+    super();
   }
-};
 
-const enableTfa: TypedRequestHandler<enableTfaSchemaType> = async (
-  req,
-  res,
-  next
-) => {
-  try {
-    const userid = req.user.userId;
-    const { token } = req.body;
+  public initiateTfaSetup: TypedRequestHandler<enableTfaSchemaType> = async (
+    req,
+    res,
+    next
+  ) => {
+    try {
+      const userid = req.user.userId;
 
-    const recoveryCodes = await service.enableTfa(userid, token);
+      const response = await this.tfaService.initiateTfaSetup(userid);
 
-    res.status(200).json({
-      message: 'Two-factor authentication has been enabled successfully',
-      recoveryCodes: recoveryCodes.recoveryCodes,
-    });
-  } catch (error) {
-    next(error);
-  }
-};
+      this.response(res, 'S-TFA.SETUP_INITIATED', {
+        qrCodeURL: response.qrCodeURL,
+        manualEntryCode: response.manualEntryCode,
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
 
-export { initiateTfaSetup, enableTfa };
+  public enableTfa: TypedRequestHandler<enableTfaSchemaType> = async (
+    req,
+    res,
+    next
+  ) => {
+    try {
+      const userid = req.user.userId;
+      const { token } = req.body;
+
+      const recoveryCodes = await this.tfaService.enableTfa(userid, token);
+
+      this.response(res, 'S-TFA.SETUP_COMPLETED', {
+        recoveryCodes: recoveryCodes.recoveryCodes,
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+}
+
+export { TfaController };

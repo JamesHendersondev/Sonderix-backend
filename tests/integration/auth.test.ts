@@ -1,7 +1,11 @@
+import { container } from 'tsyringe';
 import { beforeEach, describe, expect, it } from 'vitest';
+
 import prisma from '@/lib/prisma';
-import * as userRepository from '@/modules/users/users.repository';
-import { hashPassword, comparePassword } from '@/shared/utils/password';
+import { UserRepository } from '@/modules/users/users.repository';
+import { comparePassword, hashPassword } from '@/shared/utils/password';
+
+const userRepository = container.resolve(UserRepository);
 
 const tables = [
   '"VerificationToken"',
@@ -29,18 +33,20 @@ describe('auth repository integration', () => {
       hashedPassword,
     });
 
-    const dbUser = await prisma.user.findUnique({ where: { email } });
+    const dbUser = await userRepository.findFullUser({ email: email });
+
+    if (!dbUser) throw new Error('User Not Found');
 
     expect(user).toMatchObject({
-      id: expect.any(String),
+      id: expect.any(String) as string,
       email,
       name: 'Integration User',
     });
     expect(user).not.toHaveProperty('hashedPassword');
     expect(dbUser).not.toBeNull();
-    expect(dbUser?.email).toBe(email);
-    expect(dbUser?.hashedPassword).not.toBe(plainPassword);
-    expect(await comparePassword(plainPassword, dbUser!.hashedPassword)).toBe(
+    expect(dbUser.email).toBe(email);
+    expect(dbUser.hashedPassword).not.toBe(plainPassword);
+    expect(await comparePassword(plainPassword, dbUser.hashedPassword)).toBe(
       true
     );
   });

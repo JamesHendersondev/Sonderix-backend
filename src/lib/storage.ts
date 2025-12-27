@@ -1,5 +1,7 @@
+import type { ConfigOptions } from 'cloudinary';
+import { v2 as cloudinary } from 'cloudinary';
+
 import { env } from '@/config/env';
-import { v2 as cloudinary, ConfigOptions } from 'cloudinary';
 
 const { CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET } =
   env;

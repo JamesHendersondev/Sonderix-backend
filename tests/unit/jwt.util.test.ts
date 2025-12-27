@@ -1,17 +1,15 @@
-import { env } from '@/config/env';
-import ErrorCodes from '@/shared/constants/error-codes';
-import jwt, { SignOptions } from 'jsonwebtoken';
-import AppError from '@/shared/utils/api-error';
-import {
-  AccessTokenPayload,
-  signAccessToken,
-  verifyAccessToken,
-} from '@/shared/utils/jwt';
-import { Role } from '@prisma/client';
+import type { Role } from '@prisma/client';
+import jwt from 'jsonwebtoken';
 import { describe, expect, it } from 'vitest';
 
+import { env } from '@/config/env';
+import ErrorCodes from '@/shared/constants/error-codes';
+import AppError from '@/shared/utils/api-error';
+import type { AccessTokenPayload } from '@/shared/utils/jwt';
+import { signAccessToken, verifyAccessToken } from '@/shared/utils/jwt';
+
 describe('Test Suite for jwt Functions', () => {
-  it('Test Suite for `signAccessToken` and `verifyAccessToken`', async () => {
+  it('Test Suite for `signAccessToken` and `verifyAccessToken`', () => {
     const sessionID = '3b7bfa2c-9c46-4a41-b4fc-51e2d34b6e1a';
     const role: Role = 'MEMBER';
 

@@ -1,11 +1,14 @@
 import express from 'express';
+import { container } from 'tsyringe';
+
+import { AdminController } from '@/modules/admin/admin.controller';
+import { userQuerySchema } from '@/modules/admin/admin.dto';
 import authMiddleware from '@/shared/middleware/auth.middleware';
 import authorizationMiddleware from '@/shared/middleware/authorize.middleware';
 import validate from '@/shared/middleware/validate.middleware';
-import { userQuerySchema } from '@/modules/admin/admin.dto';
-import * as adminController from '@/modules/admin/admin.controller';
 
 const router = express.Router();
+const adminController = container.resolve(AdminController);
 
 /**
  * @openapi
@@ -129,7 +132,7 @@ router.get(
   authMiddleware,
   authorizationMiddleware(['ADMIN']),
   validate(userQuerySchema),
-  adminController.listUsers
+  adminController.listUsers.bind(adminController)
 );
 
 export default router;

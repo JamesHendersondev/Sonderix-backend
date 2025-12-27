@@ -1,4 +1,5 @@
 import { timingSafeEqual } from 'node:crypto';
+
 import { env } from '@/config/env';
 import { cloudinary } from '@/lib/storage';
 
@@ -17,7 +18,7 @@ type UploadVerificationPayload = {
   signature: string;
 };
 
-export type CloudinaryResourceDetails = {
+type CloudinaryResourceDetails = {
   publicId: string;
   assetId: string;
   bytes: number;
@@ -26,10 +27,10 @@ export type CloudinaryResourceDetails = {
   version: number;
 };
 
-const generateSignedUploadParams = async (
+const generateSignedUploadParams = (
   publicId: string,
   allowedFormats: string[]
-): Promise<GenerateSignedUploadType> => {
+): GenerateSignedUploadType => {
   const timestamp = Math.floor(Date.now() / 1000);
   const folder = 'user_avatars';
 
@@ -39,7 +40,7 @@ const generateSignedUploadParams = async (
     folder,
   };
 
-  const signature = await cloudinary.utils.api_sign_request(
+  const signature = cloudinary.utils.api_sign_request(
     paramsToSign,
     env.CLOUDINARY_API_SECRET
   );
@@ -54,10 +55,8 @@ const generateSignedUploadParams = async (
   };
 };
 
-const verifyUploadResponse = async (
-  payload: UploadVerificationPayload
-): Promise<boolean> => {
-  const expectedSignature = await cloudinary.utils.api_sign_request(
+const verifyUploadResponse = (payload: UploadVerificationPayload): boolean => {
+  const expectedSignature = cloudinary.utils.api_sign_request(
     {
       public_id: payload.public_id,
       version: String(payload.version),
@@ -105,8 +104,8 @@ const getAssetDetails = async (
 };
 
 export {
-  generateSignedUploadParams,
-  verifyUploadResponse,
   deleteAsset,
+  generateSignedUploadParams,
   getAssetDetails,
+  verifyUploadResponse,
 };

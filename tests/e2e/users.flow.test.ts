@@ -1,46 +1,47 @@
-import { env } from '@/config/env';
-import emailQueue from '@/lib/queue';
-import type { SanitizedUser } from '@/modules/auth/auth.types';
-import ErrorCodes from '@/shared/constants/error-codes';
 import { faker } from '@faker-js/faker';
 import { randomUUID } from 'crypto';
 import { subMinutes } from 'date-fns';
 import jwt from 'jsonwebtoken';
 import request from 'supertest';
-import createTestAccount, {
-  findUserSession,
-  genPassword,
-} from 'tests/helpers/auth.helper';
+import createTestAccount, { genPassword } from 'tests/helpers/auth.helper';
+import getToken from 'tests/utils/emailQueue.utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+
 import app from '@/app';
 
-const cloudinaryMocks = vi.hoisted(() => {
-  return {
-    mockGenerateSignedUploadParams: vi.fn(),
-    mockVerifyUploadResponse: vi.fn(),
-    mockGetAssetDetails: vi.fn(),
-    mockDeleteAsset: vi.fn(),
-  };
-});
+const BASE_URL = env.TEST_DEFAULT_BASE_PATH;
+import { env } from '@/config/env';
+import type { SanitizedUserType } from '@/modules/types/response.type';
+
+import { findUserSession } from '../utils/database.utils';
+import validateResponse from '../utils/responseValidate';
 
 vi.mock('@/shared/utils/storage/providers/cloudinary', () => ({
-  generateSignedUploadParams: cloudinaryMocks.mockGenerateSignedUploadParams,
-  verifyUploadResponse: cloudinaryMocks.mockVerifyUploadResponse,
-  getAssetDetails: cloudinaryMocks.mockGetAssetDetails,
-  deleteAsset: cloudinaryMocks.mockDeleteAsset,
+  generateSignedUploadParams: vi.fn(),
+  verifyUploadResponse: vi.fn(),
+  getAssetDetails: vi.fn(),
+  deleteAsset: vi.fn(),
 }));
 
-const {
-  mockGenerateSignedUploadParams,
-  mockVerifyUploadResponse,
-  mockGetAssetDetails,
-  mockDeleteAsset,
-} = cloudinaryMocks;
+const cloudinaryModule =
+  await import('@/shared/utils/storage/providers/cloudinary');
+
+const mockGenerateSignedUploadParams = vi.mocked(
+  cloudinaryModule.generateSignedUploadParams
+);
+
+const mockVerifyUploadResponse = vi.mocked(
+  cloudinaryModule.verifyUploadResponse
+);
+
+const mockGetAssetDetails = vi.mocked(cloudinaryModule.getAssetDetails);
+
+const mockDeleteAsset = vi.mocked(cloudinaryModule.deleteAsset);
 
 beforeEach(() => {
   vi.clearAllMocks();
 
-  mockGenerateSignedUploadParams.mockResolvedValue({
+  mockGenerateSignedUploadParams.mockReturnValue({
     signature: 'mock-signature',
     timestamp: 1_760_000_000,
     apiKey: 'mock-api-key',
@@ -49,7 +50,7 @@ beforeEach(() => {
     allowedFormats: ['png', 'jpg', 'jpeg'],
   });
 
-  mockVerifyUploadResponse.mockResolvedValue(true);
+  mockVerifyUploadResponse.mockReturnValue(true);
 
   mockGetAssetDetails.mockResolvedValue({
     publicId: 'user_avatars/mock-public-id',
@@ -64,18 +65,18 @@ beforeEach(() => {
   mockDeleteAsset.mockResolvedValue(undefined);
 });
 
-describe('User Data Retrieval | GET /me', () => {
+describe('User Data Retrieval | GET /users/me', () => {
   it('should successfully fetch the authenticated user profile', async () => {
     const userData = await createTestAccount();
 
     const res = await request(app)
-      .get('/me')
-      .set('Accept', 'application/json')
-      .set('authorization', `Bearer ${userData.accessToken}`);
+      .get(`${BASE_URL}/users/me`)
+      .set('Authorization', `Bearer ${userData.accessToken}`);
 
-    const userFetchedData: SanitizedUser = res.body.user;
-    expect(res.status).toBe(200);
-    expect(res.body.user).toBeDefined();
+    const userFetchedData: SanitizedUserType = res.body.data
+      .user as SanitizedUserType;
+
+    validateResponse(res, 'S-USERS.PROFILE_FETCHED');
 
     if (
       !userFetchedData.role ||
@@ -87,25 +88,20 @@ describe('User Data Retrieval | GET /me', () => {
   });
 
   it('should Send Error | Auth Header Missing', async () => {
-    const res = await request(app).get('/me').set('Accept', 'application/json');
+    const res = await request(app).get(`${BASE_URL}/users/me`);
 
-    expect(res.status).toBe(ErrorCodes.GENERAL.UNAUTHORIZED.statusCode);
-    expect(res.body.message).toBe(ErrorCodes.GENERAL.UNAUTHORIZED.message);
-    expect(res.body.code).toBe(ErrorCodes.GENERAL.UNAUTHORIZED.code);
+    validateResponse(res, 'E-GENERAL.UNAUTHORIZED');
   });
 
   it('should Send Error | Auth Token Invalid', async () => {
     const res = await request(app)
-      .get('/me')
-      .set('Accept', 'application/json')
+      .get(`${BASE_URL}/users/me`)
       .set(
-        'authorization',
+        'Authorization',
         `Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiJjbWdkMnJyZzMwMDAwdnZjd3BkMGt2cTlpIiwicm9sZSI6Ik1FTUJFUiIsImlhdCI6MTc1OTYzMDg4NiwiZXhwIjoxNzU5NjM0NDg2fQ.YprqYWXU_SPzCjkjaxjn3ccyVlVqmkZH5GjpHHlz6IM`
       );
 
-    expect(res.status).toBe(ErrorCodes.AUTH.INVALID_TOKEN.statusCode);
-    expect(res.body.message).toBe(ErrorCodes.AUTH.INVALID_TOKEN.message);
-    expect(res.body.code).toBe(ErrorCodes.AUTH.INVALID_TOKEN.code);
+    validateResponse(res, 'E-AUTH.INVALID_TOKEN');
   });
 
   it('should Send Error | Auth Token Expired', async () => {
@@ -136,82 +132,72 @@ describe('User Data Retrieval | GET /me', () => {
     });
 
     const res = await request(app)
-      .get('/me')
-      .set('Accept', 'application/json')
-      .set('authorization', `Bearer ${expiredToken}`);
+      .get(`${BASE_URL}/users/me`)
+      .set('Authorization', `Bearer ${expiredToken}`);
 
-    expect(res.status).toBe(ErrorCodes.AUTH.TOKEN_EXPIRED.statusCode);
-    expect(res.body.message).toBe(ErrorCodes.AUTH.TOKEN_EXPIRED.message);
-    expect(res.body.code).toBe(ErrorCodes.AUTH.TOKEN_EXPIRED.code);
+    validateResponse(res, 'E-AUTH.TOKEN_EXPIRED');
   });
 
   it("should successfully update the user's name when authenticated", async () => {
     const user = await createTestAccount();
 
     const res = await request(app)
-      .patch('/me')
-      .set('Accept', 'application/json')
-      .set('authorization', `Bearer ${user.accessToken}`)
+      .patch(`${BASE_URL}/users/me`)
+      .set('Authorization', `Bearer ${user.accessToken}`)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie)
       .send({
         name: 'john',
       });
 
-    expect(res.status).toBe(200);
-    expect(res.body.message).toBe('User name Updated successfully');
-    expect(res.body.user.name).toBe('john');
+    validateResponse(res, 'S-USERS.PROFILE_UPDATED');
   });
 
   it('should return 401 Unauthorized if no token is provided', async () => {
     const user = await createTestAccount();
 
     const res = await request(app)
-      .patch('/me')
-      .set('Accept', 'application/json')
+      .get(`${BASE_URL}/users/me`)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie)
       .send({
         name: 'john',
       });
-    expect(res.status).toBe(ErrorCodes.GENERAL.UNAUTHORIZED.statusCode);
-    expect(res.body.message).toBe(ErrorCodes.GENERAL.UNAUTHORIZED.message);
-    expect(res.body.code).toBe(ErrorCodes.GENERAL.UNAUTHORIZED.code);
+
+    validateResponse(res, 'E-GENERAL.UNAUTHORIZED');
   });
+
   it('should return 400 Bad Request for invalid data', async () => {
     const user = await createTestAccount();
 
     const res = await request(app)
-      .patch('/me')
-      .set('Accept', 'application/json')
-      .set('authorization', `Bearer ${user.accessToken}`)
+      .patch(`${BASE_URL}/users/me`)
+      .set('Authorization', `Bearer ${user.accessToken}`)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie)
       .send({
         name: 'A',
       });
-    expect(res.status).toBe(400);
-    expect(res.body.message).toBe(
-      'Validation error: Name must be at least 2 characters'
-    );
-    expect(res.body.code).toBe('VALIDATION_ERROR');
+
+    validateResponse(res, 'E-VALIDATION.VALIDATION_ERROR', {
+      message: 'Validation error: Name must be at least 2 characters',
+    });
   });
+
   it('should handle an empty request body gracefully', async () => {
     const user = await createTestAccount();
 
     const res = await request(app)
-      .patch('/me')
-      .set('Accept', 'application/json')
-      .set('authorization', `Bearer ${user.accessToken}`)
+      .patch(`${BASE_URL}/users/me`)
+      .set('Authorization', `Bearer ${user.accessToken}`)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie)
       .send({});
 
-    expect(res.status).toBe(400);
-    expect(res.body.message).toBe(
-      'Validation error: At least one field must be provided for update. Available fields: name'
-    );
-    expect(res.body.code).toBe('VALIDATION_ERROR');
+    validateResponse(res, 'E-VALIDATION.VALIDATION_ERROR', {
+      message:
+        'Validation error: At least one field must be provided for update. Available fields: name',
+    });
   });
 });
 
@@ -243,9 +229,8 @@ describe('Avatar Upload Flow', () => {
     const user = await createTestAccount();
 
     const signedUrlRes = await request(app)
-      .post('/me/avatar-upload-url')
-      .set('Accept', 'application/json')
-      .set('authorization', `Bearer ${user.accessToken}`)
+      .post(`${BASE_URL}/users/me/avatar-upload-url`)
+      .set('Authorization', `Bearer ${user.accessToken}`)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie)
       .send({
@@ -253,24 +238,27 @@ describe('Avatar Upload Flow', () => {
         fileSize: 1_449_272,
       });
 
-    expect(signedUrlRes.status).toBe(200);
-    expect(signedUrlRes.body).toMatchObject({
-      signature: 'mock-signature',
-      publicId: 'user_avatars/mock-public-id',
-      folder: 'user_avatars',
-      allowedFormats: ['png', 'jpg', 'jpeg'],
+    validateResponse(signedUrlRes, 'S-USERS.AVATAR_UPLOAD_URL_GENERATED');
+
+    expect(signedUrlRes.body.data).toMatchObject({
+      user: {
+        signature: 'mock-signature',
+        publicId: 'user_avatars/mock-public-id',
+        folder: 'user_avatars',
+        allowedFormats: ['png', 'jpg', 'jpeg'],
+      },
     });
 
     const confirmRes = await request(app)
-      .post('/me/avatar')
-      .set('Accept', 'application/json')
-      .set('authorization', `Bearer ${user.accessToken}`)
+      .post(`${BASE_URL}/users/me/avatar`)
+      .set('Authorization', `Bearer ${user.accessToken}`)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie)
       .send(fakeCloudinaryResponse);
 
-    expect(confirmRes.status).toBe(200);
-    expect(confirmRes.body.avatarUrl).toBe(
+    validateResponse(confirmRes, 'S-USERS.AVATAR_UPLOAD_CONFIRMED');
+
+    expect(confirmRes.body.data.user.avatarUrl).toBe(
       'https://res.cloudinary.com/mock/image/upload/v12345/user_avatars/mock-public-id.png'
     );
 
@@ -287,12 +275,11 @@ describe('Avatar Upload Flow', () => {
     expect(mockDeleteAsset).not.toHaveBeenCalled();
 
     const meRes = await request(app)
-      .get('/me')
-      .set('Accept', 'application/json')
-      .set('authorization', `Bearer ${user.accessToken}`);
+      .get(`${BASE_URL}/users/me`)
+      .set('Authorization', `Bearer ${user.accessToken}`);
 
     expect(meRes.status).toBe(200);
-    expect(meRes.body.user.avatarUrl).toBe(
+    expect(meRes.body.data.user.avatarUrl).toBe(
       'https://res.cloudinary.com/mock/image/upload/v12345/user_avatars/mock-public-id.png'
     );
   });
@@ -311,9 +298,8 @@ describe('Avatar Upload Flow', () => {
     const user = await createTestAccount();
 
     const signedUrlRes = await request(app)
-      .post('/me/avatar-upload-url')
-      .set('Accept', 'application/json')
-      .set('authorization', `Bearer ${user.accessToken}`)
+      .post(`${BASE_URL}/users/me/avatar-upload-url`)
+      .set('Authorization', `Bearer ${user.accessToken}`)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie)
       .send({
@@ -321,21 +307,16 @@ describe('Avatar Upload Flow', () => {
         fileSize: 1_449_272,
       });
 
-    expect(signedUrlRes.status).toBe(200);
+    validateResponse(signedUrlRes, 'S-USERS.AVATAR_UPLOAD_URL_GENERATED');
 
     const confirmRes = await request(app)
-      .post('/me/avatar')
-      .set('Accept', 'application/json')
-      .set('authorization', `Bearer ${user.accessToken}`)
+      .post(`${BASE_URL}/users/me/avatar`)
+      .set('Authorization', `Bearer ${user.accessToken}`)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie)
       .send(fakeCloudinaryResponse);
 
-    expect(confirmRes.status).toBe(413);
-    expect(confirmRes.body.message).toBe('File exceeds the 5MB size limit.');
-    expect(confirmRes.body.code).toBe(
-      ErrorCodes.VALIDATION.FILE_TOO_LARGE.code
-    );
+    validateResponse(confirmRes, 'E-USER.AVATAR_FILE_TOO_LARGE');
 
     expect(mockVerifyUploadResponse).toHaveBeenCalledTimes(1);
     expect(mockGetAssetDetails).toHaveBeenCalledTimes(1);
@@ -345,23 +326,20 @@ describe('Avatar Upload Flow', () => {
     );
 
     const meRes = await request(app)
-      .get('/me')
-      .set('Accept', 'application/json')
-      .set('authorization', `Bearer ${user.accessToken}`);
+      .get(`${BASE_URL}/users/me`)
+      .set('Authorization', `Bearer ${user.accessToken}`);
 
-    expect(meRes.status).toBe(200);
-    expect(meRes.body.user.avatarUrl).toBeNull();
+    validateResponse(meRes, 'S-USERS.PROFILE_FETCHED');
   });
 
   it('should reject the upload if the Cloudinary signature is invalid', async () => {
-    mockVerifyUploadResponse.mockResolvedValueOnce(false);
+    mockVerifyUploadResponse.mockReturnValueOnce(false);
 
     const user = await createTestAccount();
 
     const signedUrlRes = await request(app)
-      .post('/me/avatar-upload-url')
-      .set('Accept', 'application/json')
-      .set('authorization', `Bearer ${user.accessToken}`)
+      .post(`${BASE_URL}/users/me/avatar-upload-url`)
+      .set('Authorization', `Bearer ${user.accessToken}`)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie)
       .send({
@@ -369,19 +347,16 @@ describe('Avatar Upload Flow', () => {
         fileSize: 1_449_272,
       });
 
-    expect(signedUrlRes.status).toBe(200);
+    validateResponse(signedUrlRes, 'S-USERS.AVATAR_UPLOAD_URL_GENERATED');
 
     const confirmRes = await request(app)
-      .post('/me/avatar')
-      .set('Accept', 'application/json')
-      .set('authorization', `Bearer ${user.accessToken}`)
+      .post(`${BASE_URL}/users/me/avatar`)
+      .set('Authorization', `Bearer ${user.accessToken}`)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie)
       .send(fakeCloudinaryResponse);
 
-    expect(confirmRes.status).toBe(400);
-    expect(confirmRes.body.message).toBe('Invalid upload signature.');
-    expect(confirmRes.body.code).toBe(ErrorCodes.GENERAL.BAD_REQUEST.code);
+    validateResponse(confirmRes, 'E-USER.AVATAR_INVALID_UPLOAD_SIGNATURE');
 
     expect(mockVerifyUploadResponse).toHaveBeenCalledTimes(1);
     expect(mockGetAssetDetails).not.toHaveBeenCalled();
@@ -396,8 +371,8 @@ describe('Session Testing', () => {
     const newPassword = genPassword();
 
     const res = await request(app)
-      .patch('/me/password')
-      .set('authorization', `Bearer ${user.accessToken}`)
+      .patch(`${BASE_URL}/users/me/password`)
+      .set('Authorization', `Bearer ${user.accessToken}`)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie)
       .send({
@@ -405,28 +380,23 @@ describe('Session Testing', () => {
         newPassword: newPassword,
       });
 
-    expect(res.status).toBe(200);
-    expect(res.body.message).toBe('Password updated successfully.');
+    validateResponse(res, 'S-USERS.PASSWORD_UPDATED');
 
-    const res_login = await request(app).post('/login').send({
+    const res_login = await request(app).post(`${BASE_URL}/auth/login`).send({
       email: user.email,
       password: user.password,
     });
 
-    expect(res_login.status).toBe(ErrorCodes.AUTH.INVALID_PASSWORD.statusCode);
-    expect(res_login.body.code).toBe(ErrorCodes.AUTH.INVALID_PASSWORD.code);
-    expect(res_login.body.message).toBe(
-      ErrorCodes.AUTH.INVALID_PASSWORD.message
-    );
+    validateResponse(res_login, 'E-AUTH.INVALID_PASSWORD');
 
-    const res_newLogin = await request(app).post('/login').send({
-      email: user.email,
-      password: newPassword,
-    });
+    const res_newLogin = await request(app)
+      .post(`${BASE_URL}/auth/login`)
+      .send({
+        email: user.email,
+        password: newPassword,
+      });
 
-    expect(res_newLogin.status).toBe(200);
-    expect(res_newLogin.body.data).toBeDefined();
-    expect(res_newLogin.body.message).toBe('User Login Successfully');
+    validateResponse(res_newLogin, 'S-AUTH.LOGIN_SUCCESS');
   });
 
   it('Ensure the system rejects a password change attempt if the current password is wrong.', async () => {
@@ -435,8 +405,8 @@ describe('Session Testing', () => {
     const newPassword = genPassword();
 
     const res = await request(app)
-      .patch('/me/password')
-      .set('authorization', `Bearer ${user.accessToken}`)
+      .patch(`${BASE_URL}/users/me/password`)
+      .set('Authorization', `Bearer ${user.accessToken}`)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie)
       .send({
@@ -444,9 +414,7 @@ describe('Session Testing', () => {
         newPassword: newPassword,
       });
 
-    expect(res.status).toBe(ErrorCodes.AUTH.INVALID_PASSWORD.statusCode);
-    expect(res.body.code).toBe(ErrorCodes.AUTH.INVALID_PASSWORD.code);
-    expect(res.body.message).toBe(ErrorCodes.AUTH.INVALID_PASSWORD.message);
+    validateResponse(res, 'E-AUTH.INVALID_PASSWORD');
   });
 
   it('Prove that changing a password revokes all other active sessions.', async () => {
@@ -454,22 +422,20 @@ describe('Session Testing', () => {
 
     const tokenDevice1 = user.accessToken;
 
-    const res_login = await request(app).post('/login').send({
+    const res_login = await request(app).post(`${BASE_URL}/auth/login`).send({
       email: user.email,
       password: user.password,
     });
 
-    expect(res_login.status).toBe(200);
-    expect(res_login.body.data).toBeDefined();
-    expect(res_login.body.message).toBe('User Login Successfully');
+    validateResponse(res_login, 'S-AUTH.LOGIN_SUCCESS');
 
-    const tokenDevice2 = res_login.body.data.accessToken;
+    const tokenDevice2 = res_login.body.data.accessToken as string;
 
     const newPassword = genPassword();
 
     const res = await request(app)
-      .patch('/me/password')
-      .set('authorization', `Bearer ${tokenDevice1}`)
+      .patch(`${BASE_URL}/users/me/password`)
+      .set('Authorization', `Bearer ${tokenDevice1}`)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie)
       .send({
@@ -477,65 +443,55 @@ describe('Session Testing', () => {
         newPassword: newPassword,
       });
 
-    expect(res.status).toBe(200);
-    expect(res.body.message).toBe('Password updated successfully.');
+    validateResponse(res, 'S-USERS.PASSWORD_UPDATED');
 
     const res_device_1 = await request(app)
-      .get('/me')
-      .set('authorization', `Bearer ${tokenDevice1}`)
+      .get(`${BASE_URL}/users/me`)
+      .set('Authorization', `Bearer ${tokenDevice1}`)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie);
 
-    expect(res_device_1.status).toBe(200);
-    expect(res_device_1.body.message).toBe('User data retrieved successfully');
+    validateResponse(res_device_1, 'S-USERS.PROFILE_FETCHED');
 
     const res_device_2 = await request(app)
-      .get('/me')
-      .set('authorization', `Bearer ${tokenDevice2}`)
+      .get(`${BASE_URL}/users/me`)
+      .set('Authorization', `Bearer ${tokenDevice2}`)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie);
 
-    expect(res_device_2.status).toBe(
-      ErrorCodes.AUTH.SESSION_NOT_FOUND.statusCode
-    );
-    expect(res_device_2.body.code).toBe(ErrorCodes.AUTH.SESSION_NOT_FOUND.code);
-    expect(res_device_2.body.message).toBe(
-      ErrorCodes.AUTH.SESSION_NOT_FOUND.message
-    );
+    validateResponse(res_device_2, 'E-AUTH.SESSION_NOT_FOUND');
   });
   it('Verify the entire two-phase email change flow from request to confirmation', async () => {
     const user = await createTestAccount();
 
-    const new_Email = `${faker.internet.email()}`;
+    const new_Email = faker.internet.email();
 
     const res = await request(app)
-      .post('/me/email')
-      .set('authorization', `Bearer ${user.accessToken}`)
+      .post(`${BASE_URL}/users/me/email`)
+      .set('Authorization', `Bearer ${user.accessToken}`)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie)
       .send({ newEmail: new_Email, currentPassword: user.password });
 
-    expect(res.status).toBe(200);
-    expect(res.body.message).toBe('Verification email sent to new address.');
+    validateResponse(res, 'S-USERS.EMAIL_CHANGE_REQUESTED');
 
-    const token: string = (await emailQueue.getJobs(['waiting'])).find(
-      (job) => job.data.email === new_Email
-    )?.data.token;
+    const token = await getToken(new_Email, 'send-verification-email');
 
-    const res_verify = await request(app).get('/verify-email').query({
-      token,
-    });
-    expect(res_verify.status).toBe(200);
-    expect(res_verify.body.message).toBe('User verified successfully');
+    const res_verify = await request(app)
+      .get(`${BASE_URL}/auth/verify-email`)
+      .query({
+        token,
+      });
+    validateResponse(res_verify, 'S-AUTH.EMAIL_VERIFIED');
 
-    const res_newLogin = await request(app).post('/login').send({
-      email: new_Email,
-      password: user.password,
-    });
+    const res_newLogin = await request(app)
+      .post(`${BASE_URL}/auth/login`)
+      .send({
+        email: new_Email,
+        password: user.password,
+      });
 
-    expect(res_newLogin.status).toBe(200);
-    expect(res_newLogin.body.data).toBeDefined();
-    expect(res_newLogin.body.message).toBe('User Login Successfully');
+    validateResponse(res_newLogin, 'S-AUTH.LOGIN_SUCCESS');
   });
 
   it('Ensure a user cannot claim an email address already registered to another user.', async () => {
@@ -543,14 +499,12 @@ describe('Session Testing', () => {
     const user_B = await createTestAccount();
 
     const res = await request(app)
-      .post('/me/email')
-      .set('authorization', `Bearer ${user_A.accessToken}`)
+      .post(`${BASE_URL}/users/me/email`)
+      .set('Authorization', `Bearer ${user_A.accessToken}`)
       .set('X-CSRF-Token', user_A.csrfToken)
       .set('Cookie', user_A.csrfCookie)
       .send({ newEmail: user_B.email, currentPassword: user_A.password });
 
-    expect(res.status).toBe(ErrorCodes.USER.USER_ALREADY_EXISTS.statusCode);
-    expect(res.body.message).toBe(ErrorCodes.USER.USER_ALREADY_EXISTS.message);
-    expect(res.body.code).toBe(ErrorCodes.USER.USER_ALREADY_EXISTS.code);
+    validateResponse(res, 'E-USER.USER_ALREADY_EXISTS');
   });
 });

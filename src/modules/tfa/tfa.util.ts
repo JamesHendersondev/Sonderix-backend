@@ -1,6 +1,7 @@
+import { authenticator } from 'otplib';
+
 import ErrorCodes from '@/shared/constants/error-codes';
 import AppError from '@/shared/utils/api-error';
-import { authenticator } from 'otplib';
 
 const generateTotpSecret = () => {
   try {
@@ -60,4 +61,4 @@ const verifyTotpToken = (token: string, secret: string): boolean => {
   }
 };
 
-export { generateTotpSecret, generateOtpAuthUrl, verifyTotpToken };
+export { generateOtpAuthUrl, generateTotpSecret, verifyTotpToken };

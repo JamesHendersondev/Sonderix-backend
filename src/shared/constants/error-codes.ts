@@ -39,6 +39,18 @@ const ErrorCodes = {
       statusCode: 500,
       message: 'An unexpected error occurred while processing the request.',
     },
+    AUTH_LIMIT_EXCEEDED: {
+      code: 'TOO_MANY_REQUESTS',
+      statusCode: 429,
+      message:
+        'Too many authentication attempts. Please try again after 15 minutes.',
+    },
+    API_LIMIT_EXCEEDED: {
+      code: 'TOO_MANY_REQUESTS',
+      statusCode: 429,
+      message:
+        'You have sent too many requests in a given amount of time. Please slow down.',
+    },
   },
 
   /**
@@ -159,6 +171,21 @@ const ErrorCodes = {
       statusCode: 404,
       message: 'The new email provided for update was not found.',
     },
+    AVATAR_INVALID_UPLOAD_SIGNATURE: {
+      code: 'INVALID_UPLOAD_SIGNATURE',
+      statusCode: 400,
+      message: 'Invalid upload signature.',
+    },
+    AVATAR_UPLOAD_VERIFICATION_FAILED: {
+      code: 'UPLOAD_VERIFICATION_FAILED',
+      statusCode: 400,
+      message: 'Upload verification failed.',
+    },
+    AVATAR_FILE_TOO_LARGE: {
+      code: 'FILE_TOO_LARGE',
+      statusCode: 413,
+      message: 'File exceeds the 5MB size limit.',
+    },
   },
 
   /**
@@ -214,7 +241,23 @@ const ErrorCodes = {
       statusCode: 403,
       message: 'Your subscription has expired.',
     },
+    SUBSCRIPTION_ALREADY_ACTIVE: {
+      code: 'SUBSCRIPTION_ALREADY_ACTIVE',
+      statusCode: 409,
+      message: 'You already have an active subscription.',
+    },
+    CHECKOUT_SESSION_FAILED: {
+      code: 'CHECKOUT_SESSION_FAILED',
+      statusCode: 500,
+      message: 'Failed to create a Stripe Checkout session.',
+    },
   },
 };
 
 export default ErrorCodes;
+
+type ErrorModule = keyof typeof ErrorCodes;
+type ErrorCode<T extends ErrorModule> = keyof (typeof ErrorCodes)[T];
+export type ErrorPath = {
+  [M in ErrorModule]: `E-${M}.${ErrorCode<M> & string}`;
+}[ErrorModule];

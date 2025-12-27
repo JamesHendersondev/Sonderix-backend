@@ -1,16 +1,16 @@
-import validate from '@/shared/middleware/validate.middleware';
-import * as validateSchema from '@/modules/account/account.dto';
-import {
-  requestPasswordReset,
-  resetPassword,
-} from '@/modules/account/account.controller';
 import express from 'express';
+import { container } from 'tsyringe';
+
+import { AccountController } from '@/modules/account/account.controller';
+import * as validateSchema from '@/modules/account/account.dto';
+import validate from '@/shared/middleware/validate.middleware';
 
 const router = express.Router();
+const accountController = container.resolve(AccountController);
 
 /**
  * @openapi
- * /forgot-password:
+ * /account/forgot-password:
  *   post:
  *     tags:
  *       - Account
@@ -47,12 +47,12 @@ const router = express.Router();
 router.post(
   '/forgot-password',
   validate(validateSchema.forgotPasswordSchema),
-  requestPasswordReset
+  accountController.requestPasswordReset.bind(accountController)
 );
 
 /**
  * @openapi
- * /reset-password:
+ * /account/reset-password:
  *   post:
  *     tags:
  *       - Account
@@ -96,7 +96,7 @@ router.post(
 router.post(
   '/reset-password',
   validate(validateSchema.PasswordResetSchema),
-  resetPassword
+  accountController.resetPassword.bind(accountController)
 );
 
 export default router;

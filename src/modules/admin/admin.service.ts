@@ -1,23 +1,37 @@
-import { fetchUsers } from '@/modules/admin/admin.repository';
-import { ListUsersResponse, QueryOptions } from '@/modules/admin/admin.types';
+import { inject, injectable } from 'tsyringe';
 
-const listUsers = async (
-  query: QueryOptions = {}
-): Promise<ListUsersResponse> => {
-  const normalizedQuery: QueryOptions = { ...query };
-  const { users, total, page, limit } = await fetchUsers(normalizedQuery);
+import { AdminRepository } from '@/modules/admin/admin.repository';
+import type { QueryOptions } from '@/modules/admin/admin.types';
+import type { ListUsersResponseDataType } from '@/modules/types/response.type';
+import { BaseService } from '@/shared/utils/base-service';
 
-  const totalPages = limit > 0 ? Math.ceil(total / limit) : 0;
+@injectable()
+class AdminService extends BaseService {
+  constructor(
+    @inject(AdminRepository) private readonly adminRepository: AdminRepository
+  ) {
+    super();
+  }
 
-  return {
-    data: users,
-    pagination: {
-      totalUsers: total,
-      totalPages,
-      currentPage: page,
-      limit,
-    },
-  };
-};
+  async listUsers(
+    query: QueryOptions = {}
+  ): Promise<ListUsersResponseDataType> {
+    const normalizedQuery: QueryOptions = { ...query };
+    const { users, total, page, limit } =
+      await this.adminRepository.fetchUsers(normalizedQuery);
 
-export { listUsers };
+    const totalPages = limit > 0 ? Math.ceil(total / limit) : 0;
+
+    return {
+      data: users,
+      pagination: {
+        totalUsers: total,
+        totalPages,
+        currentPage: page,
+        limit,
+      },
+    };
+  }
+}
+
+export { AdminService };

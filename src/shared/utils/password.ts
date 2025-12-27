@@ -1,6 +1,7 @@
 import bcrypt from 'bcrypt';
-import AppError from '@/shared/utils/api-error';
+
 import ErrorCodes from '@/shared/constants/error-codes';
+import AppError from '@/shared/utils/api-error';
 
 const saltRounds = 12;
 
@@ -47,4 +48,4 @@ const comparePassword = async (
   }
 };
 
-export { hashPassword, comparePassword };
+export { comparePassword, hashPassword };

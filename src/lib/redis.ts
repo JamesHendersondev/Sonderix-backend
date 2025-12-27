@@ -1,8 +1,9 @@
-import { env } from '@/config/env';
-import { logger } from '@/lib/logger';
 import IORedis from 'ioredis';
 
-const redisUrl = env.REDIS_URL as string;
+import { env } from '@/config/env';
+import { logger } from '@/lib/logger';
+
+const redisUrl = env.REDIS_URL;
 const useTLS =
   redisUrl.startsWith('rediss://') || redisUrl.includes('upstash.io');
 
@@ -10,7 +11,7 @@ const redis = new IORedis(redisUrl, {
   maxRetriesPerRequest: 3,
   enableReadyCheck: true,
   connectTimeout: 10000,
-  commandTimeout: 5000,
+  commandTimeout: 15000,
   lazyConnect: false,
   retryStrategy(times) {
     if (times > 3) {

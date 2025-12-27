@@ -1,6 +1,8 @@
-import { registry } from '@/lib/openapi-registry';
 import { Plan } from '@prisma/client';
 import { z } from 'zod';
+
+import { registry } from '@/lib/openapi-registry';
+import { firstOrPrimitive } from '@/shared/utils/dto.util';
 
 /**
  * @openapi
@@ -22,11 +24,7 @@ import { z } from 'zod';
 
 const createCheckoutSessionSchema = z.object({
   body: z.object({
-    plan: z.preprocess((val) => {
-      if (Array.isArray(val)) return val[0];
-      if (val == null) return '';
-      return String(val);
-    }, z.nativeEnum(Plan)),
+    plan: z.preprocess((v) => firstOrPrimitive(v, 'string'), z.enum(Plan)),
   }),
 });
 registry.register(

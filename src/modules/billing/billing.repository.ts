@@ -1,7 +1,7 @@
-import prisma from '@/lib/prisma';
-import ErrorCodes from '@/shared/constants/error-codes';
-import AppError from '@/shared/utils/api-error';
-import { Plan, Subscription, SubscriptionStatus } from '@prisma/client';
+import type { Plan, Subscription, SubscriptionStatus } from '@prisma/client';
+import { singleton } from 'tsyringe';
+
+import { BaseRepository } from '@/shared/utils/base-repository';
 
 type UpsertSubscriptionInput = {
   stripeSubscriptionId: string;
@@ -17,95 +17,59 @@ type UpdateSubscriptionInput = {
   currentPeriodEnd?: Date;
 };
 
-const upsertSubscription = async (data: UpsertSubscriptionInput) => {
-  try {
-    return prisma.subscription.upsert({
-      where: { stripeSubscriptionId: data.stripeSubscriptionId },
-      update: {
-        plan: data.plan,
-        status: data.status,
-        currentPeriodEnd: data.currentPeriodEnd,
-      },
-      create: {
-        stripeSubscriptionId: data.stripeSubscriptionId,
-        plan: data.plan,
-        status: data.status,
-        currentPeriodEnd: data.currentPeriodEnd,
-        user: {
-          connect: { id: data.userId },
-        },
-      },
-    });
-  } catch (err: unknown) {
-    if (err instanceof AppError) {
-      throw err;
-    }
-    const original = err instanceof Error ? err : new Error(String(err));
-    throw new AppError({
-      message: ErrorCodes.GENERAL.UNEXPECTED_ERROR.message,
-      statusCode: ErrorCodes.GENERAL.UNEXPECTED_ERROR.statusCode,
-      isOperational: false,
-      originalError: original,
-      isUnExpectedError: true,
-      code: ErrorCodes.GENERAL.UNEXPECTED_ERROR.code,
-      operation: 'upsertSubscription',
+@singleton()
+class BillingRepository extends BaseRepository {
+  public constructor() {
+    super();
+  }
+
+  async upsertSubscription(data: UpsertSubscriptionInput) {
+    return this.execute(
+      'Creating New Subscription for User using Stripe ID',
+      async () => {
+        return this.prisma.subscription.upsert({
+          where: { stripeSubscriptionId: data.stripeSubscriptionId },
+          update: {
+            plan: data.plan,
+            status: data.status,
+            currentPeriodEnd: data.currentPeriodEnd,
+          },
+          create: {
+            stripeSubscriptionId: data.stripeSubscriptionId,
+            plan: data.plan,
+            status: data.status,
+            currentPeriodEnd: data.currentPeriodEnd,
+            user: {
+              connect: { id: data.userId },
+            },
+          },
+        });
+      }
+    );
+  }
+
+  async updateSubscriptionByStripeId(
+    stripeSubscriptionId: string,
+    data: UpdateSubscriptionInput
+  ) {
+    return this.execute(
+      'Updating Subscription by Using Stripe Id',
+      async () => {
+        return this.prisma.subscription.update({
+          where: { stripeSubscriptionId },
+          data,
+        });
+      }
+    );
+  }
+
+  async findSubscriptionByUserId(userId: string): Promise<Subscription | null> {
+    return this.execute('Finding Subscription by using User Id', async () => {
+      return this.prisma.subscription.findUnique({
+        where: { userId },
+      });
     });
   }
-};
+}
 
-const updateSubscriptionByStripeId = async (
-  stripeSubscriptionId: string,
-  data: UpdateSubscriptionInput
-) => {
-  try {
-    return prisma.subscription.update({
-      where: { stripeSubscriptionId },
-      data,
-    });
-  } catch (err: unknown) {
-    if (err instanceof AppError) {
-      throw err;
-    }
-    const original = err instanceof Error ? err : new Error(String(err));
-    throw new AppError({
-      message: ErrorCodes.GENERAL.UNEXPECTED_ERROR.message,
-      statusCode: ErrorCodes.GENERAL.UNEXPECTED_ERROR.statusCode,
-      isOperational: false,
-      originalError: original,
-      isUnExpectedError: true,
-      code: ErrorCodes.GENERAL.UNEXPECTED_ERROR.code,
-      operation: 'updateSubscriptionByStripeId',
-    });
-  }
-};
-
-const findSubscriptionByUserId = async (
-  userId: string
-): Promise<Subscription | null> => {
-  try {
-    return prisma.subscription.findUnique({
-      where: { userId },
-    });
-  } catch (err: unknown) {
-    if (err instanceof AppError) {
-      throw err;
-    }
-    const original = err instanceof Error ? err : new Error(String(err));
-    throw new AppError({
-      message: ErrorCodes.GENERAL.UNEXPECTED_ERROR.message,
-      statusCode: ErrorCodes.GENERAL.UNEXPECTED_ERROR.statusCode,
-      isOperational: false,
-      originalError: original,
-      isUnExpectedError: true,
-      code: ErrorCodes.GENERAL.UNEXPECTED_ERROR.code,
-      operation: 'findSubscriptionByUserId',
-    });
-  }
-};
-
-export {
-  upsertSubscription,
-  updateSubscriptionByStripeId,
-  findSubscriptionByUserId,
-};
-export type { UpsertSubscriptionInput, UpdateSubscriptionInput };
+export { BillingRepository };

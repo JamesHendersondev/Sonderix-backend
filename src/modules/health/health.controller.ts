@@ -1,36 +1,53 @@
-import { Request, Response } from 'express';
-import {
-  checkDatabaseStatus,
-  checkRedisStatus,
-} from '@/modules/health/health.repository';
-import type { HealthCheckResult } from '@/modules/health/health.repository';
+import type { Request, Response } from 'express';
+import { inject, injectable } from 'tsyringe';
 
-export type DependencyCheck = HealthCheckResult & {
+import type { HealthCheckResult } from '@/modules/health/health.repository';
+import { HealthRepository } from '@/modules/health/health.repository';
+import { BaseController } from '@/shared/utils/base-controller';
+
+type DependencyCheck = HealthCheckResult & {
   name: 'database' | 'redis';
 };
 
-const buildTimestamp = () => new Date().toISOString();
+@injectable()
+class HealthController extends BaseController {
+  constructor(
+    @inject(HealthRepository)
+    private readonly healthRepository: HealthRepository
+  ) {
+    super();
+  }
 
-const checkHealth = async (_req: Request, res: Response): Promise<void> => {
-  const timestamp = buildTimestamp();
+  private buildTimestamp = () => new Date().toISOString();
 
-  const [databaseResult, redisResult] = await Promise.all([
-    checkDatabaseStatus(),
-    checkRedisStatus(),
-  ]);
+  public checkHealth = async (_req: Request, res: Response): Promise<void> => {
+    const timestamp = this.buildTimestamp();
 
-  const checks: DependencyCheck[] = [
-    { name: 'database', ...databaseResult },
-    { name: 'redis', ...redisResult },
-  ];
+    const [databaseResult, redisResult] = await Promise.all([
+      this.healthRepository.checkDatabaseStatus(),
+      this.healthRepository.checkRedisStatus(),
+    ]);
 
-  const hasError = checks.some((check) => check.status === 'error');
+    const checks: DependencyCheck[] = [
+      { name: 'database', ...databaseResult },
+      { name: 'redis', ...redisResult },
+    ];
 
-  res.status(hasError ? 503 : 200).json({
-    status: hasError ? 'error' : 'ok',
-    timestamp,
-    checks,
-  });
-};
+    const hasError = checks.some((check) => check.status === 'error');
+    if (hasError) {
+      this.response(res, 'S-HEALTH.CHECK_FAILURE', {
+        status: 'error',
+        timestamp,
+        checks,
+      });
+    } else {
+      this.response(res, 'S-HEALTH.CHECK_SUCCESS', {
+        status: 'ok',
+        timestamp,
+        checks,
+      });
+    }
+  };
+}
 
-export { checkHealth };
+export { HealthController };

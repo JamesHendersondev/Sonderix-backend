@@ -1,88 +1,58 @@
-import prisma from '@/lib/prisma';
-import emailQueue from '@/lib/queue';
-import { passwordRegex } from '@/modules/account/account.dto';
-import { RegisterUserInputType } from '@/modules/auth/auth.dto';
-import type { SanitizedUser } from '@/modules/auth/auth.types';
-import ErrorCodes from '@/shared/constants/error-codes';
 import { faker } from '@faker-js/faker';
-import { subMinutes } from 'date-fns';
 import jwt from 'jsonwebtoken';
+import { authenticator } from 'otplib';
 import request from 'supertest';
-import createTestAccount, { findUserSession } from 'tests/helpers/auth.helper';
+import getToken from 'tests/utils/emailQueue.utils';
 import { describe, expect, it } from 'vitest';
+
 import app from '@/app';
 
-const genPassword = (): string => {
-  const pwd = faker.internet.password({
-    length: 16,
-    pattern: /[A-Za-z0-9!@#$%^&*()]/,
-  });
-  return passwordRegex.test(pwd) ? pwd : genPassword();
-};
+const BASE_URL = env.TEST_DEFAULT_BASE_PATH;
+
+import { env } from '@/config/env';
+
+import createTestAccount, {
+  getCsrfToken,
+  loginUser,
+  makeRegisterBody,
+} from '../helpers/auth.helper';
+import {
+  expireEmailVerificationTokens,
+  findUserSession,
+  upsertUserAuthenticator,
+} from '../utils/database.utils';
+import validateResponse from '../utils/responseValidate';
 
 describe('Auth registration | POST /register', () => {
   it('should register a new user successfully with valid data', async () => {
-    const body: RegisterUserInputType['body'] = {
-      email: faker.internet.email(),
-      password: genPassword(),
-      name: faker.person.firstName(),
-    };
-
-    const user = await request(app).post('/register').send(body);
-
-    const userData: SanitizedUser = user.body.data;
-
-    expect(user.status).toBe(201);
-    expect(user.body).toBeDefined();
-    expect(user.body.message).toBe('User registered successfully');
-
-    if (!userData.role || !userData.name || !userData.email) {
-      throw Error('Missing or invalid fields in userData object');
-    }
+    const body = makeRegisterBody();
+    const res = await request(app).post(`${BASE_URL}/auth/register`).send(body);
+    validateResponse(res, 'S-AUTH.REGISTER');
   });
 
   it('should return 409 Conflict when email is already taken', async () => {
-    const body: RegisterUserInputType['body'] = {
-      email: faker.internet.email(),
-      password: genPassword(),
-      name: faker.person.firstName(),
-    };
+    const body = makeRegisterBody();
+    const res = await request(app).post(`${BASE_URL}/auth/register`).send(body);
 
-    const user_1 = await request(app).post('/register').send(body);
+    validateResponse(res, 'S-AUTH.REGISTER');
 
-    const userData: SanitizedUser = user_1.body.data;
+    const res_2 = await request(app)
+      .post(`${BASE_URL}/auth/register`)
+      .send(body);
 
-    expect(user_1.status).toBe(201);
-    expect(user_1.body).toBeDefined();
-    expect(user_1.body.message).toBe('User registered successfully');
-
-    if (!userData.role || !userData.name || !userData.email) {
-      throw Error('Missing or invalid fields in userData object');
-    }
-
-    const user = await request(app).post('/register').send(body);
-
-    expect(user.status).toBe(ErrorCodes.USER.USER_ALREADY_EXISTS.statusCode);
-
-    expect(typeof user.body).toBe('object');
-
-    expect(user.body.message).toBe(ErrorCodes.USER.USER_ALREADY_EXISTS.message);
-    expect(user.body.code).toBe(ErrorCodes.USER.USER_ALREADY_EXISTS.code);
+    validateResponse(res_2, 'E-USER.USER_ALREADY_EXISTS');
   });
 
   it('should return 400 Bad Request for invalid email', async () => {
-    const body: RegisterUserInputType['body'] = {
-      email: faker.person.firstName(),
-      password: genPassword(),
-      name: faker.person.firstName(),
-    };
-
-    const user = await request(app).post('/register').send(body);
-
-    expect(user.status).toBe(ErrorCodes.VALIDATION.VALIDATION_ERROR.statusCode);
-
-    expect(user.body.message).toBe('Validation error: Invalid email address');
-    expect(user.body.code).toBe(ErrorCodes.VALIDATION.VALIDATION_ERROR.code);
+    const body = makeRegisterBody();
+    const res = await request(app).post(`${BASE_URL}/auth/register`).send({
+      email: 'test',
+      password: body.password,
+      name: body.name,
+    });
+    validateResponse(res, 'E-VALIDATION.VALIDATION_ERROR', {
+      message: 'Validation error: Invalid email address',
+    });
   });
 });
 
@@ -90,380 +60,198 @@ describe('Auth registration | POST /register', () => {
 
 describe('Auth Verification | GET /verify-email', () => {
   it("should verify a user's email with a valid token", async () => {
-    const body: RegisterUserInputType['body'] = {
-      email: faker.internet.email(),
-      password: genPassword(),
-      name: faker.person.firstName(),
-    };
-    const user_1 = await request(app).post('/register').send(body);
+    const body = makeRegisterBody();
+    const res = await request(app).post(`${BASE_URL}/auth/register`).send(body);
 
-    const userData: SanitizedUser = user_1.body.data;
+    validateResponse(res, 'S-AUTH.REGISTER');
 
-    expect(user_1.status).toBe(201);
-    expect(user_1.body).toBeDefined();
-    expect(user_1.body.message).toBe('User registered successfully');
+    const token = await getToken(body.email, 'send-verification-email');
 
-    if (!userData.role || !userData.name || !userData.email) {
-      throw Error('Missing or invalid fields in userData object');
-    }
+    const verifyEmailAddress = await request(app)
+      .get(`${BASE_URL}/auth/verify-email`)
+      .query({
+        token,
+      });
 
-    const token: string = (await emailQueue.getJobs(['waiting'])).find(
-      (job) =>
-        job.data.email === body.email && job.name === 'send-verification-email'
-    )?.data.token;
-
-    const verifyEmailAddress = await request(app).get(
-      `/verify-email?token=${token}`
-    );
-
-    expect(verifyEmailAddress.status).toBe(200);
-    expect(verifyEmailAddress.body.message).toBe('User verified successfully');
+    validateResponse(verifyEmailAddress, 'S-AUTH.EMAIL_VERIFIED');
   });
 
   it('should return an error for a used token', async () => {
-    const body: RegisterUserInputType['body'] = {
-      email: faker.internet.email(),
-      password: genPassword(),
-      name: faker.person.firstName(),
-    };
-    const user_1 = await request(app).post('/register').send(body);
+    const body = makeRegisterBody();
+    const res = await request(app).post(`${BASE_URL}/auth/register`).send(body);
 
-    const userData: SanitizedUser = user_1.body.data;
+    validateResponse(res, 'S-AUTH.REGISTER');
 
-    expect(user_1.status).toBe(201);
-    expect(user_1.body).toBeDefined();
-    expect(user_1.body.message).toBe('User registered successfully');
+    const token = await getToken(body.email, 'send-verification-email');
 
-    if (!userData.role || !userData.name || !userData.email) {
-      throw Error('Missing or invalid fields in userData object');
-    }
+    const res_2 = await request(app)
+      .get(`${BASE_URL}/auth/verify-email`)
+      .query({
+        token,
+      });
 
-    const token: string = (await emailQueue.getJobs(['waiting'])).find(
-      (job) => job.data.email === body.email
-    )?.data.token;
+    validateResponse(res_2, 'S-AUTH.EMAIL_VERIFIED');
 
-    const verifyEmailAddress_1 = await request(app).get(
-      `/verify-email?token=${token}`
-    );
+    const res_3 = await request(app)
+      .get(`${BASE_URL}/auth/verify-email`)
+      .query({
+        token,
+      });
 
-    expect(verifyEmailAddress_1.status).toBe(200);
-    expect(verifyEmailAddress_1.body.message).toBe(
-      'User verified successfully'
-    );
-
-    const verifyEmailAddress = await request(app).get(
-      `/verify-email?token=${token}`
-    );
-
-    expect(verifyEmailAddress.status).toBe(
-      ErrorCodes.AUTH.INVALID_VERIFICATION_TOKEN.statusCode
-    );
-    expect(Array.isArray(verifyEmailAddress.body)).toBe(false);
-    expect(typeof verifyEmailAddress.body).toBe('object');
-    expect(verifyEmailAddress.body.message).toBe(
-      ErrorCodes.AUTH.INVALID_VERIFICATION_TOKEN.message
-    );
-    expect(verifyEmailAddress.body.code).toBe(
-      ErrorCodes.AUTH.INVALID_VERIFICATION_TOKEN.code
-    );
+    validateResponse(res_3, 'E-AUTH.INVALID_VERIFICATION_TOKEN');
   });
 
   it('should return an error for an invalid token', async () => {
-    const verifyEmailAddress = await request(app).get(
-      '/verify-email?token=qZwCplRNK1E-8oMqP4V75GcWjpmJmcTsGidSFWE3wZk'
-    );
+    const res = await request(app).get(`${BASE_URL}/auth/verify-email`).query({
+      token: 'qZwCplRNK1E-8oMqP4V75GcWjpmJmcTsGidSFWE3wZk',
+    });
 
-    expect(verifyEmailAddress.status).toBe(
-      ErrorCodes.AUTH.INVALID_VERIFICATION_TOKEN.statusCode
-    );
-    expect(Array.isArray(verifyEmailAddress.body)).toBe(false);
-    expect(typeof verifyEmailAddress.body).toBe('object');
-    expect(verifyEmailAddress.body.message).toBe(
-      ErrorCodes.AUTH.INVALID_VERIFICATION_TOKEN.message
-    );
-    expect(verifyEmailAddress.body.code).toBe(
-      ErrorCodes.AUTH.INVALID_VERIFICATION_TOKEN.code
-    );
+    validateResponse(res, 'E-AUTH.INVALID_VERIFICATION_TOKEN');
   });
 
   it('should return an error for a expired token', async () => {
-    const body: RegisterUserInputType['body'] = {
-      email: faker.internet.email(),
-      password: genPassword(),
-      name: faker.person.firstName(),
-    };
-    const user_1 = await request(app).post('/register').send(body);
+    const body = makeRegisterBody();
+    const res = await request(app).post(`${BASE_URL}/auth/register`).send(body);
 
-    const userData: SanitizedUser = user_1.body.data;
+    validateResponse(res, 'S-AUTH.REGISTER');
 
-    expect(user_1.status).toBe(201);
-    expect(user_1.body).toBeDefined();
-    expect(user_1.body.message).toBe('User registered successfully');
+    const token = await getToken(body.email, 'send-verification-email');
 
-    if (!userData.role || !userData.name || !userData.email) {
-      throw Error('Missing or invalid fields in userData object');
-    }
+    await expireEmailVerificationTokens(body.email);
 
-    const token: string = (await emailQueue.getJobs(['waiting'])).find(
-      (job) => job.data.email === body.email
-    )?.data.token;
+    const res_2 = await request(app)
+      .get(`${BASE_URL}/auth/verify-email`)
+      .query({
+        token,
+      });
 
-    if (!token) throw new Error('Verification Token Not found');
-
-    await prisma.user.update({
-      where: { email: body.email },
-      data: {
-        verificationToken: {
-          updateMany: {
-            where: { purpose: 'EMAIL_VERIFICATION' },
-            data: { expires: subMinutes(new Date(), 5) },
-          },
-        },
-      },
-    });
-
-    const verifyEmailAddress = await request(app).get(
-      `/verify-email?token=${token}`
-    );
-
-    expect(verifyEmailAddress.status).toBe(
-      ErrorCodes.AUTH.VERIFICATION_TOKEN_EXPIRED.statusCode
-    );
-    expect(verifyEmailAddress.body.message).toBe(
-      ErrorCodes.AUTH.VERIFICATION_TOKEN_EXPIRED.message
-    );
-    expect(verifyEmailAddress.body.code).toBe(
-      ErrorCodes.AUTH.VERIFICATION_TOKEN_EXPIRED.code
-    );
+    validateResponse(res_2, 'E-AUTH.VERIFICATION_TOKEN_EXPIRED');
   });
 });
 
 // ----------------------------------------------------------
 
-describe('Auth Login | POST /login', () => {
+describe('Auth Login | POST /auth/login', () => {
   it('should fail if user is not verified', async () => {
-    const body: RegisterUserInputType['body'] = {
-      email: faker.internet.email(),
-      password: genPassword(),
-      name: faker.person.firstName(),
-    };
+    const body = makeRegisterBody();
 
-    const user_1 = await request(app).post('/register').send(body);
+    const res = await request(app).post(`${BASE_URL}/auth/register`).send(body);
 
-    const userData: SanitizedUser = user_1.body.data;
+    validateResponse(res, 'S-AUTH.REGISTER');
 
-    expect(user_1.status).toBe(201);
-    expect(user_1.body).toBeDefined();
-    expect(user_1.body.message).toBe('User registered successfully');
+    const res_2 = await loginUser(body);
 
-    if (!userData.role || !userData.name || !userData.email) {
-      throw Error('Missing or invalid fields in userData object');
-    }
-
-    delete body.name;
-
-    const login = await request(app).post('/login').send(body);
-
-    expect(login.status).toBe(ErrorCodes.AUTH.EMAIL_NOT_VERIFIED.statusCode);
-    expect(login.body.message).toBe(ErrorCodes.AUTH.EMAIL_NOT_VERIFIED.message);
-    expect(login.body.code).toBe(ErrorCodes.AUTH.EMAIL_NOT_VERIFIED.code);
+    validateResponse(res_2, 'E-AUTH.EMAIL_NOT_VERIFIED');
   });
 
   it('should log in a verified user and return a JWT', async () => {
-    const body: RegisterUserInputType['body'] = {
-      email: faker.internet.email(),
-      password: genPassword(),
-      name: faker.person.firstName(),
-    };
-    const user_1 = await request(app).post('/register').send(body);
+    const body = makeRegisterBody();
+    const res = await request(app).post(`${BASE_URL}/auth/register`).send(body);
 
-    const userData: SanitizedUser = user_1.body.data;
+    validateResponse(res, 'S-AUTH.REGISTER');
 
-    expect(user_1.status).toBe(201);
-    expect(user_1.body).toBeDefined();
-    expect(user_1.body.message).toBe('User registered successfully');
+    const token = await getToken(body.email, 'send-verification-email');
 
-    if (!userData.role || !userData.name || !userData.email) {
-      throw Error('Missing or invalid fields in userData object');
-    }
+    await request(app).get(`${BASE_URL}/auth/verify-email`).query({ token });
 
-    const token: string = (await emailQueue.getJobs(['waiting'])).find(
-      (job) => job.data.email === body.email
-    )?.data.token;
+    const res_2 = await loginUser(body);
 
-    await request(app).get(`/verify-email?token=${token}`);
-
-    delete body.name;
-
-    const login = await request(app).post('/login').send(body);
-
-    expect(login.status).toBe(200);
-    expect(login.body.message).toBe('User Login Successfully');
-    expect(login.body.data.tfaRequired).toBe(false);
-    expect(typeof login.body.data.accessToken).toBe('string');
+    validateResponse(res_2, 'S-AUTH.LOGIN_SUCCESS');
   });
 
   it('should return a 2FA challenge for a user with 2FA enabled', async () => {
-    const body: RegisterUserInputType['body'] = {
-      email: faker.internet.email(),
-      password: genPassword(),
-      name: faker.person.firstName(),
-    };
-    const user_1 = await request(app).post('/register').send(body);
+    const body = makeRegisterBody();
+    const res = await request(app).post(`${BASE_URL}/auth/register`).send(body);
 
-    const userData: SanitizedUser = user_1.body.data;
+    validateResponse(res, 'S-AUTH.REGISTER');
 
-    expect(user_1.status).toBe(201);
-    expect(user_1.body).toBeDefined();
-    expect(user_1.body.message).toBe('User registered successfully');
+    const token = await getToken(body.email, 'send-verification-email');
 
-    if (!userData.role || !userData.name || !userData.email) {
-      throw Error('Missing or invalid fields in userData object');
-    }
+    const res_2 = await request(app)
+      .get(`${BASE_URL}/auth/verify-email`)
+      .query({ token });
 
-    const token: string = (await emailQueue.getJobs(['waiting'])).find(
-      (job) => job.data.email === body.email
-    )?.data.token;
+    validateResponse(res_2, 'S-AUTH.EMAIL_VERIFIED');
 
-    await request(app).get(`/verify-email?token=${token}`);
+    await upsertUserAuthenticator(body.email, 'test123', 'test123');
 
-    await prisma.user.update({
-      where: { email: body.email },
-      data: {
-        authenticator: {
-          upsert: {
-            create: {
-              active: true,
-              hashedEmailCode: 'test123',
-              encryptedTotpSecret: 'test123',
-            },
-            update: {
-              active: true,
-              hashedEmailCode: 'test123',
-              encryptedTotpSecret: 'test123',
-            },
-          },
-        },
-      },
-    });
+    await request(app).get(`${BASE_URL}/auth/verify-email`).query({ token });
 
-    delete body.name;
+    const res_3 = await loginUser(body);
 
-    const login = await request(app).post('/login').send(body);
-
-    expect(login.status).toBe(200);
-    expect(login.body.message).toBe(
-      'Password verified. Please complete the second factor'
-    );
-    expect(login.body.data.tfaRequired).toBe(true);
-    expect(typeof login.body.data.accessToken).toBe('string');
+    validateResponse(res_3, 'S-AUTH.LOGIN_TFA_REQUIRED');
   });
 });
 
-describe('Resend Verification | POST /resend-verification', () => {
+describe('Resend Verification | POST /auth/resend-verification', () => {
   it('should resend the verification email for an unverified user', async () => {
-    const body: RegisterUserInputType['body'] = {
-      email: faker.internet.email(),
-      password: genPassword(),
-      name: faker.person.firstName(),
-    };
+    const body = makeRegisterBody();
 
-    const user_1 = await request(app).post('/register').send(body);
+    const res = await request(app).post(`${BASE_URL}/auth/register`).send(body);
 
-    const userData: SanitizedUser = user_1.body.data;
+    validateResponse(res, 'S-AUTH.REGISTER');
 
-    expect(user_1.status).toBe(201);
-    expect(user_1.body).toBeDefined();
-    expect(user_1.body.message).toBe('User registered successfully');
-
-    if (!userData.role || !userData.name || !userData.email) {
-      throw Error('Missing or invalid fields in userData object');
-    }
-
-    const tokensBefore: string[] = (await emailQueue.getJobs(['waiting']))
-      .filter((job) => job.data.email === body.email)
-      .map((job) => job.data.token);
-
-    expect(tokensBefore.length).toBe(1);
-    const { password, name, ...rest } = body;
-
-    const resendEmail = await request(app)
-      .post('/resend-verification')
-      .send(rest);
-
-    expect(resendEmail.status).toBe(200);
-    expect(resendEmail.body.message).toBe(
-      'A new verification email has been sent.'
+    const tokensBefore = await getToken(
+      body.email,
+      'send-verification-email',
+      true
     );
 
-    const tokensAfter: string[] = (await emailQueue.getJobs(['waiting']))
-      .filter((job) => job.data.email === body.email)
-      .map((job) => job.data.token);
+    expect(tokensBefore).not.toBeUndefined();
+    expect(tokensBefore?.length).toBe(1);
 
-    expect(tokensAfter.length).toBe(2);
+    const res_2 = await request(app)
+      .post(`${BASE_URL}/auth/resend-verification`)
+      .send({
+        email: body.email,
+      });
+
+    validateResponse(res_2, 'S-AUTH.EMAIL_VERIFICATION_RESENT');
+
+    const tokensAfter = await getToken(
+      body.email,
+      'send-verification-email',
+      true
+    );
+
+    expect(tokensAfter).not.toBeUndefined();
+    expect(tokensAfter?.length).toBe(2);
   });
 
   it('should return 409 Conflict if the user is already verified', async () => {
-    const body: RegisterUserInputType['body'] = {
-      email: faker.internet.email(),
-      password: genPassword(),
-      name: faker.person.firstName(),
-    };
+    const body = makeRegisterBody();
 
-    const user_1 = await request(app).post('/register').send(body);
+    const res = await request(app).post(`${BASE_URL}/auth/register`).send(body);
 
-    const userData: SanitizedUser = user_1.body.data;
+    validateResponse(res, 'S-AUTH.REGISTER');
 
-    expect(user_1.status).toBe(201);
-    expect(user_1.body).toBeDefined();
-    expect(user_1.body.message).toBe('User registered successfully');
+    const token = await getToken(body.email, 'send-verification-email');
 
-    if (!userData.role || !userData.name || !userData.email) {
-      throw Error('Missing or invalid fields in userData object');
-    }
+    const verifyEmailAddress = await request(app)
+      .get(`${BASE_URL}/auth/verify-email`)
+      .query({
+        token,
+      });
 
-    const token: string = (await emailQueue.getJobs(['waiting'])).find(
-      (job) => job.data.email === body.email
-    )?.data.token;
-
-    const verifyEmailAddress = await request(app).get(
-      `/verify-email?token=${token}`
-    );
-
-    expect(verifyEmailAddress.status).toBe(200);
-    expect(verifyEmailAddress.body.message).toBe('User verified successfully');
-
-    const { password, name, ...rest } = body;
+    validateResponse(verifyEmailAddress, 'S-AUTH.EMAIL_VERIFIED');
 
     const resendEmail = await request(app)
-      .post('/resend-verification')
-      .send(rest);
+      .post(`${BASE_URL}/auth/resend-verification`)
+      .send({
+        email: body.email,
+      });
 
-    expect(resendEmail.status).toBe(
-      ErrorCodes.AUTH.EMAIL_ALREADY_VERIFIED.statusCode
-    );
-    expect(resendEmail.body.message).toBe(
-      ErrorCodes.AUTH.EMAIL_ALREADY_VERIFIED.message
-    );
-    expect(resendEmail.body.code).toBe(
-      ErrorCodes.AUTH.EMAIL_ALREADY_VERIFIED.code
-    );
+    validateResponse(resendEmail, 'E-AUTH.EMAIL_ALREADY_VERIFIED');
   });
 
   it('should return 404 Saying User Not Found', async () => {
-    const body = {
-      email: faker.internet.email(),
-    };
+    const res = await request(app)
+      .post(`${BASE_URL}/auth/resend-verification`)
+      .send({
+        email: faker.internet.email(),
+      });
 
-    const resendEmail = await request(app)
-      .post('/resend-verification')
-      .send(body);
-
-    expect(resendEmail.status).toBe(ErrorCodes.USER.USER_NOT_FOUND.statusCode);
-    expect(resendEmail.body.message).toBe(
-      ErrorCodes.USER.USER_NOT_FOUND.message
-    );
-    expect(resendEmail.body.code).toBe(ErrorCodes.USER.USER_NOT_FOUND.code);
+    validateResponse(res, 'E-USER.USER_NOT_FOUND');
   });
 });
 
@@ -471,31 +259,28 @@ describe('Session', () => {
   it('List and Identify Current Session', async () => {
     const user = await createTestAccount();
 
-    const res_login = await request(app).post('/login').send({
+    const res = await loginUser({
       email: user.email,
       password: user.password,
     });
 
-    if (!res_login.body.data) {
-      console.error('Error: Login User', res_login.body);
-      throw new Error('Invalid register response');
-    }
+    validateResponse(res, 'S-AUTH.LOGIN_SUCCESS');
 
-    const session = await request(app)
-      .get('/sessions')
-      .set('authorization', `Bearer ${user.accessToken}`)
+    const res_2 = await request(app)
+      .get(`${BASE_URL}/auth/sessions`)
+      .set('Authorization', `Bearer ${user.accessToken}`)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie);
 
-    const decodeJwt = jwt.decode(user.accessToken)! as jwt.JwtPayload & {
+    const decodeJwt = jwt.decode(user.accessToken) as jwt.JwtPayload & {
       sid: string;
     };
 
-    expect(session.status).toBe(200);
-    expect(session.body.sessions).toBeDefined();
-    expect(session.body.sessions.length).toBe(2);
+    validateResponse(res_2, 'S-AUTH.SESSIONS_LISTED');
+
+    expect(res_2.body.data.sessions.length).toBe(2);
     expect(
-      session.body.sessions.filter(
+      res_2.body.data.sessions.filter(
         (s: { isCurrent: boolean }) => s.isCurrent
       )[0].id
     ).toEqual(decodeJwt.sid);
@@ -504,41 +289,38 @@ describe('Session', () => {
   it('Verify a user can revoke one of their other sessions.', async () => {
     const user = await createTestAccount();
 
-    const res_login = await request(app).post('/login').send({
+    const res = await loginUser({
       email: user.email,
       password: user.password,
     });
 
-    if (!res_login.body.data) {
-      console.error('Error: Login User', res_login.body);
-      throw new Error('Invalid register response');
-    }
+    validateResponse(res, 'S-AUTH.LOGIN_SUCCESS');
 
-    const sessionId = await findUserSession(user.email);
+    const { id } = await findUserSession(user.email);
 
     const sessionDel = await request(app)
-      .delete(`/sessions/${sessionId.id}`)
-      .set('authorization', `Bearer ${user.accessToken}`)
+      .delete(`${BASE_URL}/auth/sessions/${id}`)
+      .set('Authorization', `Bearer ${user.accessToken}`)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie);
 
-    expect(sessionDel.status).toBe(204);
+    validateResponse(sessionDel, 'S-AUTH.SESSION_REVOKED');
 
     const session = await request(app)
-      .get('/sessions')
-      .set('authorization', `Bearer ${user.accessToken}`)
+      .get(`${BASE_URL}/auth/sessions`)
+      .set('Authorization', `Bearer ${user.accessToken}`)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie);
 
-    const decodeJwt = jwt.decode(user.accessToken)! as jwt.JwtPayload & {
+    const decodeJwt = jwt.decode(user.accessToken) as jwt.JwtPayload & {
       sid: string;
     };
 
-    expect(session.status).toBe(200);
-    expect(session.body.sessions).toBeDefined();
-    expect(session.body.sessions.length).toBe(1);
+    validateResponse(session, 'S-AUTH.SESSIONS_LISTED');
+
+    expect(session.body.data.sessions.length).toBe(1);
     expect(
-      session.body.sessions.filter(
+      session.body.data.sessions.filter(
         (s: { isCurrent: boolean }) => s.isCurrent
       )[0].id
     ).toEqual(decodeJwt.sid);
@@ -547,51 +329,137 @@ describe('Session', () => {
   it('Verify the "panic button" functionality.', async () => {
     const user = await createTestAccount();
 
-    const res_login = await request(app).post('/login').send({
+    const res = await loginUser({
       email: user.email,
       password: user.password,
     });
 
-    if (!res_login.body.data) {
-      console.error('Error: Login User', res_login.body);
-      throw new Error('Invalid register response');
-    }
+    validateResponse(res, 'S-AUTH.LOGIN_SUCCESS');
 
-    const res_login_2 = await request(app).post('/login').send({
+    const res_2 = await loginUser({
       email: user.email,
       password: user.password,
     });
 
-    if (!res_login_2.body.data) {
-      console.error('Error: Login User', res_login_2.body);
-      throw new Error('Invalid register response');
-    }
+    validateResponse(res_2, 'S-AUTH.LOGIN_SUCCESS');
 
     const sessionsDel = await request(app)
-      .post(`/sessions/others`)
-      .set('authorization', `Bearer ${user.accessToken}`)
+      .post(`${BASE_URL}/auth/sessions/others`)
+      .set('Authorization', `Bearer ${user.accessToken}`)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie);
 
-    expect(sessionsDel.status).toBe(204);
+    validateResponse(sessionsDel, 'S-AUTH.OTHER_SESSIONS_REVOKED');
 
     const session = await request(app)
-      .get('/sessions')
-      .set('authorization', `Bearer ${user.accessToken}`)
+      .get(`${BASE_URL}/auth/sessions`)
+      .set('Authorization', `Bearer ${user.accessToken}`)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie);
 
-    const decodeJwt = jwt.decode(user.accessToken)! as jwt.JwtPayload & {
+    validateResponse(session, 'S-AUTH.SESSIONS_LISTED');
+
+    const decodeJwt = jwt.decode(user.accessToken) as jwt.JwtPayload & {
       sid: string;
     };
 
-    expect(session.status).toBe(200);
-    expect(session.body.sessions).toBeDefined();
-    expect(session.body.sessions.length).toBe(1);
+    expect(session.body.data.sessions.length).toBe(1);
     expect(
-      session.body.sessions.filter(
+      session.body.data.sessions.filter(
         (s: { isCurrent: boolean }) => s.isCurrent
       )[0].id
     ).toEqual(decodeJwt.sid);
+  });
+
+  it('Verify the "Refreshing" Refresh Token (Rotation) functionality.', async () => {
+    const user = await createTestAccount();
+
+    const res = await request(app)
+      .post(`${BASE_URL}/auth/refresh`)
+      .set('Cookie', `${user.refreshTokenCookie}; ${user.csrfCookie}`)
+      .set('X-CSRF-Token', user.accessToken);
+
+    validateResponse(res, 'S-AUTH.SESSION_REFRESHED');
+  });
+
+  it('Verify the "Refreshing" Refresh Token Error.', async () => {
+    const user = await createTestAccount();
+
+    const res = await request(app)
+      .post(`${BASE_URL}/auth/refresh`)
+      .set('Cookie', user.csrfCookie)
+      .set('X-CSRF-Token', user.accessToken);
+
+    validateResponse(res, 'E-AUTH.REFRESH_TOKEN_NOT_FOUND');
+  });
+
+  it('Verify the "Refreshing" Refresh Token Error by sending Invalid Refresh Token', async () => {
+    const user = await createTestAccount();
+
+    const res = await request(app)
+      .post(`${BASE_URL}/auth/refresh`)
+      .set(
+        'Cookie',
+        `refresh_token=4JqroV_RupQ_2NMWKg532Vpia5xvqjPMEVbhw9TaDqw; ${user.csrfCookie}`
+      )
+      .set('X-CSRF-Token', user.accessToken);
+
+    validateResponse(res, 'E-AUTH.SESSION_NOT_FOUND');
+  });
+
+  it('verify 2fa', async () => {
+    const user = await createTestAccount();
+
+    const cookieHeader = `${user.refreshTokenCookie}; ${user.csrfCookie}`;
+
+    const res = await request(app)
+      .post(`${BASE_URL}/tfa/setup`)
+      .set('Authorization', `Bearer ${user.accessToken}`)
+      .set('Cookie', cookieHeader)
+      .set('X-CSRF-Token', user.csrfToken);
+
+    validateResponse(res, 'S-TFA.SETUP_INITIATED');
+
+    //--
+
+    const secret = res.body.data.manualEntryCode as string;
+    const token = authenticator.generate(secret);
+
+    const res_2 = await request(app)
+      .post(`${BASE_URL}/tfa/enable`)
+      .set('Authorization', `Bearer ${user.accessToken}`)
+      .set('Cookie', cookieHeader)
+      .set('X-CSRF-Token', user.csrfToken)
+      .send({
+        token: token,
+      });
+
+    validateResponse(res_2, 'S-TFA.SETUP_COMPLETED');
+
+    // --
+
+    const res_3 = await loginUser({
+      email: user.email,
+      password: user.password,
+    });
+
+    validateResponse(res_3, 'S-AUTH.LOGIN_TFA_REQUIRED');
+
+    const token_2 = authenticator.generate(secret);
+
+    const csrfRes = await getCsrfToken(
+      res_3.body.data.challengeToken as string
+    );
+
+    const verify2Fa = await request(app)
+      .post(`${BASE_URL}/auth/verify-2fa`)
+      .set('Cookie', csrfRes.csrfCookie)
+      .set('X-CSRF-Token', csrfRes.csrfToken)
+      .send({
+        challengeToken: res_3.body.data.challengeToken as string,
+        tfaCode: token_2,
+      });
+
+    validateResponse(verify2Fa, 'S-AUTH.TFA_VERIFIED');
   });
 });

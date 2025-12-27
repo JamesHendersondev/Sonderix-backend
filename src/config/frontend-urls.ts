@@ -8,7 +8,7 @@ const FRONTEND_BASE_URLS: Record<NodeEnv, string> = {
   production: 'https://app.sonderix.com',
 };
 
-export const FRONTEND_BASE_URL =
+const FRONTEND_BASE_URL =
   FRONTEND_BASE_URLS[env.NODE_ENV] ?? FRONTEND_BASE_URLS.development;
 
 export const FRONTEND_ROUTES = {

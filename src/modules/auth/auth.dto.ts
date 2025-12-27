@@ -1,7 +1,9 @@
-import { registry } from '@/lib/openapi-registry';
 import { z } from 'zod';
-import { exampleRegisterUserPayload } from '@/shared/examples/user.examples';
+
+import { registry } from '@/lib/openapi-registry';
 import { passwordRegex } from '@/modules/account/account.dto';
+import { exampleRegisterUserPayload } from '@/shared/examples/user.examples';
+import { firstOrPrimitive } from '@/shared/utils/dto.util';
 
 /**
  * @openapi
@@ -98,30 +100,18 @@ import { passwordRegex } from '@/modules/account/account.dto';
 const registerUserSchema = z.object({
   body: z.object({
     name: z.preprocess(
-      (val) => {
-        if (Array.isArray(val)) return val[0];
-        if (val == null) return undefined;
-        return String(val);
-      },
+      (v) => firstOrPrimitive(v, 'string'),
       z
         .string()
         .min(2, { message: 'Name must be at least 2 characters' })
         .optional()
     ),
     email: z.preprocess(
-      (val) => {
-        if (Array.isArray(val)) return val[0];
-        if (val == null) return '';
-        return String(val);
-      },
-      z.string().email({ message: 'Invalid email address' })
+      (v) => firstOrPrimitive(v, 'string'),
+      z.email({ message: 'Invalid email address' })
     ),
     password: z.preprocess(
-      (val) => {
-        if (Array.isArray(val)) return val[0];
-        if (val == null) return '';
-        return String(val);
-      },
+      (v) => firstOrPrimitive(v, 'string'),
       z
         .string()
         .min(12, { message: 'Password must be at least 12 characters' })
@@ -132,6 +122,7 @@ const registerUserSchema = z.object({
     ),
   }),
 });
+
 registry.register(
   'RegisterUserInput',
   registerUserSchema.shape.body.openapi({
@@ -143,11 +134,7 @@ registry.register(
 const verifyEmailSchema = z.object({
   query: z.object({
     token: z.preprocess(
-      (val) => {
-        if (Array.isArray(val)) return val[0];
-        if (val == null) return '';
-        return String(val);
-      },
+      (v) => firstOrPrimitive(v, 'string'),
       z.string().min(1, { message: 'Token is required' })
     ),
   }),
@@ -162,19 +149,11 @@ registry.register(
 const loginSchema = z.object({
   body: z.object({
     email: z.preprocess(
-      (val) => {
-        if (Array.isArray(val)) return val[0];
-        if (val == null) return '';
-        return String(val);
-      },
-      z.string().email({ message: 'Invalid email address' })
+      (v) => firstOrPrimitive(v, 'string'),
+      z.email({ message: 'Invalid email address' })
     ),
     password: z.preprocess(
-      (val) => {
-        if (Array.isArray(val)) return val[0];
-        if (val == null) return '';
-        return String(val);
-      },
+      (v) => firstOrPrimitive(v, 'string'),
       z.string().min(1, { message: 'Password is required' })
     ),
   }),
@@ -188,17 +167,12 @@ registry.register(
 
 const verify2fa = z.object({
   body: z.object({
-    challengeToken: z.preprocess((val) => {
-      if (Array.isArray(val)) return val[0];
-      if (val == null) return '';
-      return String(val);
-    }, z.string()),
+    challengeToken: z.preprocess(
+      (v) => firstOrPrimitive(v, 'string'),
+      z.string()
+    ),
     tfaCode: z.preprocess(
-      (val) => {
-        if (Array.isArray(val)) return val[0];
-        if (val == null) return '';
-        return String(val);
-      },
+      (v) => firstOrPrimitive(v, 'string'),
       z
         .string()
         .length(6, { message: '2FA code must be exactly 6 digits' })
@@ -217,12 +191,8 @@ registry.register(
 const resendEmailSchema = z.object({
   body: z.object({
     email: z.preprocess(
-      (val) => {
-        if (Array.isArray(val)) return val[0];
-        if (val == null) return '';
-        return String(val);
-      },
-      z.string().email({ message: 'Invalid email address' })
+      (v) => firstOrPrimitive(v, 'string'),
+      z.email({ message: 'Invalid email address' })
     ),
   }),
 });
@@ -240,9 +210,9 @@ export type LoginInputType = z.infer<typeof loginSchema>;
 export type verify2faType = z.infer<typeof verify2fa>;
 
 export {
-  registerUserSchema,
-  verifyEmailSchema,
   loginSchema,
+  registerUserSchema,
   resendEmailSchema,
   verify2fa,
+  verifyEmailSchema,
 };

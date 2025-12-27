@@ -12,8 +12,6 @@ interface EnvLoaderOptions {
   priority?: PriorityMode;
 }
 
-let envLoaded = false;
-
 const detectEnvironment = (): Environment => {
   const nodeEnv = process.env.NODE_ENV?.toLowerCase();
 
@@ -32,27 +30,15 @@ const detectEnvironment = (): Environment => {
   }
 };
 
-const getCurrentEnvironment = (): Environment => {
-  if (!envLoaded) {
-    console.warn(
-      'Warning: getCurrentEnvironment() called before loadEnvFile(). Please call loadEnvFile() first to ensure environment is properly configured.'
-    );
+const getEnvFileName = (env: Environment): string => {
+  switch (env) {
+    case 'development':
+      return '.env';
+    case 'test':
+      return '.env.test';
+    case 'production':
+      return '.env.production';
   }
-  return detectEnvironment();
-};
-
-const envFileExists = (
-  env: Environment,
-  envPath: string = process.cwd()
-): boolean => {
-  const envFileMap: Record<Environment, string> = {
-    development: '.env',
-    test: '.env.test',
-    production: '.env.production',
-  };
-
-  const envFilePath = path.resolve(envPath, envFileMap[env]);
-  return fs.existsSync(envFilePath);
 };
 
 const loadEnvFile = (
@@ -65,13 +51,7 @@ const loadEnvFile = (
     priority = 'script',
   } = options;
 
-  const envFileMap: Record<Environment, string> = {
-    development: '.env',
-    test: '.env.test',
-    production: '.env.production',
-  };
-
-  const envFileName = envFileMap[env];
+  const envFileName = getEnvFileName(env);
   const envFilePath = path.resolve(envPath, envFileName);
 
   if (!fs.existsSync(envFilePath)) {
@@ -92,7 +72,6 @@ const loadEnvFile = (
         process.env.NODE_ENV = env;
       }
 
-      envLoaded = true;
       return { parsed: {} };
     }
   }
@@ -145,9 +124,7 @@ const loadEnvFile = (
     process.env.NODE_ENV = env;
   }
 
-  envLoaded = true;
-
   return result;
 };
 
-export { envFileExists, getCurrentEnvironment, loadEnvFile };
+export { loadEnvFile };

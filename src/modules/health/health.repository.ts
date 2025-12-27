@@ -1,34 +1,37 @@
-import prisma from '@/lib/prisma';
+import { singleton } from 'tsyringe';
+
 import redis from '@/lib/redis';
+import { BaseRepository } from '@/shared/utils/base-repository';
 
 type HealthCheckResult = { status: 'ok' } | { status: 'error'; error: string };
 
-const checkDatabaseStatus = async (): Promise<HealthCheckResult> => {
-  try {
-    await prisma.$queryRaw`SELECT 1`;
-    return { status: 'ok' };
-  } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Unknown error';
-    return { status: 'error', error: message };
+@singleton()
+class HealthRepository extends BaseRepository {
+  public constructor() {
+    super();
   }
-};
 
-const checkRedisStatus = async (): Promise<HealthCheckResult> => {
-  try {
-    const response = await redis.ping();
-    if (response !== 'PONG') {
-      return {
-        status: 'error',
-        error: `Unexpected ping response: ${response}`,
-      };
-    }
-
-    return { status: 'ok' };
-  } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Unknown error';
-    return { status: 'error', error: message };
+  async checkDatabaseStatus(): Promise<HealthCheckResult> {
+    return this.execute('Checking Database Status', async () => {
+      await this.prisma.$queryRaw`SELECT 1`;
+      return { status: 'ok' };
+    });
   }
-};
 
-export { checkDatabaseStatus, checkRedisStatus };
+  async checkRedisStatus(): Promise<HealthCheckResult> {
+    return this.execute('checking Redis Cache Status', async () => {
+      const response = await redis.ping();
+      if (response !== 'PONG') {
+        return {
+          status: 'error',
+          error: `Unexpected ping response: ${String(response)}`,
+        };
+      }
+
+      return { status: 'ok' };
+    });
+  }
+}
+
+export { HealthRepository };
 export type { HealthCheckResult };

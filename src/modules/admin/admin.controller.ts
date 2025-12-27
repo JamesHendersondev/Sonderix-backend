@@ -1,16 +1,28 @@
-import { RequestHandler } from 'express';
-import * as admin from '@/modules/admin/admin.service';
-import { UserQueryInput } from '@/modules/admin/admin.dto';
+import type { RequestHandler } from 'express';
+import { inject, injectable } from 'tsyringe';
 
-const listUsers: RequestHandler = async (req, res, next) => {
-  try {
-    const query = req.query as unknown as UserQueryInput['query'];
-    const response = await admin.listUsers(query);
+import type { UserQueryInput } from '@/modules/admin/admin.dto';
+import { AdminService } from '@/modules/admin/admin.service';
+import { BaseController } from '@/shared/utils/base-controller';
 
-    res.status(200).json(response);
-  } catch (error) {
-    next(error);
+@injectable()
+class AdminController extends BaseController {
+  constructor(
+    @inject(AdminService) private readonly adminService: AdminService
+  ) {
+    super();
   }
-};
 
-export { listUsers };
+  public listUsers: RequestHandler = async (req, res, next) => {
+    try {
+      const query = req.query as unknown as UserQueryInput['query'];
+      const response = await this.adminService.listUsers(query);
+
+      this.response(res, 'S-ADMIN.USERS_LISTED', response);
+    } catch (error) {
+      next(error);
+    }
+  };
+}
+
+export { AdminController };

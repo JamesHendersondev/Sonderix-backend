@@ -1,9 +1,11 @@
-import jwt, { SignOptions } from 'jsonwebtoken';
-import AppError from '@/shared/utils/api-error';
+import type { Role } from '@prisma/client';
+import { randomUUID } from 'crypto';
+import type { SignOptions } from 'jsonwebtoken';
+import jwt from 'jsonwebtoken';
+
 import { env } from '@/config/env';
 import ErrorCodes from '@/shared/constants/error-codes';
-import { Role } from '@prisma/client';
-import { randomUUID } from 'crypto';
+import AppError from '@/shared/utils/api-error';
 
 let cachedPrivateKey: string | null = null;
 let cachedPublicKey: string | null = null;

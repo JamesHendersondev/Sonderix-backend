@@ -1,4 +1,4 @@
-import { Role, User } from '@prisma/client';
+import type { Role, User } from '@prisma/client';
 
 export type QueryOptions = {
   page?: number;
@@ -14,14 +14,4 @@ export type RepositoryUserResult = {
   total: number;
   page: number;
   limit: number;
-};
-
-export type ListUsersResponse = {
-  data: User[];
-  pagination: {
-    totalUsers: number;
-    totalPages: number;
-    currentPage: number;
-    limit: number;
-  };
 };

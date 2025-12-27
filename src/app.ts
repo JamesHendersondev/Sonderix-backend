@@ -1,23 +1,29 @@
-import express, { Response, Request } from 'express';
+import 'reflect-metadata';
+
+import cookieParser from 'cookie-parser';
+import cors from 'cors';
+import type { Request, Response } from 'express';
+import express from 'express';
+import helmet from 'helmet';
+import swaggerUi from 'swagger-ui-express';
+import { container } from 'tsyringe';
+
+import { env } from '@/config/env';
 import { httpLogger, logger } from '@/lib/logger';
 import { metricsMiddleware, registry } from '@/lib/metrics';
 import { openApiSpecification } from '@/lib/openapi';
-import helmet from 'helmet';
-import cors from 'cors';
-import swaggerUi from 'swagger-ui-express';
-import notFound from '@/shared/middleware/not-found.middleware';
-import errorMiddleware from '@/shared/middleware/error.middleware';
-import authRouter from '@/modules/auth/auth.routes';
-import userRouter from '@/modules/users/users.routes';
 import accountRouter from '@/modules/account/account.routes';
-import tfaRouter from '@/modules/tfa/tfa.routes';
 import adminRouter from '@/modules/admin/admin.routes';
+import authRouter from '@/modules/auth/auth.routes';
+import { BillingController } from '@/modules/billing/billing.controller';
 import billingRouter from '@/modules/billing/billing.routes';
 import healthRouter from '@/modules/health/health.routes';
-import cookieParser from 'cookie-parser';
-import { env } from '@/config/env';
+import tfaRouter from '@/modules/tfa/tfa.routes';
+import userRouter from '@/modules/users/users.routes';
 import { csrfProtection } from '@/shared/middleware/csrf.middleware';
-import * as billingController from '@/modules/billing/billing.controller';
+import errorMiddleware from '@/shared/middleware/error.middleware';
+import notFound from '@/shared/middleware/not-found.middleware';
+import rateLimiterMiddleware from '@/shared/middleware/rate-limit.middleware';
 
 const origin = env.CORS_ORIGIN || 'http://localhost:3000/';
 if (!env.CORS_ORIGIN) {
@@ -25,6 +31,8 @@ if (!env.CORS_ORIGIN) {
 }
 
 const app = express();
+const getBillingController = container.resolve(BillingController);
+app.set('trust proxy', 1);
 
 app.use(metricsMiddleware);
 app.use(httpLogger);
@@ -34,9 +42,9 @@ app.use(helmet());
 app.use(cors({ origin, credentials: true }));
 
 app.post(
-  '/billing/stripe',
+  `${env.DEFAULT_BASE_PATH}/billing/stripe`,
   express.raw({ type: 'application/json' }),
-  billingController.handleStripeWebhook
+  getBillingController.handleStripeWebhook.bind(getBillingController)
 );
 
 app.use(express.json());
@@ -44,13 +52,21 @@ app.use(express.urlencoded({ extended: true }));
 
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(openApiSpecification));
 
-app.use('/', healthRouter);
-app.use('/billing/', billingRouter);
-app.use('/', authRouter);
-app.use('/', userRouter);
-app.use('/', accountRouter);
-app.use('/tfa/', tfaRouter);
-app.use('/admin/', adminRouter);
+// -----------------------------
+// API Versioning: v1
+// -----------------------------
+const apiV1Router = express.Router();
+
+apiV1Router.use('/', healthRouter);
+apiV1Router.use('/auth', rateLimiterMiddleware('authLimiter'), authRouter);
+apiV1Router.use('/users', rateLimiterMiddleware('apiLimiter'), userRouter);
+apiV1Router.use('/account', rateLimiterMiddleware('apiLimiter'), accountRouter);
+apiV1Router.use('/tfa', rateLimiterMiddleware('apiLimiter'), tfaRouter);
+apiV1Router.use('/admin', rateLimiterMiddleware('apiLimiter'), adminRouter);
+apiV1Router.use('/billing', rateLimiterMiddleware('apiLimiter'), billingRouter);
+
+// Mount the versioned API router onto the main app
+app.use(env.DEFAULT_BASE_PATH, apiV1Router);
 
 app.get('/metrics', async (_req: Request, res: Response) => {
   try {

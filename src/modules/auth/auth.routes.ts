@@ -1,14 +1,17 @@
-import * as controller from '@/modules/auth/auth.controller';
+import express from 'express';
+import { container } from 'tsyringe';
+
+import { AuthController } from '@/modules/auth/auth.controller';
 import * as validateSchema from '@/modules/auth/auth.dto';
 import authMiddleware from '@/shared/middleware/auth.middleware';
 import validate from '@/shared/middleware/validate.middleware';
-import express from 'express';
 
 const router = express.Router();
+const authController = container.resolve(AuthController);
 
 /**
  * @openapi
- * /register:
+ * /auth/register:
  *   post:
  *     tags:
  *       - Auth
@@ -65,12 +68,12 @@ const router = express.Router();
 router.post(
   '/register',
   validate(validateSchema.registerUserSchema),
-  controller.register
+  authController.register.bind(authController)
 );
 
 /**
  * @openapi
- * /verify-email:
+ * /auth/verify-email:
  *   get:
  *     tags:
  *       - Auth
@@ -110,12 +113,12 @@ router.post(
 router.get(
   '/verify-email',
   validate(validateSchema.verifyEmailSchema),
-  controller.verifyEmail
+  authController.verifyEmail.bind(authController)
 );
 
 /**
  * @openapi
- * /login:
+ * /auth/login:
  *   post:
  *     tags:
  *       - Auth
@@ -184,11 +187,15 @@ router.get(
  *             schema:
  *               $ref: '#/components/schemas/ErrorResponse'
  */
-router.post('/login', validate(validateSchema.loginSchema), controller.login);
+router.post(
+  '/login',
+  validate(validateSchema.loginSchema),
+  authController.login.bind(authController)
+);
 
 /**
  * @openapi
- * /verify-2fa:
+ * /auth/verify-2fa:
  *   post:
  *     tags:
  *       - Auth
@@ -236,12 +243,12 @@ router.post('/login', validate(validateSchema.loginSchema), controller.login);
 router.post(
   '/verify-2fa',
   validate(validateSchema.verify2fa),
-  controller.verify2fa
+  authController.verify2fa.bind(authController)
 );
 
 /**
  * @openapi
- * /resend-verification:
+ * /auth/resend-verification:
  *   post:
  *     tags:
  *       - Auth
@@ -286,12 +293,12 @@ router.post(
 router.post(
   '/resend-verification',
   validate(validateSchema.resendEmailSchema),
-  controller.reSendEmailVerify
+  authController.reSendEmailVerify.bind(authController)
 );
 
 /**
  * @openapi
- * /refresh:
+ * /auth/refresh:
  *   post:
  *     tags:
  *       - Auth
@@ -327,11 +334,11 @@ router.post(
  *             schema:
  *               $ref: '#/components/schemas/ErrorResponse'
  */
-router.post('/refresh', controller.refreshSession);
+router.post('/refresh', authController.refreshSession.bind(authController));
 
 /**
  * @openapi
- * /csrf-token:
+ * /auth/csrf-token:
  *   get:
  *     tags:
  *       - Auth
@@ -363,11 +370,15 @@ router.post('/refresh', controller.refreshSession);
  *             schema:
  *               $ref: '#/components/schemas/ErrorResponse'
  */
-router.get('/csrf-token', authMiddleware, controller.getCsrfToken);
+router.get(
+  '/csrf-token',
+  authMiddleware,
+  authController.getCsrfToken.bind(authController)
+);
 
 /**
  * @openapi
- * /logout:
+ * /auth/logout:
  *   post:
  *     tags:
  *       - Auth
@@ -393,11 +404,15 @@ router.get('/csrf-token', authMiddleware, controller.getCsrfToken);
  *             schema:
  *               $ref: '#/components/schemas/ErrorResponse'
  */
-router.post('/logout', authMiddleware, controller.logout);
+router.post(
+  '/logout',
+  authMiddleware,
+  authController.logout.bind(authController)
+);
 
 /**
  * @openapi
- * /sessions:
+ * /auth/sessions:
  *   get:
  *     tags:
  *       - Auth
@@ -437,12 +452,15 @@ router.post('/logout', authMiddleware, controller.logout);
  *                       isCurrent:
  *                         type: boolean
  */
-
-router.get('/sessions', authMiddleware, controller.listSessions);
+router.get(
+  '/sessions',
+  authMiddleware,
+  authController.listSessions.bind(authController)
+);
 
 /**
  * @openapi
- * /sessions/:sessionId:
+ * /auth/sessions/:sessionId:
  *   delete:
  *     tags:
  *       - Auth
@@ -453,12 +471,15 @@ router.get('/sessions', authMiddleware, controller.listSessions);
  *       '200':
  *         description: given specific session has been deleted.
  */
-
-router.delete('/sessions/:sessionId', authMiddleware, controller.revokeSession);
+router.delete(
+  '/sessions/:sessionId',
+  authMiddleware,
+  authController.revokeSession.bind(authController)
+);
 
 /**
  * @openapi
- * /sessions/others:
+ * /auth/sessions/others:
  *   post:
  *     tags:
  *       - Auth
@@ -472,7 +493,7 @@ router.delete('/sessions/:sessionId', authMiddleware, controller.revokeSession);
 router.post(
   '/sessions/others',
   authMiddleware,
-  controller.revokeAllOtherSessions
+  authController.revokeAllOtherSessions.bind(authController)
 );
 
 export default router;

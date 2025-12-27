@@ -1,49 +1,64 @@
+import { inject, injectable } from 'tsyringe';
+
+import prisma from '@/lib/prisma';
 import emailQueue from '@/lib/queue';
-import * as userRepository from '@/modules/users/users.repository';
-import ErrorCodes from '@/shared/constants/error-codes';
-import AppError from '@/shared/utils/api-error';
+import { UserGuardService } from '@/modules/users/user-guard.service';
+import { UserRepository } from '@/modules/users/users.repository';
+import { BaseService } from '@/shared/utils/base-service';
 import * as passwordUtils from '@/shared/utils/password';
 import * as tokenUtils from '@/shared/utils/verification-token';
 
-const PasswordResetVerification = async (email: string): Promise<void> => {
-  const user = await userRepository.findByEmail(email);
+@injectable()
+class AccountService extends BaseService {
+  constructor(
+    @inject(UserGuardService)
+    private readonly userGuardService: UserGuardService,
+    @inject(UserRepository) private readonly userRepository: UserRepository
+  ) {
+    super();
+  }
 
-  if (!user) {
-    throw new AppError({
-      message: ErrorCodes.AUTH.PASSWORD_RESET_SENT.message,
-      statusCode: ErrorCodes.AUTH.PASSWORD_RESET_SENT.statusCode,
-      isOperational: true,
-      code: ErrorCodes.AUTH.PASSWORD_RESET_SENT.code,
+  async passwordResetVerification(email: string, reqID: string): Promise<void> {
+    const user = await this.userGuardService.requireUser({ email: email });
+
+    const token = tokenUtils.generateToken();
+    const hashedToken = tokenUtils.hashToken(token);
+
+    await this.userRepository.createVerificationToken({
+      userID: user.id,
+      email: user.email,
+      token: hashedToken,
+      purpose: 'PASSWORD_RESET',
+    });
+
+    await emailQueue.add('send-password-reset-email', {
+      email: user.email,
+      name: user.name,
+      token: token,
+      _meta: { requestId: reqID },
     });
   }
 
-  const token = tokenUtils.generateToken();
-  const hashedToken = tokenUtils.hashToken(token);
+  async resetPassword(
+    verificationToken: string,
+    newPassword: string
+  ): Promise<void> {
+    const hashedToken = tokenUtils.hashToken(verificationToken);
+    await prisma.$transaction(async (tx) => {
+      const user = await this.userRepository.findAndDeleteToken(
+        hashedToken,
+        ['PASSWORD_RESET'],
+        tx
+      );
+      const hashedPassword = await passwordUtils.hashPassword(newPassword);
+      await this.userRepository.updateUserPassword(
+        user.userId,
+        hashedPassword,
+        undefined,
+        tx
+      );
+    });
+  }
+}
 
-  await userRepository.createVerificationToken({
-    userID: user.id,
-    email: user.email,
-    token: hashedToken,
-    purpose: 'PASSWORD_RESET',
-  });
-
-  await emailQueue.add('send-password-reset-email', {
-    email: user.email,
-    name: user.name,
-    token: token,
-  });
-};
-
-const resetPassword = async (
-  verificationToken: string,
-  newPassword: string
-): Promise<void> => {
-  const hashedToken = tokenUtils.hashToken(verificationToken);
-  const user = await userRepository.findAndDeleteToken(hashedToken, [
-    'PASSWORD_RESET',
-  ]);
-  const hashedPassword = await passwordUtils.hashPassword(newPassword);
-  await userRepository.updateUserPassword(user.userId, hashedPassword);
-};
-
-export { PasswordResetVerification, resetPassword };
+export { AccountService };

@@ -1,10 +1,10 @@
+import { type Server } from 'http';
+
 import app from '@/app';
-import '@/config/env';
 import { env } from '@/config/env';
 import { logger } from '@/lib/logger';
 import initialization from '@/utils/initialization';
 import terminateAlert, { shutdown } from '@/utils/shutdown';
-import { type Server } from 'http';
 
 const main = async () => {
   try {
@@ -39,10 +39,18 @@ const main = async () => {
     if (env.NODE_ENV === 'production') {
       terminateAlert(server);
     }
-  } catch (error) {
-    logger.fatal(error, 'Initialization failed. Server will not start.');
-    process.exit(1);
+  } catch (error: unknown) {
+    const err = error instanceof Error ? error : new Error(String(error));
+    logger.fatal(err, 'Initialization failed. Server will not start.');
+    throw err;
   }
 };
 
-main();
+// eslint-disable-next-line unicorn/prefer-top-level-await
+main().catch((err: unknown) => {
+  const error = err instanceof Error ? err : new Error(String(err));
+  logger.fatal(error, 'Startup failed.');
+  setImmediate(() => {
+    throw error;
+  });
+});

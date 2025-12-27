@@ -1,65 +1,95 @@
+import { authenticator } from 'otplib';
+import request from 'supertest';
 import createTestAccount from 'tests/helpers/auth.helper';
 import { describe, expect, it } from 'vitest';
-import request from 'supertest';
+
 import app from '@/app';
-import { authenticator } from 'otplib';
+
+const BASE_URL = env.TEST_DEFAULT_BASE_PATH;
+
+import { env } from '@/config/env';
+
+import validateResponse from '../utils/responseValidate';
 
 describe('Test Suite for 2FA Setup', () => {
   it('should successfully set up TOTP for a user', async () => {
     const userData = await createTestAccount();
     const cookieHeader = `${userData.refreshTokenCookie}; ${userData.csrfCookie}`;
     const res = await request(app)
-      .post('/tfa/setup')
-      .set('Accept', 'application/json')
-      .set('authorization', `Bearer ${userData.accessToken}`)
+      .post(`${BASE_URL}/tfa/setup`)
+      .set('Authorization', `Bearer ${userData.accessToken}`)
       .set('Cookie', cookieHeader)
       .set('X-CSRF-Token', userData.csrfToken);
-    //
-    expect(res.status).toBe(200);
-    expect(res.body.message).toBe(
-      'Two-factor authentication setup initiated. Please scan the QR code and verify.'
-    );
-    expect(res.body.qrCodeURL).toBeDefined();
-    expect(res.body.manualEntryCode).toBeDefined();
+    validateResponse(res, 'S-TFA.SETUP_INITIATED');
   });
   it('should successfully enable TOTP for a user', async () => {
     const userData = await createTestAccount();
     const cookieHeader = `${userData.refreshTokenCookie}; ${userData.csrfCookie}`;
     const res = await request(app)
-      .post('/tfa/setup')
-      .set('Accept', 'application/json')
-      .set('authorization', `Bearer ${userData.accessToken}`)
+      .post(`${BASE_URL}/tfa/setup`)
+      .set('Authorization', `Bearer ${userData.accessToken}`)
       .set('Cookie', cookieHeader)
       .set('X-CSRF-Token', userData.csrfToken);
 
-    expect(res.status).toBe(200);
-    expect(res.body.message).toBe(
-      'Two-factor authentication setup initiated. Please scan the QR code and verify.'
-    );
-    expect(res.body.qrCodeURL).toBeDefined();
-    expect(res.body.manualEntryCode).toBeDefined();
+    validateResponse(res, 'S-TFA.SETUP_INITIATED');
 
     //--
 
-    const secret = res.body.manualEntryCode;
+    const secret = res.body.data.manualEntryCode as string;
     const token = authenticator.generate(secret);
 
     const res_2 = await request(app)
-      .post('/tfa/enable')
-      .set('Accept', 'application/json')
-      .set('authorization', `Bearer ${userData.accessToken}`)
+      .post(`${BASE_URL}/tfa/enable`)
+      .set('Authorization', `Bearer ${userData.accessToken}`)
       .set('Cookie', cookieHeader)
       .set('X-CSRF-Token', userData.csrfToken)
       .send({
         token: token,
       });
 
-    expect(res_2.status).toBe(200);
-    expect(res_2.body.message).toBe(
-      'Two-factor authentication has been enabled successfully'
-    );
-    expect(res_2.body.recoveryCodes).toBeDefined();
-    expect(Array.isArray(res_2.body.recoveryCodes)).toBe(true);
-    expect(res_2.body.recoveryCodes.length).toBe(8);
+    validateResponse(res_2, 'S-TFA.SETUP_COMPLETED');
+    expect(Array.isArray(res_2.body.data.recoveryCodes)).toBe(true);
+  });
+  it('should sendError Duplicate set up TOTP for a same user', async () => {
+    const userData = await createTestAccount();
+    const cookieHeader = `${userData.refreshTokenCookie}; ${userData.csrfCookie}`;
+    const res = await request(app)
+      .post(`${BASE_URL}/tfa/setup`)
+      .set('Authorization', `Bearer ${userData.accessToken}`)
+      .set('Cookie', cookieHeader)
+      .set('X-CSRF-Token', userData.csrfToken);
+
+    const res_2 = await request(app)
+      .post(`${BASE_URL}/tfa/setup`)
+      .set('Authorization', `Bearer ${userData.accessToken}`)
+      .set('Cookie', cookieHeader)
+      .set('X-CSRF-Token', userData.csrfToken);
+    validateResponse(res, 'S-TFA.SETUP_INITIATED');
+    validateResponse(res_2, 'E-AUTH.AUTHENTICATOR_ALREADY_EXISTS');
+
+    const secret = res.body.data.manualEntryCode as string;
+    const token = authenticator.generate(secret);
+
+    const res_3 = await request(app)
+      .post(`${BASE_URL}/tfa/enable`)
+      .set('Authorization', `Bearer ${userData.accessToken}`)
+      .set('Cookie', cookieHeader)
+      .set('X-CSRF-Token', userData.csrfToken)
+      .send({
+        token: token,
+      });
+
+    const res_4 = await request(app)
+      .post(`${BASE_URL}/tfa/enable`)
+      .set('Authorization', `Bearer ${userData.accessToken}`)
+      .set('Cookie', cookieHeader)
+      .set('X-CSRF-Token', userData.csrfToken)
+      .send({
+        token: token,
+      });
+
+    validateResponse(res_3, 'S-TFA.SETUP_COMPLETED');
+    expect(Array.isArray(res_3.body.data.recoveryCodes)).toBe(true);
+    validateResponse(res_4, 'E-AUTH.TFA_ALREADY_ENABLED');
   });
 });

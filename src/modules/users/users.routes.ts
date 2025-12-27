@@ -1,7 +1,7 @@
-import * as usersController from '@/modules/users/users.controller';
-import authMiddleware from '@/shared/middleware/auth.middleware';
-import validate from '@/shared/middleware/validate.middleware';
 import express from 'express';
+import { container } from 'tsyringe';
+
+import { UsersController } from '@/modules/users/users.controller';
 import {
   confirmAvatarUploadSchema,
   generateAvatarUploadUrlSchema,
@@ -9,12 +9,15 @@ import {
   updatePasswordSchema,
   updateUserSchema,
 } from '@/modules/users/users.dto';
+import authMiddleware from '@/shared/middleware/auth.middleware';
+import validate from '@/shared/middleware/validate.middleware';
 
 const router = express.Router();
+const usersController = container.resolve(UsersController);
 
 /**
  * @openapi
- * /me:
+ * /users/me:
  *   get:
  *     tags:
  *       - Users
@@ -73,11 +76,11 @@ const router = express.Router();
  *             schema:
  *               $ref: '#/components/schemas/ErrorResponse'
  */
-router.get('/me', authMiddleware, usersController.getMe);
+router.get('/me', authMiddleware, usersController.getMe.bind(usersController));
 
 /**
  * @openapi
- * /me:
+ * /users/me:
  *   patch:
  *     tags:
  *       - Users
@@ -141,12 +144,12 @@ router.patch(
   '/me',
   authMiddleware,
   validate(updateUserSchema),
-  usersController.updateMe
+  usersController.updateMe.bind(usersController)
 );
 
 /**
  * @openapi
- * /me/avatar-upload-url:
+ * /users/me/avatar-upload-url:
  *   post:
  *     tags:
  *       - Users
@@ -211,12 +214,12 @@ router.post(
   '/me/avatar-upload-url',
   authMiddleware,
   validate(generateAvatarUploadUrlSchema),
-  usersController.getAvatarUploadUrl
+  usersController.getAvatarUploadUrl.bind(usersController)
 );
 
 /**
  * @openapi
- * /me/avatar:
+ * /users/me/avatar:
  *   post:
  *     tags:
  *       - Users
@@ -282,12 +285,12 @@ router.post(
   '/me/avatar',
   authMiddleware,
   validate(confirmAvatarUploadSchema),
-  usersController.confirmAvatarUpload
+  usersController.confirmAvatarUpload.bind(usersController)
 );
 
 /**
  * @openapi
- * /me/password:
+ * /users/me/password:
  *   patch:
  *     tags:
  *       - Users
@@ -336,12 +339,12 @@ router.patch(
   '/me/password',
   authMiddleware,
   validate(updatePasswordSchema),
-  usersController.updatePassword
+  usersController.updatePassword.bind(usersController)
 );
 
 /**
  * @openapi
- * /me/password:
+ * /users/me/email:
  *   post:
  *     tags:
  *       - Users
@@ -356,7 +359,7 @@ router.patch(
  *             $ref: '#/components/schemas/UpdateEmailSchema'
  *     responses:
  *       '200':
- *         description: Verification email sent to new address.
+ *         description: A verification link has been sent to your new email address to confirm the change.
  *         content:
  *           application/json:
  *             schema:
@@ -390,7 +393,7 @@ router.post(
   '/me/email',
   authMiddleware,
   validate(updateEmailSchema),
-  usersController.requestEmailChange
+  usersController.requestEmailChange.bind(usersController)
 );
 
 export default router;

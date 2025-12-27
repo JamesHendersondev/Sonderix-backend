@@ -1,8 +1,8 @@
-import '@/config/env';
-import { env } from '@/config/env';
-import { Request, Response } from 'express';
+import type { Request, Response } from 'express';
 import pino, { type LoggerOptions } from 'pino';
 import pinoHttp from 'pino-http';
+
+import { env } from '@/config/env';
 
 const options: LoggerOptions = {
   level: env.LOG_LEVEL || 'info',
