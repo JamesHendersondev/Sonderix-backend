@@ -26,6 +26,8 @@ export default defineConfig({
         'src/@types/**',
         '**/*.dto.ts',
         '**/*.types.ts',
+        'tests/integration/rate-limit-loop.test.ts',
+        'tests/unit/middleware/rateLimit.middleware.test.ts',
       ],
       all: true,
     },
