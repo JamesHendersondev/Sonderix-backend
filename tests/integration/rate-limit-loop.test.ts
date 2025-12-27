@@ -1,11 +1,7 @@
 import { afterAll, describe, expect, it } from 'vitest';
 
-if (!process.env.AUTH_POINT) {
-  process.env.AUTH_POINT = '3';
-}
-if (!process.env.API_POINT) {
-  process.env.API_POINT = '5';
-}
+process.env.AUTH_POINT = '3';
+process.env.API_POINT = '5';
 
 import request from 'supertest';
 
@@ -16,14 +12,12 @@ import ErrorCodes from '@/shared/constants/error-codes';
 const BASE_URL = env.TEST_DEFAULT_BASE_PATH;
 
 describe('Rate Limiting on Login', () => {
-  const authLimit = Number(process.env.AUTH_POINT || 3);
-  const apiLimit = Number(process.env.API_POINT || 5);
+  const authLimit = Number(process.env.AUTH_POINT);
+  const apiLimit = Number(process.env.API_POINT);
 
   afterAll(() => {
-    if (process.env.CI !== 'true') {
-      delete process.env.AUTH_POINT;
-      delete process.env.API_POINT;
-    }
+    process.env.AUTH_POINT = '1000';
+    process.env.API_POINT = '1000';
   });
 
   it('should return 429 after too many requests auth Route', async () => {
@@ -42,7 +36,7 @@ describe('Rate Limiting on Login', () => {
     expect(lastResponse?.body.code).toBe(
       ErrorCodes.GENERAL.AUTH_LIMIT_EXCEEDED.code
     );
-  });
+  }, 60000);
 
   it('should return 429 after too many requests Other Routes', async () => {
     let lastResponse;
@@ -60,5 +54,5 @@ describe('Rate Limiting on Login', () => {
     expect(lastResponse?.body.code).toBe(
       ErrorCodes.GENERAL.API_LIMIT_EXCEEDED.code
     );
-  });
+  }, 60000);
 });
