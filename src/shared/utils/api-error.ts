@@ -92,9 +92,8 @@ class AppError extends Error {
       this.isOperational = options.isOperational ?? true;
       this.originalError = options.originalError;
       this.isUnExpectedError = options.isUnExpectedError ?? false;
-      if (this.isOperational && options.code) this.code = options.code;
-      if (this.isOperational && options.operation)
-        this.operation = options.operation;
+      if (options.code) this.code = options.code;
+      if (options.operation) this.operation = options.operation;
     } else {
       const message = args[0] as string;
       const statusCode = args[1] as number;
@@ -109,8 +108,8 @@ class AppError extends Error {
       this.isOperational = isOperational;
       this.originalError = originalError;
       this.isUnExpectedError = isUnExpectedError;
-      if (this.isOperational && code) this.code = code;
-      if (this.isOperational && operation) this.operation = operation;
+      if (code) this.code = code;
+      if (operation) this.operation = operation;
     }
 
     Error.captureStackTrace(this, this.constructor);

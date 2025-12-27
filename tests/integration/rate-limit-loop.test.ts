@@ -20,39 +20,47 @@ describe('Rate Limiting on Login', () => {
     process.env.API_POINT = '1000';
   });
 
-  it('should return 429 after too many requests auth Route', async () => {
-    let lastResponse;
+  it(
+    'should return 429 after too many requests auth Route',
+    { timeout: 60000 },
+    async () => {
+      let lastResponse;
 
-    for (let i = 0; i < authLimit + 1; i++) {
-      lastResponse = await request(app).post(`${BASE_URL}/auth/sessions`);
+      for (let i = 0; i < authLimit + 1; i++) {
+        lastResponse = await request(app).post(`${BASE_URL}/auth/sessions`);
+      }
+
+      expect(lastResponse?.status).toBe(
+        ErrorCodes.GENERAL.AUTH_LIMIT_EXCEEDED.statusCode
+      );
+      expect(lastResponse?.body.message).toBe(
+        ErrorCodes.GENERAL.AUTH_LIMIT_EXCEEDED.message
+      );
+      expect(lastResponse?.body.code).toBe(
+        ErrorCodes.GENERAL.AUTH_LIMIT_EXCEEDED.code
+      );
     }
+  );
 
-    expect(lastResponse?.status).toBe(
-      ErrorCodes.GENERAL.AUTH_LIMIT_EXCEEDED.statusCode
-    );
-    expect(lastResponse?.body.message).toBe(
-      ErrorCodes.GENERAL.AUTH_LIMIT_EXCEEDED.message
-    );
-    expect(lastResponse?.body.code).toBe(
-      ErrorCodes.GENERAL.AUTH_LIMIT_EXCEEDED.code
-    );
-  }, 60000);
+  it(
+    'should return 429 after too many requests Other Routes',
+    { timeout: 60000 },
+    async () => {
+      let lastResponse;
 
-  it('should return 429 after too many requests Other Routes', async () => {
-    let lastResponse;
+      for (let i = 0; i < apiLimit + 1; i++) {
+        lastResponse = await request(app).get(`${BASE_URL}/users/me`);
+      }
 
-    for (let i = 0; i < apiLimit + 1; i++) {
-      lastResponse = await request(app).get(`${BASE_URL}/users/me`);
+      expect(lastResponse?.status).toBe(
+        ErrorCodes.GENERAL.API_LIMIT_EXCEEDED.statusCode
+      );
+      expect(lastResponse?.body.message).toBe(
+        ErrorCodes.GENERAL.API_LIMIT_EXCEEDED.message
+      );
+      expect(lastResponse?.body.code).toBe(
+        ErrorCodes.GENERAL.API_LIMIT_EXCEEDED.code
+      );
     }
-
-    expect(lastResponse?.status).toBe(
-      ErrorCodes.GENERAL.API_LIMIT_EXCEEDED.statusCode
-    );
-    expect(lastResponse?.body.message).toBe(
-      ErrorCodes.GENERAL.API_LIMIT_EXCEEDED.message
-    );
-    expect(lastResponse?.body.code).toBe(
-      ErrorCodes.GENERAL.API_LIMIT_EXCEEDED.code
-    );
-  }, 60000);
+  );
 });
