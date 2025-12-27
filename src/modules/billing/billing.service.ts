@@ -271,6 +271,14 @@ class BillingService extends BaseService {
       cancel_url: FRONTEND_ROUTES.billingCancel,
     });
 
+    console.log(
+      '\x1b[1;32m' + '='.repeat(process.stdout.columns || 80) + '\x1b[0m'
+    );
+    console.log(session);
+    console.log(
+      '\x1b[1;31m' + '-'.repeat(process.stdout.columns || 80) + '\x1b[0m'
+    );
+
     if (!session.url) {
       this.error('E-BILLING.CHECKOUT_SESSION_FAILED');
     }
