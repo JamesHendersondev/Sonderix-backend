@@ -2,6 +2,7 @@ import type { NextFunction, Request, Response } from 'express';
 import type { RateLimiterRes } from 'rate-limiter-flexible';
 import { RateLimiterRedis } from 'rate-limiter-flexible';
 
+import { env } from '@/config/env';
 import redis from '@/lib/redis';
 import ErrorCodes from '@/shared/constants/error-codes';
 import AppError from '@/shared/utils/api-error';
@@ -31,9 +32,29 @@ const rateLimiterMiddleware = (
   customMessage?: string
 ) => {
   return async (req: Request, res: Response, next: NextFunction) => {
-    const authLimiterPoints = 5000;
+    const authLimiterPoints = env.AUTH_POINT
+      ? env.NODE_ENV === 'test'
+        ? process.env.AUTH_POINT !== undefined
+          ? Number(process.env.AUTH_POINT)
+          : env.AUTH_POINT
+        : env.AUTH_POINT
+      : env.NODE_ENV === 'test'
+        ? process.env.AUTH_POINT !== undefined
+          ? Number(process.env.AUTH_POINT)
+          : 10
+        : 10;
 
-    const apiLimiterPoints = 5000;
+    const apiLimiterPoints = env.API_POINT
+      ? env.NODE_ENV === 'test'
+        ? process.env.API_POINT
+          ? Number(process.env.API_POINT)
+          : env.API_POINT
+        : env.API_POINT
+      : env.NODE_ENV === 'test'
+        ? process.env.API_POINT
+          ? Number(process.env.API_POINT)
+          : 100
+        : 100;
 
     const authLimiter = new RateLimiterRedis({
       storeClient: redis,

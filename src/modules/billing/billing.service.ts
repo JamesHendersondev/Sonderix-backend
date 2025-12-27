@@ -241,7 +241,6 @@ class BillingService extends BaseService {
       user.subscription.status === SubscriptionStatus.ACTIVE &&
       user.subscription.plan === plan
     ) {
-      // Assuming a specific key exists or mapping to Conflict
       this.error('E-BILLING.SUBSCRIPTION_ALREADY_ACTIVE');
     }
 
