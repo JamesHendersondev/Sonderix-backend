@@ -24,6 +24,18 @@ import {
 import validateResponse from '../utils/responseValidate';
 
 describe('Auth registration | POST /register', () => {
+  console.log(
+    '\x1b[1;32m' + '='.repeat(process.stdout.columns || 80) + '\x1b[0m'
+  );
+  console.log('GIT CI DEBUGGING');
+  console.log('Environment', env.NODE_ENV ?? null);
+  console.log('PORT', env.PORT ?? null);
+  console.log('ADMIN_PASSWORD', env.ADMIN_PASSWORD ?? null);
+  console.log('SMTP_PASS', env.SMTP_PASS ?? null);
+  console.log(
+    '\x1b[1;31m' + '-'.repeat(process.stdout.columns || 80) + '\x1b[0m'
+  );
+
   it('should register a new user successfully with valid data', async () => {
     const body = makeRegisterBody();
     const res = await request(app).post(`${BASE_URL}/auth/register`).send(body);
