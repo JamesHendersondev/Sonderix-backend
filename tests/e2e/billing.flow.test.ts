@@ -162,8 +162,10 @@ describe('Test Suite for Billing Endpoints', () => {
     const agent = await createTestAccount();
     const cookieHeader = `${agent.refreshTokenCookie}; ${agent.csrfCookie}`;
 
+    const uniqueCustomerId = `cus_test_${Date.now()}`;
+
     createCustomerSpy.mockResolvedValueOnce({
-      id: 'cus_test_123',
+      id: uniqueCustomerId,
       object: 'customer',
     });
 
