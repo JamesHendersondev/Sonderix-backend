@@ -496,6 +496,47 @@ class UserRepository extends BaseRepository {
       });
     });
   }
+
+  async incrementFailedAttempts(userId: string): Promise<void> {
+    return this.execute('Updating Login attempts', async () => {
+      await this.prisma.$transaction(async (tx) => {
+        const user = await tx.user.update({
+          where: { id: userId },
+          data: {
+            failedLoginAttempts: {
+              increment: 1,
+            },
+            lastFailedLoginAt: new Date(Date.now()),
+          },
+          select: { failedLoginAttempts: true },
+        });
+        if (user.failedLoginAttempts >= 5) {
+          await tx.user.update({
+            where: { id: userId },
+            data: {
+              status: 'LOCKED',
+            },
+          });
+        }
+      });
+    });
+  }
+
+  async resetFailedAttempts(userId: string): Promise<void> {
+    return this.execute(
+      'Resets failedLoginAttempts to 0 and clears lastFailedLoginAt',
+      async () => {
+        await this.prisma.user.update({
+          where: { id: userId },
+          data: {
+            failedLoginAttempts: 0,
+            lastFailedLoginAt: null,
+          },
+          select: { failedLoginAttempts: true },
+        });
+      }
+    );
+  }
 }
 
 export { UserRepository };
