@@ -176,9 +176,10 @@ const envSchema = z.object({
   SMTP_FALLBACK_PASS: z.string().optional(),
 
   // Rate Limit (point mean max req)
+  GLOBAL_POINT: z.coerce.number().int().positive().default(1000),
   AUTH_POINT: z.coerce.number().int().positive().default(10),
-
-  API_POINT: z.coerce.number().int().positive().default(100),
+  IDENTITY_POINT: z.coerce.number().int().positive().default(100),
+  SENSITIVE_POINT: z.coerce.number().int().positive().default(5),
 
   // test
   TEST_DEFAULT_BASE_PATH: z.string().default('/api/v1'),

@@ -342,7 +342,7 @@ router.post(
  */
 router.post(
   '/refresh',
-  rateLimiterMiddleware('identity'),
+  rateLimiterMiddleware('auth'),
   authController.refreshSession.bind(authController)
 );
 
