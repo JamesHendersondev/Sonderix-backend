@@ -118,30 +118,45 @@ class AuthService extends BaseService {
 
     const refreshToken = cryptoModel.generateRefreshToken();
     const hashedRefreshToken = cryptoModel.hmacHash(refreshToken);
-    const session = await this.authRepository.createSession(
-      user.id,
-      hashedRefreshToken
-    );
 
     const country = getCountryFromIp(ip);
+    const session = await this.authRepository.createSession(
+      user.id,
+      hashedRefreshToken,
+      {
+        address: ip,
+        country,
+      }
+    );
+
     const allSessions = await this.authRepository.findSessionsByUserId(user.id);
     const isCountryMissMatch =
       allSessions && allSessions.length >= 1
-        ? [
-            ...new Set(
-              allSessions
-                .sort(
-                  (a, b) =>
-                    new Date(a.createdAt).getTime() -
-                    new Date(b.createdAt).getTime()
-                )
-                .slice(0, 5)
-                .map((sessions) => sessions.ipCountry)
-                .filter((country) => country && country !== 'Unknown')
-            ),
-          ].includes(country)
-          ? false
-          : true
+        ? (() => {
+            if (!country || country === 'Unknown') {
+              return false;
+            }
+
+            const knownCountries = [
+              ...new Set(
+                allSessions
+                  .sort(
+                    (a, b) =>
+                      new Date(a.createdAt).getTime() -
+                      new Date(b.createdAt).getTime()
+                  )
+                  .slice(0, 5)
+                  .map((session) => session.ipCountry)
+                  .filter((c) => c && c !== 'Unknown')
+              ),
+            ];
+
+            if (knownCountries.length === 0) {
+              return false;
+            }
+
+            return !knownCountries.includes(country);
+          })()
         : null;
 
     if (!hasActiveTfa && isCountryMissMatch) {
@@ -260,7 +275,8 @@ class AuthService extends BaseService {
 
   async verifyTfaLogin(
     challengeToken: string,
-    tfaCode: string
+    tfaCode: string,
+    ip: string
   ): Promise<{
     accessToken: string;
     refreshToken: string;
@@ -305,9 +321,14 @@ class AuthService extends BaseService {
 
       const refreshToken = cryptoModel.generateRefreshToken();
       const hashedRefreshToken = cryptoModel.hmacHash(refreshToken);
+      const country = getCountryFromIp(ip);
       const session = await this.authRepository.createSession(
         oldSession.userId,
-        hashedRefreshToken
+        hashedRefreshToken,
+        {
+          address: ip,
+          country,
+        }
       );
 
       const accessToken = jwtUtils.signAccessToken(
@@ -340,7 +361,10 @@ class AuthService extends BaseService {
     }
   }
 
-  async sessionRefresh(refreshToken?: string): Promise<{
+  async sessionRefresh(
+    ip: string,
+    refreshToken: string
+  ): Promise<{
     accessToken: string;
     refreshToken: string;
     refreshExpires: Date;
@@ -369,9 +393,14 @@ class AuthService extends BaseService {
     const newRefreshToken = cryptoModel.generateRefreshToken();
     const hashedRefreshToken = cryptoModel.hmacHash(newRefreshToken);
 
+    const country = getCountryFromIp(ip);
     const session = await this.authRepository.createSession(
       oldSession.userId,
-      hashedRefreshToken
+      hashedRefreshToken,
+      {
+        address: ip,
+        country,
+      }
     );
 
     const accessToken = jwtUtils.signAccessToken(

@@ -21,7 +21,11 @@ class AuthRepository extends BaseRepository {
     super();
   }
 
-  async createSession(userId: string, hashedToken: string): Promise<Session> {
+  async createSession(
+    userId: string,
+    hashedToken: string,
+    ip: { address: string; country: string }
+  ): Promise<Session> {
     return this.execute('Create Session', async () => {
       const now = Date.now();
       return await this.prisma.session.create({
@@ -32,6 +36,8 @@ class AuthRepository extends BaseRepository {
             new Date(now + env.REFRESH_TOKEN_ABSOLUTE_TTL * 1000),
             new Date(now + env.REFRESH_TOKEN_IDLE_TTL * 1000),
           ]),
+          ipAddress: ip.address,
+          ipCountry: ip.country,
         },
       });
     });

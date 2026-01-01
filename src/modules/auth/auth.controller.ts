@@ -80,6 +80,7 @@ class AuthController extends BaseController {
         req.ip as string,
         req.id as string
       );
+
       if (loginResult.ADAPTIVE_LOGIN) {
         const responseData = {
           adaptiveOtpRequired: true,
@@ -134,7 +135,11 @@ class AuthController extends BaseController {
       const { challengeToken, tfaCode } = req.body;
 
       const { accessToken, refreshToken, refreshExpires } =
-        await this.authService.verifyTfaLogin(challengeToken, tfaCode);
+        await this.authService.verifyTfaLogin(
+          challengeToken,
+          tfaCode,
+          req.ip as string
+        );
 
       this.response(
         res,
@@ -175,7 +180,10 @@ class AuthController extends BaseController {
       const oldRefreshToken = req.cookies[env.COOKIE_REFRESH_NAME] as string;
 
       const { accessToken, refreshToken, refreshExpires } =
-        await this.authService.sessionRefresh(oldRefreshToken);
+        await this.authService.sessionRefresh(
+          req.ip as string,
+          oldRefreshToken
+        );
 
       this.response(
         res,
