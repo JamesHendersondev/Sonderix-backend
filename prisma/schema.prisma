@@ -27,6 +27,7 @@ enum VerificationTokenPurpose {
   EMAIL_VERIFICATION
   EMAIL_CHANGE_VERIFICATION
   PASSWORD_RESET
+  ADAPTIVE_OTP
 }
 
 enum UserStatus {
@@ -68,10 +69,11 @@ model Session {
   issued_at               DateTime  @default(now())
   expires                 DateTime
   last_used_at            DateTime  @default(now())
-  ipAddress               String?
+  ipAddress               String
   userAgent               String?
   createdAt               DateTime  @default(now())
   updatedAt               DateTime  @updatedAt
+  ipCountry               String
 
   user User @relation(fields: [userId], references: [id])
 

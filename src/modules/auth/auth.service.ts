@@ -20,6 +20,7 @@ import ErrorCodes from '@/shared/constants/error-codes';
 import AppError from '@/shared/utils/api-error';
 import { BaseService } from '@/shared/utils/base-service';
 import * as cryptoModel from '@/shared/utils/crypto';
+import getCountryFromIp from '@/shared/utils/geoip.util';
 import * as jwtUtils from '@/shared/utils/jwt';
 import * as passwordUtils from '@/shared/utils/password';
 import * as tokenUtils from '@/shared/utils/verification-token';
@@ -30,10 +31,17 @@ type LoginSuccessResult =
       accessToken: string;
       refreshToken: string;
       refreshExpires: Date;
+      adaptiveOtpRequired: boolean;
     }
   | {
       tfaRequired: true;
       challengeToken: string;
+      adaptiveOtpRequired: boolean;
+    }
+  | {
+      tfaRequired: false;
+      adaptiveOtpRequired: boolean;
+      userIdentifier: string;
     };
 
 @injectable()
@@ -84,7 +92,9 @@ class AuthService extends BaseService {
 
   async loginUser(
     email: string,
-    password: string
+    password: string,
+    ip: string,
+    reqID: string
   ): Promise<LoginSuccessResult> {
     const user = await this.userGuardService.requireUser({ email: email });
 
@@ -109,7 +119,7 @@ class AuthService extends BaseService {
     const authenticator = await this.tfaRepository.findAuthenticatorByUserId(
       user.id
     );
-    const hasActiveTfa = authenticator?.active === true;
+    const hasActiveTfa = authenticator && authenticator.active ? true : false;
 
     const refreshToken = cryptoModel.generateRefreshToken();
     const hashedRefreshToken = cryptoModel.hmacHash(refreshToken);
@@ -118,13 +128,61 @@ class AuthService extends BaseService {
       hashedRefreshToken
     );
 
-    if (!hasActiveTfa) {
+    const country = getCountryFromIp(ip);
+    const allSessions = await this.authRepository.findSessionsByUserId(user.id);
+    const isCountryMissMatch =
+      allSessions && allSessions.length >= 1
+        ? [
+            ...new Set(
+              allSessions
+                .sort(
+                  (a, b) =>
+                    new Date(a.createdAt).getTime() -
+                    new Date(b.createdAt).getTime()
+                )
+                .slice(0, 5)
+                .map((sessions) => sessions.ipCountry)
+                .filter((country) => country && country !== 'Unknown')
+            ),
+          ].includes(country)
+          ? false
+          : true
+        : null;
+
+    if (!hasActiveTfa && isCountryMissMatch) {
+      const token = tokenUtils.generateToken();
+      const hashedToken = tokenUtils.hashToken(token);
+
+      await this.userRepository.createVerificationToken({
+        userID: user.id,
+        email: user.email,
+        token: hashedToken,
+        purpose: 'ADAPTIVE_OTP',
+      });
+
+      await emailQueue.add('Adaptive-Email-Verification', {
+        email: user.email,
+        name: user.name,
+        token: token,
+        _meta: { requestId: reqID },
+      });
+
+      return {
+        tfaRequired: false,
+        adaptiveOtpRequired: true,
+        userIdentifier: user.email,
+      };
+    }
+
+    if (!hasActiveTfa && !isCountryMissMatch) {
       const accessToken = jwtUtils.signAccessToken(session.id, user.role);
+
       return {
         tfaRequired: false,
         accessToken,
         refreshToken,
         refreshExpires: session.expires,
+        adaptiveOtpRequired: false,
       };
     }
 
@@ -139,6 +197,7 @@ class AuthService extends BaseService {
     return {
       tfaRequired: true,
       challengeToken,
+      adaptiveOtpRequired: false,
     };
   }
 
