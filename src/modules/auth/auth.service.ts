@@ -88,6 +88,10 @@ class AuthService extends BaseService {
   ): Promise<LoginSuccessResult> {
     const user = await this.userGuardService.requireUser({ email: email });
 
+    if (user.status === 'LOCKED') {
+      this.error('E-AUTH.ACCOUNT_LOCKED');
+    }
+
     if (!user.emailVerified) {
       this.error('E-AUTH.EMAIL_NOT_VERIFIED');
     }
@@ -98,6 +102,7 @@ class AuthService extends BaseService {
     );
 
     if (!isValidPassword) {
+      await this.userRepository.incrementFailedAttempts(user.id);
       this.error('E-AUTH.INVALID_PASSWORD');
     }
 
@@ -128,6 +133,8 @@ class AuthService extends BaseService {
       user.role,
       'temporary'
     );
+
+    await this.userRepository.resetFailedAttempts(user.id);
 
     return {
       tfaRequired: true,
