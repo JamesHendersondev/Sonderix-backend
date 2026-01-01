@@ -183,6 +183,8 @@ const envSchema = z.object({
   // test
   TEST_DEFAULT_BASE_PATH: z.string().default('/api/v1'),
   DEFAULT_BASE_PATH: z.string().default('/api/v1'),
+
+  SENSITIVE_ACTION_POINT: z.coerce.number().int().positive().default(5),
 });
 
 const parsedEnv = envSchema.safeParse(process.env);

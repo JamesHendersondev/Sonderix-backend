@@ -4,6 +4,7 @@ import { container } from 'tsyringe';
 import { TfaController } from '@/modules/tfa/tfa.controller';
 import { enableTfaSchema } from '@/modules/tfa/tfa.dto';
 import authMiddleware from '@/shared/middleware/auth.middleware';
+import rateLimiterMiddleware from '@/shared/middleware/rate-limit.middleware';
 import validate from '@/shared/middleware/validate.middleware';
 
 const router = express.Router();
@@ -62,6 +63,7 @@ const tfaController = container.resolve(TfaController);
 router.post(
   '/setup',
   authMiddleware,
+  rateLimiterMiddleware('sensitive'),
   tfaController.initiateTfaSetup.bind(tfaController)
 );
 
@@ -126,6 +128,7 @@ router.post(
 router.post(
   '/enable',
   authMiddleware,
+  rateLimiterMiddleware('sensitive'),
   validate(enableTfaSchema),
   tfaController.enableTfa.bind(tfaController)
 );

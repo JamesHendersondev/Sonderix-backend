@@ -2,7 +2,6 @@ import type { NextFunction, Request, Response } from 'express';
 import type { RateLimiterRes } from 'rate-limiter-flexible';
 import { RateLimiterRedis } from 'rate-limiter-flexible';
 
-import { env } from '@/config/env';
 import redis from '@/lib/redis';
 import ErrorCodes from '@/shared/constants/error-codes';
 import AppError from '@/shared/utils/api-error';
@@ -25,45 +24,74 @@ const isRateLimiterError = (error: unknown): error is RateLimiterError => {
   );
 };
 
-type limiterType = 'apiLimiter' | 'authLimiter';
+const globalLimiter = new RateLimiterRedis({
+  storeClient: redis,
+  keyPrefix: 'global_tier',
+  points: 1000,
+  duration: 15 * 60,
+  blockDuration: 0,
+});
+
+const authLimiter = new RateLimiterRedis({
+  storeClient: redis,
+  keyPrefix: 'auth_tier',
+  points: 10,
+  duration: 15 * 60,
+  blockDuration: 15 * 60,
+});
+
+const identityLimiter = new RateLimiterRedis({
+  storeClient: redis,
+  keyPrefix: 'identity_tier',
+  points: 100,
+  duration: 15 * 60,
+  blockDuration: 0,
+});
+
+const sensitiveLimiter = new RateLimiterRedis({
+  storeClient: redis,
+  keyPrefix: 'sensitive_tier',
+  points: 5,
+  duration: 15 * 60,
+  blockDuration: 15 * 60,
+});
+
+type LimiterType = 'global' | 'auth' | 'identity' | 'sensitive';
 
 const rateLimiterMiddleware = (
-  limiter: limiterType,
+  limiterType: LimiterType,
   customMessage?: string
 ) => {
   return async (req: Request, res: Response, next: NextFunction) => {
-    const authLimiterPoints =
-      env.NODE_ENV === 'test' && process.env.AUTH_POINT !== undefined
-        ? Number(process.env.AUTH_POINT)
-        : env.AUTH_POINT;
-
-    const apiLimiterPoints =
-      env.NODE_ENV === 'test' && process.env.API_POINT !== undefined
-        ? Number(process.env.API_POINT)
-        : env.API_POINT;
-
-    const authLimiter = new RateLimiterRedis({
-      storeClient: redis,
-      keyPrefix: 'auth_fail',
-      points: authLimiterPoints,
-      duration: 15 * 60,
-      blockDuration: 15 * 60,
-    });
-
-    const apiLimiter = new RateLimiterRedis({
-      storeClient: redis,
-      keyPrefix: 'api_general',
-      points: apiLimiterPoints,
-      duration: 15 * 60,
-      blockDuration: 0,
-    });
-
-    const _limiter = limiter === 'apiLimiter' ? apiLimiter : authLimiter;
+    let _limiter: RateLimiterRedis;
+    switch (limiterType) {
+      case 'global':
+        _limiter = globalLimiter;
+        break;
+      case 'auth':
+        _limiter = authLimiter;
+        break;
+      case 'identity':
+        _limiter = identityLimiter;
+        break;
+      case 'sensitive':
+        _limiter = sensitiveLimiter;
+        break;
+      default:
+        _limiter = globalLimiter;
+    }
 
     try {
-      const ip = req.ip || req.socket.remoteAddress || 'unknown';
+      let key: string;
 
-      const rateLimiterRes: RateLimiterRes = await _limiter.consume(ip);
+      if (req.user && req.user.userId) {
+        key = `user:${req.user.userId}`;
+      } else {
+        const ip = req.ip || req.socket.remoteAddress || 'unknown';
+        key = `ip:${ip}`;
+      }
+
+      const rateLimiterRes: RateLimiterRes = await _limiter.consume(key);
 
       res.set({
         'RateLimit-Limit': _limiter.points.toString(),
@@ -87,10 +115,12 @@ const rateLimiterMiddleware = (
           'Retry-After': retryAfter.toString(),
         });
 
-        const errorCode =
-          _limiter === authLimiter
-            ? ErrorCodes.GENERAL.AUTH_LIMIT_EXCEEDED
-            : ErrorCodes.GENERAL.API_LIMIT_EXCEEDED;
+        let errorCode;
+        if (limiterType === 'auth') {
+          errorCode = ErrorCodes.GENERAL.AUTH_LIMIT_EXCEEDED;
+        } else {
+          errorCode = ErrorCodes.GENERAL.API_LIMIT_EXCEEDED;
+        }
 
         const message = customMessage || errorCode.message;
 

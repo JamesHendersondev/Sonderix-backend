@@ -57,13 +57,14 @@ app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(openApiSpecification));
 // -----------------------------
 const apiV1Router = express.Router();
 
+apiV1Router.use(rateLimiterMiddleware('global'));
 apiV1Router.use('/', healthRouter);
-apiV1Router.use('/auth', rateLimiterMiddleware('authLimiter'), authRouter);
-apiV1Router.use('/users', rateLimiterMiddleware('apiLimiter'), userRouter);
-apiV1Router.use('/account', rateLimiterMiddleware('apiLimiter'), accountRouter);
-apiV1Router.use('/tfa', rateLimiterMiddleware('apiLimiter'), tfaRouter);
-apiV1Router.use('/admin', rateLimiterMiddleware('apiLimiter'), adminRouter);
-apiV1Router.use('/billing', rateLimiterMiddleware('apiLimiter'), billingRouter);
+apiV1Router.use('/auth', authRouter);
+apiV1Router.use('/users', userRouter);
+apiV1Router.use('/account', accountRouter);
+apiV1Router.use('/tfa', tfaRouter);
+apiV1Router.use('/admin', adminRouter);
+apiV1Router.use('/billing', billingRouter);
 
 // Mount the versioned API router onto the main app
 app.use(env.DEFAULT_BASE_PATH, apiV1Router);

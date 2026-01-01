@@ -4,6 +4,7 @@ import { container } from 'tsyringe';
 import { AuthController } from '@/modules/auth/auth.controller';
 import * as validateSchema from '@/modules/auth/auth.dto';
 import authMiddleware from '@/shared/middleware/auth.middleware';
+import rateLimiterMiddleware from '@/shared/middleware/rate-limit.middleware';
 import validate from '@/shared/middleware/validate.middleware';
 
 const router = express.Router();
@@ -67,6 +68,7 @@ const authController = container.resolve(AuthController);
  */
 router.post(
   '/register',
+  rateLimiterMiddleware('auth'),
   validate(validateSchema.registerUserSchema),
   authController.register.bind(authController)
 );
@@ -112,6 +114,7 @@ router.post(
  */
 router.get(
   '/verify-email',
+  rateLimiterMiddleware('global'),
   validate(validateSchema.verifyEmailSchema),
   authController.verifyEmail.bind(authController)
 );
@@ -189,6 +192,7 @@ router.get(
  */
 router.post(
   '/login',
+  rateLimiterMiddleware('auth'),
   validate(validateSchema.loginSchema),
   authController.login.bind(authController)
 );
@@ -242,6 +246,7 @@ router.post(
  */
 router.post(
   '/verify-2fa',
+  rateLimiterMiddleware('auth'),
   validate(validateSchema.verify2fa),
   authController.verify2fa.bind(authController)
 );
@@ -292,6 +297,7 @@ router.post(
  */
 router.post(
   '/resend-verification',
+  rateLimiterMiddleware('auth'),
   validate(validateSchema.resendEmailSchema),
   authController.reSendEmailVerify.bind(authController)
 );
@@ -334,7 +340,11 @@ router.post(
  *             schema:
  *               $ref: '#/components/schemas/ErrorResponse'
  */
-router.post('/refresh', authController.refreshSession.bind(authController));
+router.post(
+  '/refresh',
+  rateLimiterMiddleware('identity'),
+  authController.refreshSession.bind(authController)
+);
 
 /**
  * @openapi
@@ -373,6 +383,7 @@ router.post('/refresh', authController.refreshSession.bind(authController));
 router.get(
   '/csrf-token',
   authMiddleware,
+  rateLimiterMiddleware('identity'),
   authController.getCsrfToken.bind(authController)
 );
 
@@ -407,6 +418,7 @@ router.get(
 router.post(
   '/logout',
   authMiddleware,
+  rateLimiterMiddleware('identity'),
   authController.logout.bind(authController)
 );
 
@@ -455,6 +467,7 @@ router.post(
 router.get(
   '/sessions',
   authMiddleware,
+  rateLimiterMiddleware('identity'),
   authController.listSessions.bind(authController)
 );
 
@@ -474,6 +487,7 @@ router.get(
 router.delete(
   '/sessions/:sessionId',
   authMiddleware,
+  rateLimiterMiddleware('identity'),
   authController.revokeSession.bind(authController)
 );
 
@@ -493,6 +507,7 @@ router.delete(
 router.post(
   '/sessions/others',
   authMiddleware,
+  rateLimiterMiddleware('identity'),
   authController.revokeAllOtherSessions.bind(authController)
 );
 

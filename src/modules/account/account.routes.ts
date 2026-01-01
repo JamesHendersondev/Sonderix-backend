@@ -3,6 +3,7 @@ import { container } from 'tsyringe';
 
 import { AccountController } from '@/modules/account/account.controller';
 import * as validateSchema from '@/modules/account/account.dto';
+import rateLimiterMiddleware from '@/shared/middleware/rate-limit.middleware';
 import validate from '@/shared/middleware/validate.middleware';
 
 const router = express.Router();
@@ -46,6 +47,7 @@ const accountController = container.resolve(AccountController);
  */
 router.post(
   '/forgot-password',
+  rateLimiterMiddleware('auth'),
   validate(validateSchema.forgotPasswordSchema),
   accountController.requestPasswordReset.bind(accountController)
 );
@@ -95,6 +97,7 @@ router.post(
  */
 router.post(
   '/reset-password',
+  rateLimiterMiddleware('auth'),
   validate(validateSchema.PasswordResetSchema),
   accountController.resetPassword.bind(accountController)
 );
