@@ -58,6 +58,13 @@ const ErrorCodes = {
    * Errors related to user authentication and authorization
    */
   AUTH: {
+    ACCOUNT_LOCKED: {
+      code: 'ACCOUNT_LOCKED',
+      statusCode: 423,
+      message:
+        'This account has been locked due to too many failed login attempts. Please contact support.',
+    },
+
     SESSION_ID_REQUIRED: {
       code: 'SESSION_ID_REQUIRED',
       statusCode: 400,
