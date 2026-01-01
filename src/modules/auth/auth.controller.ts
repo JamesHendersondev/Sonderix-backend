@@ -74,31 +74,40 @@ class AuthController extends BaseController {
   ) => {
     try {
       const { email, password } = req.body;
-      const loginResult = await this.authService.loginUser(email, password);
+      const loginResult = await this.authService.loginUser(
+        email,
+        password,
+        req.ip as string,
+        req.id as string
+      );
+      if (loginResult.ADAPTIVE_LOGIN) {
+        const responseData = {
+          adaptiveOtpRequired: true,
+          userIdentifier: loginResult.ADAPTIVE_LOGIN.userIdentifier,
+        };
 
-      if (loginResult.tfaRequired) {
+        this.response(res, 'S-AUTH.LOGIN_ADAPTIVE_REQUIRED', responseData);
+      } else if (loginResult.TFA_Required) {
         const responseData: LoginTfaResponseDataType = {
           tfaRequired: true,
-          challengeToken: loginResult.challengeToken,
+          challengeToken: loginResult.TFA_Required.challengeToken,
         };
 
         this.response(res, 'S-AUTH.LOGIN_TFA_REQUIRED', responseData);
         return;
+      } else if (loginResult.TFA_NOT_Required) {
+        const responseData: LoginResponseDataType = {
+          tfaRequired: false,
+          accessToken: loginResult.TFA_NOT_Required.accessToken,
+        };
+
+        this.response(res, 'S-AUTH.LOGIN_SUCCESS', responseData, {
+          setRefreshToken: {
+            expires: loginResult.TFA_NOT_Required.refreshExpires,
+            token: loginResult.TFA_NOT_Required.refreshToken,
+          },
+        });
       }
-
-      const { accessToken, refreshToken, refreshExpires } = loginResult;
-
-      const responseData: LoginResponseDataType = {
-        tfaRequired: false,
-        accessToken,
-      };
-
-      this.response(res, 'S-AUTH.LOGIN_SUCCESS', responseData, {
-        setRefreshToken: {
-          expires: refreshExpires,
-          token: refreshToken,
-        },
-      });
     } catch (error) {
       next(error);
     }

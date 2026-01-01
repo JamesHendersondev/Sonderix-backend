@@ -25,24 +25,19 @@ import * as jwtUtils from '@/shared/utils/jwt';
 import * as passwordUtils from '@/shared/utils/password';
 import * as tokenUtils from '@/shared/utils/verification-token';
 
-type LoginSuccessResult =
-  | {
-      tfaRequired: false;
-      accessToken: string;
-      refreshToken: string;
-      refreshExpires: Date;
-      adaptiveOtpRequired: boolean;
-    }
-  | {
-      tfaRequired: true;
-      challengeToken: string;
-      adaptiveOtpRequired: boolean;
-    }
-  | {
-      tfaRequired: false;
-      adaptiveOtpRequired: boolean;
-      userIdentifier: string;
-    };
+interface LoginSuccessResult {
+  TFA_NOT_Required: {
+    accessToken: string;
+    refreshToken: string;
+    refreshExpires: Date;
+  } | null;
+  TFA_Required: {
+    challengeToken: string;
+  } | null;
+  ADAPTIVE_LOGIN: {
+    userIdentifier: string;
+  } | null;
+}
 
 @injectable()
 class AuthService extends BaseService {
@@ -168,21 +163,24 @@ class AuthService extends BaseService {
       });
 
       return {
-        tfaRequired: false,
-        adaptiveOtpRequired: true,
-        userIdentifier: user.email,
+        TFA_NOT_Required: null,
+        TFA_Required: null,
+        ADAPTIVE_LOGIN: {
+          userIdentifier: user.email,
+        },
       };
     }
 
     if (!hasActiveTfa && !isCountryMissMatch) {
       const accessToken = jwtUtils.signAccessToken(session.id, user.role);
-
       return {
-        tfaRequired: false,
-        accessToken,
-        refreshToken,
-        refreshExpires: session.expires,
-        adaptiveOtpRequired: false,
+        TFA_NOT_Required: {
+          accessToken,
+          refreshToken,
+          refreshExpires: session.expires,
+        },
+        TFA_Required: null,
+        ADAPTIVE_LOGIN: null,
       };
     }
 
@@ -195,9 +193,11 @@ class AuthService extends BaseService {
     await this.userRepository.resetFailedAttempts(user.id);
 
     return {
-      tfaRequired: true,
-      challengeToken,
-      adaptiveOtpRequired: false,
+      TFA_NOT_Required: null,
+      TFA_Required: {
+        challengeToken,
+      },
+      ADAPTIVE_LOGIN: null,
     };
   }
 
