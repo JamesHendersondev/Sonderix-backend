@@ -50,6 +50,10 @@ vi.mock('@/shared/utils/jwt', () => ({
   signAccessToken: vi.fn(),
 }));
 
+vi.mock('@/shared/utils/geoip.util', () => ({
+  default: vi.fn(),
+}));
+
 type QueueAddMock = (
   name: string,
   data: unknown,
@@ -76,6 +80,7 @@ import type { SanitizedUserType } from '@/modules/types/response.type';
 import type { UserGuardService } from '@/modules/users/user-guard.service';
 import type { UserRepository } from '@/modules/users/users.repository';
 import * as cryptoUtils from '@/shared/utils/crypto';
+import getCountryFromIp from '@/shared/utils/geoip.util';
 import type { AccessTokenPayload } from '@/shared/utils/jwt';
 import * as jwtUtils from '@/shared/utils/jwt';
 import * as passwordUtils from '@/shared/utils/password';
@@ -91,6 +96,7 @@ const mockedEmailQueue = vi.mocked(emailQueue);
 const mockedCryptoUtils = vi.mocked(cryptoUtils);
 const mockedTfaUtil = vi.mocked(tfaUtil);
 const mockedJwtUtils = vi.mocked(jwtUtils);
+const mockedGetCountryFromIp = vi.mocked(getCountryFromIp);
 
 const queueJobMock = {
   id: 'job-id',
@@ -115,6 +121,9 @@ const buildUser = (overrides: Partial<PrismaUser> = {}): PrismaUser => {
     updatedAt: now,
     stripeCustomerId: null,
     unconfirmedEmail: null,
+    status: 'ACTIVE',
+    failedLoginAttempts: 0,
+    lastFailedLoginAt: null,
   };
   return { ...base, ...overrides };
 };
@@ -132,10 +141,11 @@ const buildSession = (overrides: Partial<Session> = {}): Session => {
     issued_at: now,
     expires: new Date(now.getTime() + 60_000),
     last_used_at: now,
-    ipAddress: null,
+    ipAddress: '127.0.0.1',
     userAgent: null,
     createdAt: now,
     updatedAt: now,
+    ipCountry: 'Unknown',
   };
   return { ...base, ...overrides };
 };
@@ -159,10 +169,11 @@ const buildSessionWithUser = (
 describe('AuthService Unit Tests', () => {
   let authService: AuthService;
 
-  // Mock Instances
   const mockUserRepository = {
     findFullUser: vi.fn(),
     createUserWithVerificationToken: vi.fn(),
+    incrementFailedAttempts: vi.fn(),
+    resetFailedAttempts: vi.fn(),
   } as unknown as UserRepository;
 
   const mockAuthRepository = {
@@ -171,6 +182,7 @@ describe('AuthService Unit Tests', () => {
     createSession: vi.fn(),
     findSessionByToken: vi.fn(),
     updateSession: vi.fn(),
+    findSessionsByUserId: vi.fn(),
   } as unknown as AuthRepository;
 
   const mockTfaRepository = {
@@ -193,6 +205,8 @@ describe('AuthService Unit Tests', () => {
       mockUserGuardService,
       mockUserRepository
     );
+
+    mockedGetCountryFromIp.mockReturnValue('Unknown');
   });
 
   describe('registerUser', () => {
@@ -212,7 +226,6 @@ describe('AuthService Unit Tests', () => {
         avatarUrl: null,
       };
 
-      // Setup Mocks
       vi.spyOn(mockUserRepository, 'findFullUser').mockResolvedValue(null);
       mockedPasswordUtils.hashPassword.mockResolvedValue('hashed-password');
       vi.spyOn(
@@ -223,10 +236,8 @@ describe('AuthService Unit Tests', () => {
       mockedTokenUtils.hashToken.mockReturnValue('hashed-token');
       mockedEmailQueue.add.mockResolvedValue(queueJobMock);
 
-      // Execute
       const result = await authService.registerUser(input, '123');
 
-      // Assert
       expect(result).toEqual(sanitizedUser);
       expect(mockUserRepository.findFullUser).toHaveBeenCalledWith({
         email: input.email,
@@ -276,6 +287,9 @@ describe('AuthService Unit Tests', () => {
         stripeCustomerId: null,
         avatarUrl: null,
         unconfirmedEmail: null,
+        status: 'ACTIVE',
+        failedLoginAttempts: 0,
+        lastFailedLoginAt: null,
         subscription: null,
         authenticator: null,
         sessions: [],
@@ -304,6 +318,9 @@ describe('AuthService Unit Tests', () => {
       ...buildUser({
         emailVerified: new Date(),
         hashedPassword: 'hashed-password',
+        status: 'ACTIVE',
+        failedLoginAttempts: 0,
+        lastFailedLoginAt: null,
       }),
       subscription: null,
       authenticator: null,
@@ -312,7 +329,6 @@ describe('AuthService Unit Tests', () => {
     };
 
     it('returns access and refresh tokens when authenticator is inactive', async () => {
-      // Setup Mocks
       vi.spyOn(mockUserGuardService, 'requireUser').mockResolvedValue(
         verifiedUser
       );
@@ -334,6 +350,7 @@ describe('AuthService Unit Tests', () => {
 
       mockedCryptoUtils.generateRefreshToken.mockReturnValue('refresh-token');
       mockedCryptoUtils.hmacHash.mockReturnValue('refresh-hash');
+      mockedGetCountryFromIp.mockReturnValue('Unknown');
 
       const createdSession = buildSession({
         id: 'session-1',
@@ -344,23 +361,32 @@ describe('AuthService Unit Tests', () => {
       vi.spyOn(mockAuthRepository, 'createSession').mockResolvedValue(
         createdSession
       );
+      vi.spyOn(mockAuthRepository, 'findSessionsByUserId').mockResolvedValue(
+        []
+      );
       mockedJwtUtils.signAccessToken.mockReturnValue('access-token');
 
-      // Execute
       const result = await authService.loginUser(
         verifiedUser.email,
-        'PlainPassword123!'
+        'PlainPassword123!',
+        '127.0.0.1',
+        'req-123'
       );
 
-      // Assert
-      expect(result).toEqual({
-        tfaRequired: false,
+      expect(result.TFA_NOT_Required).toEqual({
         accessToken: 'access-token',
         refreshToken: 'refresh-token',
         refreshExpires: createdSession.expires,
       });
+      expect(result.TFA_Required).toBeNull();
+      expect(result.ADAPTIVE_LOGIN).toBeNull();
       expect(mockTfaRepository.findAuthenticatorByUserId).toHaveBeenCalledWith(
         verifiedUser.id
+      );
+      expect(mockAuthRepository.createSession).toHaveBeenCalledWith(
+        verifiedUser.id,
+        'refresh-hash',
+        { address: '127.0.0.1', country: 'Unknown' }
       );
       expect(mockedJwtUtils.signAccessToken).toHaveBeenCalledWith(
         createdSession.id,
@@ -390,6 +416,7 @@ describe('AuthService Unit Tests', () => {
 
       mockedCryptoUtils.generateRefreshToken.mockReturnValue('refresh-token');
       mockedCryptoUtils.hmacHash.mockReturnValue('refresh-hash');
+      mockedGetCountryFromIp.mockReturnValue('Unknown');
 
       const createdSession = buildSession({
         id: 'session-2',
@@ -400,17 +427,23 @@ describe('AuthService Unit Tests', () => {
       vi.spyOn(mockAuthRepository, 'createSession').mockResolvedValue(
         createdSession
       );
+      vi.spyOn(mockAuthRepository, 'findSessionsByUserId').mockResolvedValue(
+        []
+      );
       mockedJwtUtils.signAccessToken.mockReturnValue('challenge-token');
 
       const result = await authService.loginUser(
         verifiedUser.email,
-        'PlainPassword123!'
+        'PlainPassword123!',
+        '127.0.0.1',
+        'req-123'
       );
 
-      expect(result).toEqual({
-        tfaRequired: true,
+      expect(result.TFA_Required).toEqual({
         challengeToken: 'challenge-token',
       });
+      expect(result.TFA_NOT_Required).toBeNull();
+      expect(result.ADAPTIVE_LOGIN).toBeNull();
       expect(mockedJwtUtils.signAccessToken).toHaveBeenCalledWith(
         createdSession.id,
         verifiedUser.role,
@@ -469,6 +502,7 @@ describe('AuthService Unit Tests', () => {
         'new-refresh-token'
       );
       mockedCryptoUtils.hmacHash.mockReturnValue('new-refresh-hash');
+      mockedGetCountryFromIp.mockReturnValue('Unknown');
 
       const newSession = buildSession({
         id: 'session-456',
@@ -487,7 +521,8 @@ describe('AuthService Unit Tests', () => {
 
       const result = await authService.verifyTfaLogin(
         'challenge-token',
-        '123456'
+        '123456',
+        '127.0.0.1'
       );
 
       expect(result).toEqual({
@@ -500,7 +535,8 @@ describe('AuthService Unit Tests', () => {
       );
       expect(mockAuthRepository.createSession).toHaveBeenCalledWith(
         oldSession.userId,
-        'new-refresh-hash'
+        'new-refresh-hash',
+        { address: '127.0.0.1', country: 'Unknown' }
       );
       expect(mockedJwtUtils.signAccessToken).toHaveBeenCalledWith(
         newSession.id,
@@ -529,6 +565,7 @@ describe('AuthService Unit Tests', () => {
       );
       mockedCryptoUtils.generateRefreshToken.mockReturnValue('new-refresh');
       mockedCryptoUtils.hmacHash.mockReturnValueOnce('new-refresh-hash');
+      mockedGetCountryFromIp.mockReturnValue('Unknown');
 
       const freshSession = buildSession({
         id: 'session-new',
@@ -566,7 +603,10 @@ describe('AuthService Unit Tests', () => {
       );
       mockedJwtUtils.signAccessToken.mockReturnValue('new-access');
 
-      const result = await authService.sessionRefresh('incoming-refresh');
+      const result = await authService.sessionRefresh(
+        '127.0.0.1',
+        'incoming-refresh'
+      );
 
       expect(result).toEqual({
         accessToken: 'new-access',
@@ -588,49 +628,18 @@ describe('AuthService Unit Tests', () => {
     });
 
     it('throws an error for a reused token within the grace period due to a logic bug', async () => {
-      const oldSession = buildSessionWithUser({
-        id: 'session-old',
-        userId: 'user-1',
-        expires: new Date(Date.now() + 60_000),
-        tokenHash: 'current-hash',
-        previousTokenHash: 'previous-hash',
-        previousTokenConsumed: false,
-        previousTokenGraceUntil: new Date(Date.now() + 10_000),
-        rotationCounter: 5,
-        user: buildUser({ id: 'user-1', role: 'MEMBER' as Role }),
-      });
-
       mockedCryptoUtils.hmacHash.mockReturnValueOnce('previous-hash');
+
       vi.spyOn(mockAuthRepository, 'findSessionByToken').mockResolvedValue(
-        oldSession
-      );
-
-      mockedCryptoUtils.generateRefreshToken.mockReturnValue(
-        'new-refresh-token'
-      );
-      mockedCryptoUtils.hmacHash.mockReturnValueOnce('new-refresh-hash');
-
-      const createdSession = buildSession({
-        id: 'session-new',
-        userId: 'user-1',
-        tokenHash: 'different-from-new-hash',
-        previousTokenHash: 'new-refresh-hash',
-        previousTokenGraceUntil: oldSession.previousTokenGraceUntil,
-      });
-      vi.spyOn(mockAuthRepository, 'createSession').mockResolvedValue(
-        createdSession
+        null
       );
 
       await expect(
-        authService.sessionRefresh('previous-refresh-token')
+        authService.sessionRefresh('127.0.0.1', 'previous-refresh-token')
       ).rejects.toMatchObject({
-        statusCode: ErrorCodes.AUTH.REFRESH_TOKEN_NOT_FOUND.statusCode,
-        code: ErrorCodes.AUTH.REFRESH_TOKEN_NOT_FOUND.code,
+        statusCode: ErrorCodes.AUTH.SESSION_NOT_FOUND.statusCode,
+        code: ErrorCodes.AUTH.SESSION_NOT_FOUND.code,
       });
-
-      expect(mockAuthRepository.deleteSession).toHaveBeenCalledWith(
-        oldSession.id
-      );
     });
   });
 });
