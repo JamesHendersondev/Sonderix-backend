@@ -267,4 +267,86 @@ describe('rateLimiterMiddleware', () => {
       expect(res.json).not.toHaveBeenCalled();
     });
   });
+  describe('authLimiter', () => {
+    it('calls next and sets RateLimit headers on successful consume', async () => {
+      mockConsumeImpl.mockResolvedValue({
+        remainingPoints: 5,
+        msBeforeNext: 3000,
+      });
+
+      const req = makeReq({ ip: '8.8.8.8' });
+      const res = makeRes();
+      const next = vi.fn();
+
+      const mw = rateLimiterMiddleware('auth');
+
+      await mw(req, res as unknown as Response, next);
+
+      expect(mockConsumeImpl).toHaveBeenCalledWith('ip:8.8.8.8');
+      expect(res.set).toHaveBeenCalled();
+      expect(res.headers['RateLimit-Limit']).toBe('10');
+      expect(res.headers['RateLimit-Remaining']).toBe('5');
+      expect(next).toHaveBeenCalledTimes(1);
+      expect(next).toHaveBeenCalledWith();
+    });
+
+    it('calls next with AppError using auth-specific message when rate limit is exceeded', async () => {
+      mockConsumeImpl.mockRejectedValue({
+        remainingPoints: 0,
+        msBeforeNext: 15 * 60 * 1000,
+        consumedPoints: 11,
+        isFirstInDuration: false,
+      });
+
+      const req = makeReq({ ip: '8.8.8.8' });
+      const res = makeRes();
+      const next = vi.fn();
+
+      const mw = rateLimiterMiddleware('auth');
+
+      await mw(req, res as unknown as Response, next);
+
+      expect(mockConsumeImpl).toHaveBeenCalledWith('ip:8.8.8.8');
+
+      expect(next).toHaveBeenCalledWith(expect.any(AppError));
+      expect(next).toHaveBeenCalledWith(
+        expect.objectContaining({
+          message: ErrorCodes.GENERAL.RATE_LIMIT_EXCEEDED.message,
+          statusCode: ErrorCodes.GENERAL.RATE_LIMIT_EXCEEDED.statusCode,
+          code: ErrorCodes.GENERAL.RATE_LIMIT_EXCEEDED.code,
+          isOperational: true,
+        })
+      );
+
+      expect(res.status).not.toHaveBeenCalled();
+      expect(res.json).not.toHaveBeenCalled();
+    });
+
+    it('uses custom message when provided for auth limiter', async () => {
+      mockConsumeImpl.mockRejectedValue({
+        remainingPoints: 0,
+        msBeforeNext: 900000,
+        consumedPoints: 11,
+        isFirstInDuration: false,
+      });
+
+      const req = makeReq();
+      const res = makeRes();
+      const next = vi.fn();
+      const customMessage = 'Too many authentication attempts.';
+
+      const mw = rateLimiterMiddleware('auth', customMessage);
+
+      await mw(req, res as unknown as Response, next);
+
+      expect(next).toHaveBeenCalledWith(expect.any(AppError));
+      expect(next).toHaveBeenCalledWith(
+        expect.objectContaining({
+          message: customMessage,
+          statusCode: ErrorCodes.GENERAL.RATE_LIMIT_EXCEEDED.statusCode,
+          code: ErrorCodes.GENERAL.RATE_LIMIT_EXCEEDED.code,
+        })
+      );
+    });
+  });
 });
