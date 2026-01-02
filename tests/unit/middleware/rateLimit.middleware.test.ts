@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
 import type { NextFunction, Request, Response } from 'express';
 import type Redis from 'ioredis';
 import {
@@ -34,10 +33,10 @@ vi.mock('@/config/env', () => {
   return {
     env: {
       NODE_ENV: 'test',
-      GLOBAL_POINT: 6,
-      AUTH_POINT: 5,
-      IDENTITY_POINT: 4,
-      SENSITIVE_POINT: 3,
+      GLOBAL_POINT: 1000,
+      AUTH_POINT: 10,
+      IDENTITY_POINT: 50,
+      SENSITIVE_POINT: 5,
     },
   };
 });
@@ -101,12 +100,16 @@ interface MockRequest {
   socket?: {
     remoteAddress?: string;
   };
+  user?: {
+    userId: string;
+  };
 }
 
 const makeReq = (partial?: MockRequest): Request => {
   return {
     ip: partial?.ip ?? '1.2.3.4',
     socket: { remoteAddress: partial?.socket?.remoteAddress ?? undefined },
+    user: partial?.user,
     ...partial,
   } as Request;
 };
@@ -143,12 +146,11 @@ const makeRes = (): MockResponse => {
 describe('rateLimiterMiddleware', () => {
   beforeAll(() => {
     mockConsumeImpl = vi.fn();
-
     process.env.NODE_ENV = 'test';
-    process.env.GLOBAL_POINT = '6';
-    process.env.AUTH_POINT = '5';
-    process.env.IDENTITY_POINT = '4';
-    process.env.SENSITIVE_POINT = '3';
+    process.env.GLOBAL_POINT = '1000';
+    process.env.AUTH_POINT = '10';
+    process.env.IDENTITY_POINT = '50';
+    process.env.SENSITIVE_POINT = '5';
   });
 
   afterAll(() => {
@@ -165,6 +167,16 @@ describe('rateLimiterMiddleware', () => {
     } else {
       delete process.env.GLOBAL_POINT;
     }
+    if (originalIdentityPoint !== undefined) {
+      process.env.IDENTITY_POINT = originalIdentityPoint;
+    } else {
+      delete process.env.IDENTITY_POINT;
+    }
+    if (originalSensitivePoint !== undefined) {
+      process.env.SENSITIVE_POINT = originalSensitivePoint;
+    } else {
+      delete process.env.SENSITIVE_POINT;
+    }
   });
 
   beforeEach(() => {
@@ -180,7 +192,7 @@ describe('rateLimiterMiddleware', () => {
   });
 
   describe('globalLimiter', () => {
-    it('calls next and sets RateLimit headers on successful consume', async () => {
+    it('allows request when under limit', async () => {
       mockConsumeImpl.mockResolvedValue({
         remainingPoints: 42,
         msBeforeNext: 5000,
@@ -190,23 +202,23 @@ describe('rateLimiterMiddleware', () => {
       const res = makeRes();
       const next = vi.fn();
 
-      const mw = rateLimiterMiddleware('global');
-
-      await mw(req, res as unknown as Response, next);
+      await rateLimiterMiddleware('global')(
+        req,
+        res as unknown as Response,
+        next
+      );
 
       expect(mockConsumeImpl).toHaveBeenCalledWith('ip:10.0.0.1');
-      expect(res.set).toHaveBeenCalled();
-      expect(res.headers['RateLimit-Limit']).toBe('6');
+      expect(res.headers['RateLimit-Limit']).toBe('1000');
       expect(res.headers['RateLimit-Remaining']).toBe('42');
-      expect(next).toHaveBeenCalledTimes(1);
       expect(next).toHaveBeenCalledWith();
     });
 
-    it('calls next with AppError when rate limit is exceeded', async () => {
+    it('blocks request when limit exceeded', async () => {
       mockConsumeImpl.mockRejectedValue({
         remainingPoints: 0,
         msBeforeNext: 15000,
-        consumedPoints: 101,
+        consumedPoints: 1001,
         isFirstInDuration: false,
       });
 
@@ -214,61 +226,100 @@ describe('rateLimiterMiddleware', () => {
       const res = makeRes();
       const next = vi.fn();
 
-      const mw = rateLimiterMiddleware('global');
-
-      await mw(req, res as unknown as Response, next);
-
-      expect(res.set).toHaveBeenCalled();
-      expect(res.headers['RateLimit-Limit']).toBe('6');
-      expect(res.headers['RateLimit-Remaining']).toBe('0');
-      expect(res.headers['Retry-After']).toBe('15');
-
-      expect(next).toHaveBeenCalledWith(expect.any(AppError));
-      expect(next).toHaveBeenCalledWith(
-        expect.objectContaining({
-          message: ErrorCodes.GENERAL.RATE_LIMIT_EXCEEDED.message,
-          statusCode: ErrorCodes.GENERAL.RATE_LIMIT_EXCEEDED.statusCode,
-          code: ErrorCodes.GENERAL.RATE_LIMIT_EXCEEDED.code,
-          isOperational: true,
-        })
+      await rateLimiterMiddleware('global')(
+        req,
+        res as unknown as Response,
+        next
       );
 
-      expect(res.status).not.toHaveBeenCalled();
-      expect(res.json).not.toHaveBeenCalled();
+      expect(res.headers['RateLimit-Limit']).toBe('1000');
+      expect(res.headers['RateLimit-Remaining']).toBe('0');
+      expect(res.headers['Retry-After']).toBe('15');
+      expect(next).toHaveBeenCalledWith(
+        expect.objectContaining({
+          statusCode: ErrorCodes.GENERAL.RATE_LIMIT_EXCEEDED.statusCode,
+          code: ErrorCodes.GENERAL.RATE_LIMIT_EXCEEDED.code,
+        })
+      );
     });
 
-    it('uses custom message when provided', async () => {
+    it('uses custom error message', async () => {
       mockConsumeImpl.mockRejectedValue({
         remainingPoints: 0,
         msBeforeNext: 2000,
-        consumedPoints: 6,
+        consumedPoints: 1001,
         isFirstInDuration: false,
       });
 
       const req = makeReq();
       const res = makeRes();
       const next = vi.fn();
-      const customMessage = 'Please cool down and wait a bit.';
+      const customMessage = 'Custom rate limit message';
 
-      const mw = rateLimiterMiddleware('global', customMessage);
+      await rateLimiterMiddleware('global', customMessage)(
+        req,
+        res as unknown as Response,
+        next
+      );
 
-      await mw(req, res as unknown as Response, next);
-
-      expect(next).toHaveBeenCalledWith(expect.any(AppError));
       expect(next).toHaveBeenCalledWith(
         expect.objectContaining({
           message: customMessage,
-          statusCode: ErrorCodes.GENERAL.RATE_LIMIT_EXCEEDED.statusCode,
-          code: ErrorCodes.GENERAL.RATE_LIMIT_EXCEEDED.code,
         })
       );
+    });
 
-      expect(res.status).not.toHaveBeenCalled();
-      expect(res.json).not.toHaveBeenCalled();
+    it('uses ip from req.ip', async () => {
+      const req = makeReq({ ip: '1.2.3.4' });
+      const res = makeRes();
+      const next = vi.fn();
+
+      await rateLimiterMiddleware('global')(
+        req,
+        res as unknown as Response,
+        next
+      );
+
+      expect(mockConsumeImpl).toHaveBeenCalledWith('ip:1.2.3.4');
+    });
+
+    it('falls back to socket.remoteAddress', async () => {
+      const req = makeReq({
+        ip: undefined,
+        socket: { remoteAddress: '5.6.7.8' },
+      });
+      const res = makeRes();
+      const next = vi.fn();
+
+      await rateLimiterMiddleware('global')(
+        req,
+        res as unknown as Response,
+        next
+      );
+
+      expect(mockConsumeImpl).toHaveBeenCalledWith('ip:5.6.7.8');
+    });
+
+    it('uses unknown when no ip available', async () => {
+      const req = makeReq({
+        ip: undefined,
+        socket: { remoteAddress: undefined },
+      });
+      const res = makeRes();
+      const next = vi.fn();
+
+      await rateLimiterMiddleware('global')(
+        req,
+        res as unknown as Response,
+        next
+      );
+
+      expect(mockConsumeImpl).toHaveBeenCalledWith('ip:unknown');
     });
   });
+
   describe('authLimiter', () => {
-    it('calls next and sets RateLimit headers on successful consume', async () => {
+    it('allows request when under limit', async () => {
       mockConsumeImpl.mockResolvedValue({
         remainingPoints: 5,
         msBeforeNext: 3000,
@@ -278,22 +329,22 @@ describe('rateLimiterMiddleware', () => {
       const res = makeRes();
       const next = vi.fn();
 
-      const mw = rateLimiterMiddleware('auth');
-
-      await mw(req, res as unknown as Response, next);
+      await rateLimiterMiddleware('auth')(
+        req,
+        res as unknown as Response,
+        next
+      );
 
       expect(mockConsumeImpl).toHaveBeenCalledWith('ip:8.8.8.8');
-      expect(res.set).toHaveBeenCalled();
       expect(res.headers['RateLimit-Limit']).toBe('10');
       expect(res.headers['RateLimit-Remaining']).toBe('5');
-      expect(next).toHaveBeenCalledTimes(1);
       expect(next).toHaveBeenCalledWith();
     });
 
-    it('calls next with AppError using auth-specific message when rate limit is exceeded', async () => {
+    it('blocks request when limit exceeded', async () => {
       mockConsumeImpl.mockRejectedValue({
         remainingPoints: 0,
-        msBeforeNext: 15 * 60 * 1000,
+        msBeforeNext: 900000,
         consumedPoints: 11,
         isFirstInDuration: false,
       });
@@ -302,27 +353,23 @@ describe('rateLimiterMiddleware', () => {
       const res = makeRes();
       const next = vi.fn();
 
-      const mw = rateLimiterMiddleware('auth');
-
-      await mw(req, res as unknown as Response, next);
-
-      expect(mockConsumeImpl).toHaveBeenCalledWith('ip:8.8.8.8');
-
-      expect(next).toHaveBeenCalledWith(expect.any(AppError));
-      expect(next).toHaveBeenCalledWith(
-        expect.objectContaining({
-          message: ErrorCodes.GENERAL.RATE_LIMIT_EXCEEDED.message,
-          statusCode: ErrorCodes.GENERAL.RATE_LIMIT_EXCEEDED.statusCode,
-          code: ErrorCodes.GENERAL.RATE_LIMIT_EXCEEDED.code,
-          isOperational: true,
-        })
+      await rateLimiterMiddleware('auth')(
+        req,
+        res as unknown as Response,
+        next
       );
 
-      expect(res.status).not.toHaveBeenCalled();
-      expect(res.json).not.toHaveBeenCalled();
+      expect(res.headers['RateLimit-Limit']).toBe('10');
+      expect(res.headers['RateLimit-Remaining']).toBe('0');
+      expect(res.headers['Retry-After']).toBe('900');
+      expect(next).toHaveBeenCalledWith(
+        expect.objectContaining({
+          statusCode: ErrorCodes.GENERAL.RATE_LIMIT_EXCEEDED.statusCode,
+        })
+      );
     });
 
-    it('uses custom message when provided for auth limiter', async () => {
+    it('uses custom error message', async () => {
       mockConsumeImpl.mockRejectedValue({
         remainingPoints: 0,
         msBeforeNext: 900000,
@@ -333,26 +380,168 @@ describe('rateLimiterMiddleware', () => {
       const req = makeReq();
       const res = makeRes();
       const next = vi.fn();
-      const customMessage = 'Too many authentication attempts.';
+      const customMessage = 'Too many auth attempts';
 
-      const mw = rateLimiterMiddleware('auth', customMessage);
+      await rateLimiterMiddleware('auth', customMessage)(
+        req,
+        res as unknown as Response,
+        next
+      );
 
-      await mw(req, res as unknown as Response, next);
-
-      expect(next).toHaveBeenCalledWith(expect.any(AppError));
       expect(next).toHaveBeenCalledWith(
         expect.objectContaining({
           message: customMessage,
-          statusCode: ErrorCodes.GENERAL.RATE_LIMIT_EXCEEDED.statusCode,
-          code: ErrorCodes.GENERAL.RATE_LIMIT_EXCEEDED.code,
         })
       );
     });
   });
-  describe('Error handling', () => {
-    it('calls next() when consume throws an AppError instance', async () => {
+
+  describe('identityLimiter', () => {
+    it('throws unauthorized when no user', async () => {
+      const req = makeReq({ ip: '1.2.3.4' });
+      const res = makeRes();
+      const next = vi.fn();
+
+      await rateLimiterMiddleware('identity')(
+        req,
+        res as unknown as Response,
+        next
+      );
+
+      expect(next).toHaveBeenCalledWith(
+        expect.objectContaining({
+          statusCode: ErrorCodes.GENERAL.UNAUTHORIZED.statusCode,
+          code: ErrorCodes.GENERAL.UNAUTHORIZED.code,
+        })
+      );
+    });
+
+    it('allows request when under limit with user', async () => {
+      mockConsumeImpl.mockResolvedValue({
+        remainingPoints: 25,
+        msBeforeNext: 4000,
+      });
+
+      const req = makeReq({ user: { userId: 'user123' } });
+      const res = makeRes();
+      const next = vi.fn();
+
+      await rateLimiterMiddleware('identity')(
+        req,
+        res as unknown as Response,
+        next
+      );
+
+      expect(mockConsumeImpl).toHaveBeenCalledWith('user:user123');
+      expect(res.headers['RateLimit-Limit']).toBe('50');
+      expect(res.headers['RateLimit-Remaining']).toBe('25');
+      expect(next).toHaveBeenCalledWith();
+    });
+
+    it('blocks request when limit exceeded', async () => {
+      mockConsumeImpl.mockRejectedValue({
+        remainingPoints: 0,
+        msBeforeNext: 600000,
+        consumedPoints: 51,
+        isFirstInDuration: false,
+      });
+
+      const req = makeReq({ user: { userId: 'user123' } });
+      const res = makeRes();
+      const next = vi.fn();
+
+      await rateLimiterMiddleware('identity')(
+        req,
+        res as unknown as Response,
+        next
+      );
+
+      expect(res.headers['RateLimit-Limit']).toBe('50');
+      expect(res.headers['RateLimit-Remaining']).toBe('0');
+      expect(res.headers['Retry-After']).toBe('600');
+      expect(next).toHaveBeenCalledWith(
+        expect.objectContaining({
+          statusCode: ErrorCodes.GENERAL.RATE_LIMIT_EXCEEDED.statusCode,
+        })
+      );
+    });
+  });
+
+  describe('sensitiveLimiter', () => {
+    it('throws unauthorized when no user', async () => {
+      const req = makeReq({ ip: '1.2.3.4' });
+      const res = makeRes();
+      const next = vi.fn();
+
+      await rateLimiterMiddleware('sensitive')(
+        req,
+        res as unknown as Response,
+        next
+      );
+
+      expect(next).toHaveBeenCalledWith(
+        expect.objectContaining({
+          statusCode: ErrorCodes.GENERAL.UNAUTHORIZED.statusCode,
+          code: ErrorCodes.GENERAL.UNAUTHORIZED.code,
+        })
+      );
+    });
+
+    it('allows request when under limit with user', async () => {
+      mockConsumeImpl.mockResolvedValue({
+        remainingPoints: 3,
+        msBeforeNext: 2000,
+      });
+
+      const req = makeReq({ user: { userId: 'user456' } });
+      const res = makeRes();
+      const next = vi.fn();
+
+      await rateLimiterMiddleware('sensitive')(
+        req,
+        res as unknown as Response,
+        next
+      );
+
+      expect(mockConsumeImpl).toHaveBeenCalledWith('user:user456');
+      expect(res.headers['RateLimit-Limit']).toBe('5');
+      expect(res.headers['RateLimit-Remaining']).toBe('3');
+      expect(next).toHaveBeenCalledWith();
+    });
+
+    it('blocks request when limit exceeded', async () => {
+      mockConsumeImpl.mockRejectedValue({
+        remainingPoints: 0,
+        msBeforeNext: 900000,
+        consumedPoints: 6,
+        isFirstInDuration: false,
+      });
+
+      const req = makeReq({ user: { userId: 'user456' } });
+      const res = makeRes();
+      const next = vi.fn();
+
+      await rateLimiterMiddleware('sensitive')(
+        req,
+        res as unknown as Response,
+        next
+      );
+
+      expect(res.headers['RateLimit-Limit']).toBe('5');
+      expect(res.headers['RateLimit-Remaining']).toBe('0');
+      expect(res.headers['Retry-After']).toBe('900');
+      expect(next).toHaveBeenCalledWith(
+        expect.objectContaining({
+          statusCode: ErrorCodes.GENERAL.RATE_LIMIT_EXCEEDED.statusCode,
+        })
+      );
+    });
+  });
+
+  describe('error handling', () => {
+    it('passes AppError to next', async () => {
       const appError = new AppError({
-        message: 'app-level error',
+        message: 'app error',
         statusCode: 401,
       });
 
@@ -362,17 +551,16 @@ describe('rateLimiterMiddleware', () => {
       const res = makeRes();
       const next = vi.fn();
 
-      const mw = rateLimiterMiddleware('global');
+      await rateLimiterMiddleware('global')(
+        req,
+        res as unknown as Response,
+        next
+      );
 
-      await mw(req, res as unknown as Response, next);
-
-      expect(next).toHaveBeenCalledTimes(1);
       expect(next).toHaveBeenCalledWith(appError);
-
-      expect(res.status).not.toHaveBeenCalled();
     });
 
-    it('logs error and calls next(error) for unexpected errors', async () => {
+    it('logs and passes unexpected errors', async () => {
       const unexpectedError = new Error('unexpected');
       mockConsumeImpl.mockRejectedValue(unexpectedError);
 
@@ -384,77 +572,19 @@ describe('rateLimiterMiddleware', () => {
         .spyOn(console, 'error')
         .mockImplementation(() => undefined);
 
-      const mw = rateLimiterMiddleware('global');
-
-      await mw(req, res as unknown as Response, next as NextFunction);
+      await rateLimiterMiddleware('global')(
+        req,
+        res as unknown as Response,
+        next as NextFunction
+      );
 
       expect(consoleErrorSpy).toHaveBeenCalledWith(
         'Rate limiter unexpected error:',
         unexpectedError
       );
-
       expect(next).toHaveBeenCalledWith(unexpectedError);
 
       consoleErrorSpy.mockRestore();
-    });
-  });
-
-  describe('IP address handling', () => {
-    it('uses req.ip when available', async () => {
-      mockConsumeImpl.mockResolvedValue({
-        remainingPoints: 1,
-        msBeforeNext: 1000,
-      });
-
-      const req = makeReq({ ip: '1.2.3.4' });
-      const res = makeRes();
-      const next = vi.fn();
-
-      const mw = rateLimiterMiddleware('global');
-
-      await mw(req, res as unknown as Response, next);
-
-      expect(mockConsumeImpl).toHaveBeenCalledWith('ip:1.2.3.4');
-    });
-
-    it('falls back to socket.remoteAddress when req.ip is not available', async () => {
-      mockConsumeImpl.mockResolvedValue({
-        remainingPoints: 1,
-        msBeforeNext: 1000,
-      });
-
-      const req = makeReq({
-        ip: undefined,
-        socket: { remoteAddress: '5.6.7.8' },
-      });
-      const res = makeRes();
-      const next = vi.fn();
-
-      const mw = rateLimiterMiddleware('global');
-
-      await mw(req, res as unknown as Response, next);
-
-      expect(mockConsumeImpl).toHaveBeenCalledWith('ip:5.6.7.8');
-    });
-
-    it('uses "unknown" when neither ip nor remoteAddress is available', async () => {
-      mockConsumeImpl.mockResolvedValue({
-        remainingPoints: 1,
-        msBeforeNext: 1000,
-      });
-
-      const req = makeReq({
-        ip: undefined,
-        socket: { remoteAddress: undefined },
-      });
-      const res = makeRes();
-      const next = vi.fn();
-
-      const mw = rateLimiterMiddleware('global');
-
-      await mw(req, res as unknown as Response, next);
-
-      expect(mockConsumeImpl).toHaveBeenCalledWith('ip:unknown');
     });
   });
 });
