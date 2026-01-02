@@ -2,7 +2,6 @@ import type { NextFunction, Request, Response } from 'express';
 import type Redis from 'ioredis';
 import {
   afterAll,
-  afterEach,
   beforeAll,
   beforeEach,
   describe,
@@ -13,119 +12,95 @@ import {
 
 import AppError from '@/shared/utils/api-error';
 
-const originalNodeEnv = process.env.NODE_ENV;
-const originalGlobalPoint = process.env.GLOBAL_POINT;
-const originalAuthPoint = process.env.AUTH_POINT;
-const originalIdentityPoint = process.env.IDENTITY_POINT;
-const originalSensitivePoint = process.env.SENSITIVE_POINT;
+const originalEnv = {
+  NODE_ENV: process.env.NODE_ENV,
+  GLOBAL_POINT: process.env.GLOBAL_POINT,
+  AUTH_POINT: process.env.AUTH_POINT,
+  IDENTITY_POINT: process.env.IDENTITY_POINT,
+  SENSITIVE_POINT: process.env.SENSITIVE_POINT,
+};
 
-let mockConsumeImpl = vi.fn();
+const mockConsumeImpl = vi.fn();
 
-vi.mock('@/lib/redis', () => {
-  return {
-    default: {
-      isMockRedis: true,
-    } as unknown as Redis,
-  };
-});
+vi.mock('@/lib/redis', () => ({
+  default: { isMockRedis: true } as unknown as Redis,
+}));
 
-vi.mock('@/config/env', () => {
-  return {
-    env: {
-      NODE_ENV: 'test',
-      GLOBAL_POINT: 1000,
-      AUTH_POINT: 10,
-      IDENTITY_POINT: 50,
-      SENSITIVE_POINT: 5,
-    },
-  };
-});
+vi.mock('@/config/env', () => ({
+  env: {
+    NODE_ENV: 'test',
+    GLOBAL_POINT: 1000,
+    AUTH_POINT: 10,
+    IDENTITY_POINT: 50,
+    SENSITIVE_POINT: 5,
+  },
+}));
 
-vi.mock('rate-limiter-flexible', () => {
-  return {
-    RateLimiterRedis: class MockRateLimiterRedis {
-      public points: number;
-      public keyPrefix: string;
-      public storeClient: Redis;
-      public duration: number;
-      public blockDuration: number;
+vi.mock('rate-limiter-flexible', () => ({
+  RateLimiterRedis: class MockRateLimiterRedis {
+    public points: number;
+    public keyPrefix: string;
+    public storeClient: Redis;
+    public duration: number;
+    public blockDuration: number;
 
-      constructor(opts: {
-        storeClient: Redis;
-        keyPrefix: string;
-        points: number;
-        duration: number;
-        blockDuration: number;
-      }) {
-        this.storeClient = opts.storeClient;
-        this.keyPrefix = opts.keyPrefix;
-        this.points = opts.points;
-        this.duration = opts.duration;
-        this.blockDuration = opts.blockDuration;
-      }
+    constructor(opts: {
+      storeClient: Redis;
+      keyPrefix: string;
+      points: number;
+      duration: number;
+      blockDuration: number;
+    }) {
+      this.storeClient = opts.storeClient;
+      this.keyPrefix = opts.keyPrefix;
+      this.points = opts.points;
+      this.duration = opts.duration;
+      this.blockDuration = opts.blockDuration;
+    }
 
-      consume(...args: unknown[]): ReturnType<typeof mockConsumeImpl> {
-        return mockConsumeImpl(...args);
-      }
-    },
-  };
-});
+    consume(...args: unknown[]): ReturnType<typeof mockConsumeImpl> {
+      return mockConsumeImpl(...args);
+    }
+  },
+}));
 
-vi.mock('@/shared/utils/api-error', () => {
-  return {
-    default: class AppError extends Error {
-      public statusCode: number;
-      public code?: string;
-      public isOperational: boolean;
-      constructor(options: {
-        message: string;
-        statusCode: number;
-        code?: string;
-        isOperational?: boolean;
-      }) {
-        super(options.message);
-        this.statusCode = options.statusCode;
-        this.code = options.code;
-        this.isOperational = options.isOperational ?? true;
-      }
-    },
-  };
-});
+vi.mock('@/shared/utils/api-error', () => ({
+  default: class AppError extends Error {
+    public statusCode: number;
+    public code?: string;
+    public isOperational: boolean;
+    constructor(options: {
+      message: string;
+      statusCode: number;
+      code?: string;
+      isOperational?: boolean;
+    }) {
+      super(options.message);
+      this.statusCode = options.statusCode;
+      this.code = options.code;
+      this.isOperational = options.isOperational ?? true;
+    }
+  },
+}));
 
 import ErrorCodes from '@/shared/constants/error-codes';
 import rateLimiterMiddleware from '@/shared/middleware/rate-limit.middleware';
 
-interface MockRequest {
+const makeReq = (partial?: {
   ip?: string;
-  socket?: {
-    remoteAddress?: string;
-  };
-  user?: {
-    userId: string;
-  };
-}
-
-const makeReq = (partial?: MockRequest): Request => {
-  return {
+  socket?: { remoteAddress?: string };
+  user?: { userId: string };
+}): Request =>
+  ({
     ip: partial?.ip ?? '1.2.3.4',
-    socket: { remoteAddress: partial?.socket?.remoteAddress ?? undefined },
+    socket: { remoteAddress: partial?.socket?.remoteAddress },
     user: partial?.user,
     ...partial,
-  } as Request;
-};
+  }) as Request;
 
-interface MockResponse {
-  headers: Record<string, string>;
-  set: ReturnType<typeof vi.fn>;
-  status: ReturnType<typeof vi.fn>;
-  json: ReturnType<typeof vi.fn>;
-  _status?: number;
-  _json?: unknown;
-}
-
-const makeRes = (): MockResponse => {
+const makeRes = () => {
   const headers: Record<string, string> = {};
-  const res: MockResponse = {
+  const res = {
     headers,
     set: vi.fn((obj: Record<string, string>) => {
       Object.assign(headers, obj);
@@ -139,13 +114,14 @@ const makeRes = (): MockResponse => {
       res._json = payload;
       return res;
     }),
+    _status: undefined as number | undefined,
+    _json: undefined as unknown,
   };
   return res;
 };
 
 describe('rateLimiterMiddleware', () => {
   beforeAll(() => {
-    mockConsumeImpl = vi.fn();
     process.env.NODE_ENV = 'test';
     process.env.GLOBAL_POINT = '1000';
     process.env.AUTH_POINT = '10';
@@ -154,26 +130,26 @@ describe('rateLimiterMiddleware', () => {
   });
 
   afterAll(() => {
-    if (originalNodeEnv !== undefined) {
-      process.env.NODE_ENV = originalNodeEnv;
+    if (originalEnv.NODE_ENV !== undefined) {
+      process.env.NODE_ENV = originalEnv.NODE_ENV;
     }
-    if (originalAuthPoint !== undefined) {
-      process.env.AUTH_POINT = originalAuthPoint;
-    } else {
-      delete process.env.AUTH_POINT;
-    }
-    if (originalGlobalPoint !== undefined) {
-      process.env.GLOBAL_POINT = originalGlobalPoint;
+    if (originalEnv.GLOBAL_POINT !== undefined) {
+      process.env.GLOBAL_POINT = originalEnv.GLOBAL_POINT;
     } else {
       delete process.env.GLOBAL_POINT;
     }
-    if (originalIdentityPoint !== undefined) {
-      process.env.IDENTITY_POINT = originalIdentityPoint;
+    if (originalEnv.AUTH_POINT !== undefined) {
+      process.env.AUTH_POINT = originalEnv.AUTH_POINT;
+    } else {
+      delete process.env.AUTH_POINT;
+    }
+    if (originalEnv.IDENTITY_POINT !== undefined) {
+      process.env.IDENTITY_POINT = originalEnv.IDENTITY_POINT;
     } else {
       delete process.env.IDENTITY_POINT;
     }
-    if (originalSensitivePoint !== undefined) {
-      process.env.SENSITIVE_POINT = originalSensitivePoint;
+    if (originalEnv.SENSITIVE_POINT !== undefined) {
+      process.env.SENSITIVE_POINT = originalEnv.SENSITIVE_POINT;
     } else {
       delete process.env.SENSITIVE_POINT;
     }
@@ -185,10 +161,6 @@ describe('rateLimiterMiddleware', () => {
       remainingPoints: 1,
       msBeforeNext: 1000,
     });
-  });
-
-  afterEach(() => {
-    mockConsumeImpl.mockClear();
   });
 
   describe('globalLimiter', () => {
@@ -254,18 +226,15 @@ describe('rateLimiterMiddleware', () => {
       const req = makeReq();
       const res = makeRes();
       const next = vi.fn();
-      const customMessage = 'Custom rate limit message';
 
-      await rateLimiterMiddleware('global', customMessage)(
+      await rateLimiterMiddleware('global', 'Custom message')(
         req,
         res as unknown as Response,
         next
       );
 
       expect(next).toHaveBeenCalledWith(
-        expect.objectContaining({
-          message: customMessage,
-        })
+        expect.objectContaining({ message: 'Custom message' })
       );
     });
 
@@ -380,18 +349,15 @@ describe('rateLimiterMiddleware', () => {
       const req = makeReq();
       const res = makeRes();
       const next = vi.fn();
-      const customMessage = 'Too many auth attempts';
 
-      await rateLimiterMiddleware('auth', customMessage)(
+      await rateLimiterMiddleware('auth', 'Too many auth attempts')(
         req,
         res as unknown as Response,
         next
       );
 
       expect(next).toHaveBeenCalledWith(
-        expect.objectContaining({
-          message: customMessage,
-        })
+        expect.objectContaining({ message: 'Too many auth attempts' })
       );
     });
   });
@@ -558,11 +524,7 @@ describe('rateLimiterMiddleware', () => {
 
   describe('error handling', () => {
     it('passes AppError to next', async () => {
-      const appError = new AppError({
-        message: 'app error',
-        statusCode: 401,
-      });
-
+      const appError = new AppError({ message: 'app error', statusCode: 401 });
       mockConsumeImpl.mockRejectedValue(appError);
 
       const req = makeReq();
@@ -582,13 +544,13 @@ describe('rateLimiterMiddleware', () => {
       const unexpectedError = new Error('unexpected');
       mockConsumeImpl.mockRejectedValue(unexpectedError);
 
-      const req = makeReq();
-      const res = makeRes();
-      const next = vi.fn();
-
       const consoleErrorSpy = vi
         .spyOn(console, 'error')
         .mockImplementation(() => undefined);
+
+      const req = makeReq();
+      const res = makeRes();
+      const next = vi.fn();
 
       await rateLimiterMiddleware('global')(
         req,
