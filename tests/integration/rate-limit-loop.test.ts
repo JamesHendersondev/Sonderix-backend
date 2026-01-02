@@ -23,7 +23,7 @@ const rateLimitHeadersCheck = (response: Response) => {
 describe('Rate Limiting', () => {
   beforeAll(() => {
     process.env.GLOBAL_POINT = '6';
-    process.env.AUTH_POINT = '5';
+    process.env.AUTH_POINT = '8';
     process.env.IDENTITY_POINT = '4';
     process.env.SENSITIVE_POINT = '3';
   });
@@ -105,7 +105,7 @@ describe('Rate Limiting', () => {
   it('should return 429 after too many requests on Auth route', async () => {
     let recentResponse: Response = {} as Response;
 
-    for (let i = 0; i <= 5; i++) {
+    for (let i = 0; i <= 6; i++) {
       const response = await request(app)
         .post(`${BASE_URL}/auth/register`)
         .send(makeRegisterBody());
