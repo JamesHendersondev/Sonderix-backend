@@ -349,4 +349,112 @@ describe('rateLimiterMiddleware', () => {
       );
     });
   });
+  describe('Error handling', () => {
+    it('calls next() when consume throws an AppError instance', async () => {
+      const appError = new AppError({
+        message: 'app-level error',
+        statusCode: 401,
+      });
+
+      mockConsumeImpl.mockRejectedValue(appError);
+
+      const req = makeReq();
+      const res = makeRes();
+      const next = vi.fn();
+
+      const mw = rateLimiterMiddleware('global');
+
+      await mw(req, res as unknown as Response, next);
+
+      expect(next).toHaveBeenCalledTimes(1);
+      expect(next).toHaveBeenCalledWith(appError);
+
+      expect(res.status).not.toHaveBeenCalled();
+    });
+
+    it('logs error and calls next(error) for unexpected errors', async () => {
+      const unexpectedError = new Error('unexpected');
+      mockConsumeImpl.mockRejectedValue(unexpectedError);
+
+      const req = makeReq();
+      const res = makeRes();
+      const next = vi.fn();
+
+      const consoleErrorSpy = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => undefined);
+
+      const mw = rateLimiterMiddleware('global');
+
+      await mw(req, res as unknown as Response, next as NextFunction);
+
+      expect(consoleErrorSpy).toHaveBeenCalledWith(
+        'Rate limiter unexpected error:',
+        unexpectedError
+      );
+
+      expect(next).toHaveBeenCalledWith(unexpectedError);
+
+      consoleErrorSpy.mockRestore();
+    });
+  });
+
+  describe('IP address handling', () => {
+    it('uses req.ip when available', async () => {
+      mockConsumeImpl.mockResolvedValue({
+        remainingPoints: 1,
+        msBeforeNext: 1000,
+      });
+
+      const req = makeReq({ ip: '1.2.3.4' });
+      const res = makeRes();
+      const next = vi.fn();
+
+      const mw = rateLimiterMiddleware('global');
+
+      await mw(req, res as unknown as Response, next);
+
+      expect(mockConsumeImpl).toHaveBeenCalledWith('ip:1.2.3.4');
+    });
+
+    it('falls back to socket.remoteAddress when req.ip is not available', async () => {
+      mockConsumeImpl.mockResolvedValue({
+        remainingPoints: 1,
+        msBeforeNext: 1000,
+      });
+
+      const req = makeReq({
+        ip: undefined,
+        socket: { remoteAddress: '5.6.7.8' },
+      });
+      const res = makeRes();
+      const next = vi.fn();
+
+      const mw = rateLimiterMiddleware('global');
+
+      await mw(req, res as unknown as Response, next);
+
+      expect(mockConsumeImpl).toHaveBeenCalledWith('ip:5.6.7.8');
+    });
+
+    it('uses "unknown" when neither ip nor remoteAddress is available', async () => {
+      mockConsumeImpl.mockResolvedValue({
+        remainingPoints: 1,
+        msBeforeNext: 1000,
+      });
+
+      const req = makeReq({
+        ip: undefined,
+        socket: { remoteAddress: undefined },
+      });
+      const res = makeRes();
+      const next = vi.fn();
+
+      const mw = rateLimiterMiddleware('global');
+
+      await mw(req, res as unknown as Response, next);
+
+      expect(mockConsumeImpl).toHaveBeenCalledWith('ip:unknown');
+    });
+  });
 });
