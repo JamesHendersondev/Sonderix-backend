@@ -1,11 +1,11 @@
 import type { Response } from 'supertest';
 import request from 'supertest';
 import createTestAccount from 'tests/helpers/auth.helper';
+import validateResponse from 'tests/utils/responseValidate';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import app from '@/app';
 import { env } from '@/config/env';
-import ErrorCodes from '@/shared/constants/error-codes';
 
 const originalGlobalPoint = process.env.GLOBAL_POINT;
 const originalAuthPoint = process.env.AUTH_POINT;
@@ -14,6 +14,12 @@ const originalSensitivePoint = process.env.SENSITIVE_POINT;
 
 const BASE_URL = env.TEST_DEFAULT_BASE_PATH;
 
+const rateLimitHeadersCheck = (response: Response) => {
+  expect(response.headers['ratelimit-limit']).toBeDefined();
+  expect(response.headers['ratelimit-remaining']).toBe('0');
+  expect(response.headers['retry-after']).toBeDefined();
+};
+
 describe('Rate Limiting', () => {
   beforeAll(() => {
     process.env.GLOBAL_POINT = '6';
@@ -21,11 +27,28 @@ describe('Rate Limiting', () => {
     process.env.IDENTITY_POINT = '4';
     process.env.SENSITIVE_POINT = '3';
   });
+
   afterAll(() => {
-    process.env.GLOBAL_POINT = originalGlobalPoint;
-    process.env.AUTH_POINT = originalAuthPoint;
-    process.env.IDENTITY_POINT = originalIdentityPoint;
-    process.env.SENSITIVE_POINT = originalSensitivePoint;
+    if (originalGlobalPoint !== undefined) {
+      process.env.GLOBAL_POINT = originalGlobalPoint;
+    } else {
+      delete process.env.GLOBAL_POINT;
+    }
+    if (originalAuthPoint !== undefined) {
+      process.env.AUTH_POINT = originalAuthPoint;
+    } else {
+      delete process.env.AUTH_POINT;
+    }
+    if (originalIdentityPoint !== undefined) {
+      process.env.IDENTITY_POINT = originalIdentityPoint;
+    } else {
+      delete process.env.IDENTITY_POINT;
+    }
+    if (originalSensitivePoint !== undefined) {
+      process.env.SENSITIVE_POINT = originalSensitivePoint;
+    } else {
+      delete process.env.SENSITIVE_POINT;
+    }
   });
 
   it('should return 429 after too many requests on GLOBAL route', async () => {
@@ -36,18 +59,9 @@ describe('Rate Limiting', () => {
       recentResponse = response;
     }
 
-    expect(recentResponse.status).toBe(
-      ErrorCodes.GENERAL.RATE_LIMIT_EXCEEDED.statusCode
-    );
-    expect(recentResponse.body.message).toBe(
-      ErrorCodes.GENERAL.RATE_LIMIT_EXCEEDED.message
-    );
-    expect(recentResponse.body.code).toBe(
-      ErrorCodes.GENERAL.RATE_LIMIT_EXCEEDED.code
-    );
-    expect(recentResponse.headers['ratelimit-limit']).toBeDefined();
-    expect(recentResponse.headers['ratelimit-remaining']).toBe('0');
-    expect(recentResponse.headers['retry-after']).toBeDefined();
+    validateResponse(recentResponse, 'E-GENERAL.RATE_LIMIT_EXCEEDED');
+
+    rateLimitHeadersCheck(recentResponse);
   });
 
   it('should return 429 after too many requests on Auth route', async () => {
@@ -64,18 +78,8 @@ describe('Rate Limiting', () => {
       recentResponse = response;
     }
 
-    expect(recentResponse.status).toBe(
-      ErrorCodes.GENERAL.RATE_LIMIT_EXCEEDED.statusCode
-    );
-    expect(recentResponse.body.message).toBe(
-      ErrorCodes.GENERAL.RATE_LIMIT_EXCEEDED.message
-    );
-    expect(recentResponse.body.code).toBe(
-      ErrorCodes.GENERAL.RATE_LIMIT_EXCEEDED.code
-    );
-    expect(recentResponse.headers['ratelimit-limit']).toBeDefined();
-    expect(recentResponse.headers['ratelimit-remaining']).toBe('0');
-    expect(recentResponse.headers['retry-after']).toBeDefined();
+    validateResponse(recentResponse, 'E-GENERAL.RATE_LIMIT_EXCEEDED');
+    rateLimitHeadersCheck(recentResponse);
   });
 
   it('should return 429 after too many requests on Identity route', async () => {
@@ -90,18 +94,8 @@ describe('Rate Limiting', () => {
       recentResponse = response;
     }
 
-    expect(recentResponse.status).toBe(
-      ErrorCodes.GENERAL.RATE_LIMIT_EXCEEDED.statusCode
-    );
-    expect(recentResponse.body.message).toBe(
-      ErrorCodes.GENERAL.RATE_LIMIT_EXCEEDED.message
-    );
-    expect(recentResponse.body.code).toBe(
-      ErrorCodes.GENERAL.RATE_LIMIT_EXCEEDED.code
-    );
-    expect(recentResponse.headers['ratelimit-limit']).toBeDefined();
-    expect(recentResponse.headers['ratelimit-remaining']).toBe('0');
-    expect(recentResponse.headers['retry-after']).toBeDefined();
+    validateResponse(recentResponse, 'E-GENERAL.RATE_LIMIT_EXCEEDED');
+    rateLimitHeadersCheck(recentResponse);
   });
 
   it('should return 429 after too many requests on Sensitive route', async () => {
@@ -122,17 +116,7 @@ describe('Rate Limiting', () => {
       recentResponse = response;
     }
 
-    expect(recentResponse.status).toBe(
-      ErrorCodes.GENERAL.RATE_LIMIT_EXCEEDED.statusCode
-    );
-    expect(recentResponse.body.message).toBe(
-      ErrorCodes.GENERAL.RATE_LIMIT_EXCEEDED.message
-    );
-    expect(recentResponse.body.code).toBe(
-      ErrorCodes.GENERAL.RATE_LIMIT_EXCEEDED.code
-    );
-    expect(recentResponse.headers['ratelimit-limit']).toBeDefined();
-    expect(recentResponse.headers['ratelimit-remaining']).toBe('0');
-    expect(recentResponse.headers['retry-after']).toBeDefined();
+    validateResponse(recentResponse, 'E-GENERAL.RATE_LIMIT_EXCEEDED');
+    rateLimitHeadersCheck(recentResponse);
   });
 });
