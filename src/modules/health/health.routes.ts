@@ -2,6 +2,7 @@ import express from 'express';
 import { container } from 'tsyringe';
 
 import { HealthController } from '@/modules/health/health.controller';
+import rateLimiterMiddleware from '@/shared/middleware/rate-limit.middleware';
 
 const router = express.Router();
 const healthController = container.resolve(HealthController);
@@ -46,6 +47,10 @@ const healthController = container.resolve(HealthController);
  *                         type: string
  *                         nullable: true
  */
-router.get('/health', healthController.checkHealth.bind(healthController));
+router.get(
+  '/health',
+  rateLimiterMiddleware('global'),
+  healthController.checkHealth.bind(healthController)
+);
 
 export default router;

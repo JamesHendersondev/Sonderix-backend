@@ -27,55 +27,6 @@ const isRateLimiterError = (error: unknown): error is RateLimiterError => {
 
 type LimiterType = 'global' | 'auth' | 'identity' | 'sensitive';
 
-const globalLimiterPoint =
-  env.NODE_ENV === 'test' && process.env.GLOBAL_POINT !== undefined
-    ? process.env.GLOBAL_POINT
-    : env.GLOBAL_POINT;
-const authLimiterPoint =
-  env.NODE_ENV === 'test' && process.env.AUTH_POINT !== undefined
-    ? process.env.AUTH_POINT
-    : env.AUTH_POINT;
-const identityLimiterPoint =
-  env.NODE_ENV === 'test' && process.env.IDENTITY_POINT !== undefined
-    ? process.env.IDENTITY_POINT
-    : env.IDENTITY_POINT;
-const sensitiveLimiterPoint =
-  env.NODE_ENV === 'test' && process.env.SENSITIVE_POINT !== undefined
-    ? process.env.SENSITIVE_POINT
-    : env.SENSITIVE_POINT;
-
-const globalLimiter = new RateLimiterRedis({
-  storeClient: redis,
-  keyPrefix: 'global_tier',
-  points: Number(globalLimiterPoint),
-  duration: 15 * 60,
-  blockDuration: 0,
-});
-
-const authLimiter = new RateLimiterRedis({
-  storeClient: redis,
-  keyPrefix: 'auth_tier',
-  points: Number(authLimiterPoint),
-  duration: 15 * 60,
-  blockDuration: 15 * 60,
-});
-
-const identityLimiter = new RateLimiterRedis({
-  storeClient: redis,
-  keyPrefix: 'identity_tier',
-  points: Number(identityLimiterPoint),
-  duration: 15 * 60,
-  blockDuration: 0,
-});
-
-const sensitiveLimiter = new RateLimiterRedis({
-  storeClient: redis,
-  keyPrefix: 'sensitive_tier',
-  points: Number(sensitiveLimiterPoint),
-  duration: 15 * 60,
-  blockDuration: 15 * 60,
-});
-
 const rateLimiterMiddleware = (
   limiterType: LimiterType,
   customMessage?: string
@@ -91,6 +42,55 @@ const rateLimiterMiddleware = (
         });
       }
     }
+
+    const globalLimiterPoint =
+      env.NODE_ENV === 'test' && process.env.GLOBAL_POINT !== undefined
+        ? process.env.GLOBAL_POINT
+        : env.GLOBAL_POINT;
+    const authLimiterPoint =
+      env.NODE_ENV === 'test' && process.env.AUTH_POINT !== undefined
+        ? process.env.AUTH_POINT
+        : env.AUTH_POINT;
+    const identityLimiterPoint =
+      env.NODE_ENV === 'test' && process.env.IDENTITY_POINT !== undefined
+        ? process.env.IDENTITY_POINT
+        : env.IDENTITY_POINT;
+    const sensitiveLimiterPoint =
+      env.NODE_ENV === 'test' && process.env.SENSITIVE_POINT !== undefined
+        ? process.env.SENSITIVE_POINT
+        : env.SENSITIVE_POINT;
+
+    const globalLimiter = new RateLimiterRedis({
+      storeClient: redis,
+      keyPrefix: 'global_tier',
+      points: Number(globalLimiterPoint),
+      duration: 15 * 60,
+      blockDuration: 0,
+    });
+
+    const authLimiter = new RateLimiterRedis({
+      storeClient: redis,
+      keyPrefix: 'auth_tier',
+      points: Number(authLimiterPoint),
+      duration: 15 * 60,
+      blockDuration: 15 * 60,
+    });
+
+    const identityLimiter = new RateLimiterRedis({
+      storeClient: redis,
+      keyPrefix: 'identity_tier',
+      points: Number(identityLimiterPoint),
+      duration: 15 * 60,
+      blockDuration: 0,
+    });
+
+    const sensitiveLimiter = new RateLimiterRedis({
+      storeClient: redis,
+      keyPrefix: 'sensitive_tier',
+      points: Number(sensitiveLimiterPoint),
+      duration: 15 * 60,
+      blockDuration: 15 * 60,
+    });
 
     let _limiter: RateLimiterRedis;
 
@@ -149,13 +149,7 @@ const rateLimiterMiddleware = (
           'Retry-After': retryAfter.toString(),
         });
 
-        let errorCode;
-        if (limiterType === 'auth') {
-          errorCode = ErrorCodes.GENERAL.AUTH_LIMIT_EXCEEDED;
-        } else {
-          errorCode = ErrorCodes.GENERAL.API_LIMIT_EXCEEDED;
-        }
-
+        const errorCode = ErrorCodes.GENERAL.RATE_LIMIT_EXCEEDED;
         const message = customMessage || errorCode.message;
 
         return next(

@@ -489,8 +489,9 @@ async function main(): Promise<void> {
           ? {
               create: await Promise.all(
                 seed.sessions.map(async (session) => ({
-                  ipAddress: session.ipAddress ?? null,
-                  userAgent: session.userAgent ?? null,
+                  ipAddress: session.ipAddress ?? '0.0.0.0',
+                  ipCountry: 'Unknown',
+                  userAgent: session.userAgent ?? 'Unknown',
                   expires: session.expires,
                   tokenHash: await hashPassword(
                     `${seed.email}-${session.expires.getTime()}`
