@@ -23,7 +23,7 @@ const rateLimitHeadersCheck = (response: Response) => {
 describe('Rate Limiting', () => {
   beforeAll(() => {
     process.env.GLOBAL_POINT = '6';
-    process.env.AUTH_POINT = '8';
+    process.env.AUTH_POINT = '15';
     process.env.IDENTITY_POINT = '4';
     process.env.SENSITIVE_POINT = '3';
   });
