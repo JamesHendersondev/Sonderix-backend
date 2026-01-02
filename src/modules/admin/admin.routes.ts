@@ -5,6 +5,7 @@ import { AdminController } from '@/modules/admin/admin.controller';
 import { userQuerySchema } from '@/modules/admin/admin.dto';
 import authMiddleware from '@/shared/middleware/auth.middleware';
 import authorizationMiddleware from '@/shared/middleware/authorize.middleware';
+import rateLimiterMiddleware from '@/shared/middleware/rate-limit.middleware';
 import validate from '@/shared/middleware/validate.middleware';
 
 const router = express.Router();
@@ -130,6 +131,7 @@ const adminController = container.resolve(AdminController);
 router.get(
   '/users',
   authMiddleware,
+  rateLimiterMiddleware('identity'),
   authorizationMiddleware(['ADMIN']),
   validate(userQuerySchema),
   adminController.listUsers.bind(adminController)

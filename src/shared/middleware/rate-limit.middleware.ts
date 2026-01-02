@@ -25,45 +25,107 @@ const isRateLimiterError = (error: unknown): error is RateLimiterError => {
   );
 };
 
-type limiterType = 'apiLimiter' | 'authLimiter';
+type LimiterType = 'global' | 'auth' | 'identity' | 'sensitive';
 
 const rateLimiterMiddleware = (
-  limiter: limiterType,
+  limiterType: LimiterType,
   customMessage?: string
 ) => {
   return async (req: Request, res: Response, next: NextFunction) => {
-    const authLimiterPoints =
+    if (limiterType === 'sensitive' || limiterType === 'identity') {
+      if (!req.user) {
+        throw new AppError({
+          message: ErrorCodes.GENERAL.UNAUTHORIZED.message,
+          statusCode: ErrorCodes.GENERAL.UNAUTHORIZED.statusCode,
+          isOperational: true,
+          code: ErrorCodes.GENERAL.UNAUTHORIZED.code,
+        });
+      }
+    }
+
+    const globalLimiterPoint =
+      env.NODE_ENV === 'test' && process.env.GLOBAL_POINT !== undefined
+        ? process.env.GLOBAL_POINT
+        : env.GLOBAL_POINT;
+    const authLimiterPoint =
       env.NODE_ENV === 'test' && process.env.AUTH_POINT !== undefined
-        ? Number(process.env.AUTH_POINT)
+        ? process.env.AUTH_POINT
         : env.AUTH_POINT;
+    const identityLimiterPoint =
+      env.NODE_ENV === 'test' && process.env.IDENTITY_POINT !== undefined
+        ? process.env.IDENTITY_POINT
+        : env.IDENTITY_POINT;
+    const sensitiveLimiterPoint =
+      env.NODE_ENV === 'test' && process.env.SENSITIVE_POINT !== undefined
+        ? process.env.SENSITIVE_POINT
+        : env.SENSITIVE_POINT;
 
-    const apiLimiterPoints =
-      env.NODE_ENV === 'test' && process.env.API_POINT !== undefined
-        ? Number(process.env.API_POINT)
-        : env.API_POINT;
-
-    const authLimiter = new RateLimiterRedis({
+    const globalLimiter = new RateLimiterRedis({
       storeClient: redis,
-      keyPrefix: 'auth_fail',
-      points: authLimiterPoints,
-      duration: 15 * 60,
-      blockDuration: 15 * 60,
-    });
-
-    const apiLimiter = new RateLimiterRedis({
-      storeClient: redis,
-      keyPrefix: 'api_general',
-      points: apiLimiterPoints,
+      keyPrefix: 'global_tier',
+      points: Number(globalLimiterPoint),
       duration: 15 * 60,
       blockDuration: 0,
     });
 
-    const _limiter = limiter === 'apiLimiter' ? apiLimiter : authLimiter;
+    const authLimiter = new RateLimiterRedis({
+      storeClient: redis,
+      keyPrefix: 'auth_tier',
+      points: Number(authLimiterPoint),
+      duration: 15 * 60,
+      blockDuration: 15 * 60,
+    });
+
+    const identityLimiter = new RateLimiterRedis({
+      storeClient: redis,
+      keyPrefix: 'identity_tier',
+      points: Number(identityLimiterPoint),
+      duration: 15 * 60,
+      blockDuration: 0,
+    });
+
+    const sensitiveLimiter = new RateLimiterRedis({
+      storeClient: redis,
+      keyPrefix: 'sensitive_tier',
+      points: Number(sensitiveLimiterPoint),
+      duration: 15 * 60,
+      blockDuration: 15 * 60,
+    });
+
+    let _limiter: RateLimiterRedis;
+
+    switch (limiterType) {
+      case 'global':
+        _limiter = globalLimiter;
+        break;
+      case 'auth':
+        _limiter = authLimiter;
+        break;
+      case 'identity':
+        _limiter = identityLimiter;
+        break;
+      case 'sensitive':
+        _limiter = sensitiveLimiter;
+        break;
+      default:
+        _limiter = globalLimiter;
+    }
 
     try {
-      const ip = req.ip || req.socket.remoteAddress || 'unknown';
+      let key: string;
 
-      const rateLimiterRes: RateLimiterRes = await _limiter.consume(ip);
+      if (
+        (limiterType === 'sensitive' || limiterType === 'identity') &&
+        req.user &&
+        req.user.userId
+      ) {
+        key = `user:${req.user.userId}`;
+      } else {
+        const ip = req.ip || req.socket.remoteAddress || 'unknown';
+        key = `ip:${ip}`;
+      }
+
+      const rateLimiterRes: RateLimiterRes = await _limiter.consume(key);
 
       res.set({
         'RateLimit-Limit': _limiter.points.toString(),
@@ -87,11 +149,7 @@ const rateLimiterMiddleware = (
           'Retry-After': retryAfter.toString(),
         });
 
-        const errorCode =
-          _limiter === authLimiter
-            ? ErrorCodes.GENERAL.AUTH_LIMIT_EXCEEDED
-            : ErrorCodes.GENERAL.API_LIMIT_EXCEEDED;
-
+        const errorCode = ErrorCodes.GENERAL.RATE_LIMIT_EXCEEDED;
         const message = customMessage || errorCode.message;
 
         return next(

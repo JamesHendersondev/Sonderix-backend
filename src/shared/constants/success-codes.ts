@@ -83,6 +83,20 @@ const successCodes = {
         },
       },
     },
+    LOGIN_ADAPTIVE_REQUIRED: {
+      code: 'LOGIN_ADAPTIVE_CHALLENGE_ISSUED',
+      message:
+        'Password verified. For your security, we detected a suspicious login attempt. Please complete the second step of Adaptive Authentication by entering the 6-digit code sent to your email address.',
+      statusCode: 200,
+      sendFields: {
+        data: {
+          adaptiveOtpRequired:
+            'Boolean indicating whether the user must verify their email using the OTP code sent.',
+          userIdentifier: 'The email address of the user.',
+        },
+      },
+    },
+
     LOGOUT_SUCCESS: {
       code: 'LOGOUT_SUCCESSFUL',
       message: 'You have been logged out successfully.',

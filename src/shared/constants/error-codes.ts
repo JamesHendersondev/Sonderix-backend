@@ -39,17 +39,10 @@ const ErrorCodes = {
       statusCode: 500,
       message: 'An unexpected error occurred while processing the request.',
     },
-    AUTH_LIMIT_EXCEEDED: {
-      code: 'TOO_MANY_REQUESTS',
+    RATE_LIMIT_EXCEEDED: {
+      code: 'RATE_LIMIT_EXCEEDED',
       statusCode: 429,
-      message:
-        'Too many authentication attempts. Please try again after 15 minutes.',
-    },
-    API_LIMIT_EXCEEDED: {
-      code: 'TOO_MANY_REQUESTS',
-      statusCode: 429,
-      message:
-        'You have sent too many requests in a given amount of time. Please slow down.',
+      message: 'Too many requests. Please try again in a few minutes.',
     },
   },
 
@@ -58,6 +51,13 @@ const ErrorCodes = {
    * Errors related to user authentication and authorization
    */
   AUTH: {
+    ACCOUNT_LOCKED: {
+      code: 'ACCOUNT_LOCKED',
+      statusCode: 423,
+      message:
+        'This account has been locked due to too many failed login attempts. Please contact support.',
+    },
+
     SESSION_ID_REQUIRED: {
       code: 'SESSION_ID_REQUIRED',
       statusCode: 400,

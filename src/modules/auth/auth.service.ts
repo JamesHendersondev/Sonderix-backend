@@ -20,21 +20,24 @@ import ErrorCodes from '@/shared/constants/error-codes';
 import AppError from '@/shared/utils/api-error';
 import { BaseService } from '@/shared/utils/base-service';
 import * as cryptoModel from '@/shared/utils/crypto';
+import getCountryFromIp from '@/shared/utils/geoip.util';
 import * as jwtUtils from '@/shared/utils/jwt';
 import * as passwordUtils from '@/shared/utils/password';
 import * as tokenUtils from '@/shared/utils/verification-token';
 
-type LoginSuccessResult =
-  | {
-      tfaRequired: false;
-      accessToken: string;
-      refreshToken: string;
-      refreshExpires: Date;
-    }
-  | {
-      tfaRequired: true;
-      challengeToken: string;
-    };
+interface LoginSuccessResult {
+  TFA_NOT_Required: {
+    accessToken: string;
+    refreshToken: string;
+    refreshExpires: Date;
+  } | null;
+  TFA_Required: {
+    challengeToken: string;
+  } | null;
+  ADAPTIVE_LOGIN: {
+    userIdentifier: string;
+  } | null;
+}
 
 @injectable()
 class AuthService extends BaseService {
@@ -84,9 +87,15 @@ class AuthService extends BaseService {
 
   async loginUser(
     email: string,
-    password: string
+    password: string,
+    ip: string,
+    reqID: string
   ): Promise<LoginSuccessResult> {
     const user = await this.userGuardService.requireUser({ email: email });
+
+    if (user.status === 'LOCKED') {
+      this.error('E-AUTH.ACCOUNT_LOCKED');
+    }
 
     if (!user.emailVerified) {
       this.error('E-AUTH.EMAIL_NOT_VERIFIED');
@@ -98,28 +107,95 @@ class AuthService extends BaseService {
     );
 
     if (!isValidPassword) {
+      await this.userRepository.incrementFailedAttempts(user.id);
       this.error('E-AUTH.INVALID_PASSWORD');
     }
 
     const authenticator = await this.tfaRepository.findAuthenticatorByUserId(
       user.id
     );
-    const hasActiveTfa = authenticator?.active === true;
+    const hasActiveTfa = authenticator && authenticator.active ? true : false;
 
     const refreshToken = cryptoModel.generateRefreshToken();
     const hashedRefreshToken = cryptoModel.hmacHash(refreshToken);
+
+    const country = getCountryFromIp(ip);
     const session = await this.authRepository.createSession(
       user.id,
-      hashedRefreshToken
+      hashedRefreshToken,
+      {
+        address: ip,
+        country,
+      }
     );
 
-    if (!hasActiveTfa) {
+    const allSessions = await this.authRepository.findSessionsByUserId(user.id);
+    const isCountryMissMatch =
+      allSessions && allSessions.length >= 1
+        ? (() => {
+            if (!country || country === 'Unknown') {
+              return false;
+            }
+
+            const knownCountries = [
+              ...new Set(
+                allSessions
+                  .sort(
+                    (a, b) =>
+                      new Date(a.createdAt).getTime() -
+                      new Date(b.createdAt).getTime()
+                  )
+                  .slice(0, 5)
+                  .map((session) => session.ipCountry)
+                  .filter((c) => c && c !== 'Unknown')
+              ),
+            ];
+
+            if (knownCountries.length === 0) {
+              return false;
+            }
+
+            return !knownCountries.includes(country);
+          })()
+        : null;
+
+    if (!hasActiveTfa && isCountryMissMatch) {
+      const token = tokenUtils.generateToken();
+      const hashedToken = tokenUtils.hashToken(token);
+
+      await this.userRepository.createVerificationToken({
+        userID: user.id,
+        email: user.email,
+        token: hashedToken,
+        purpose: 'ADAPTIVE_OTP',
+      });
+
+      await emailQueue.add('Adaptive-Email-Verification', {
+        email: user.email,
+        name: user.name,
+        token: token,
+        _meta: { requestId: reqID },
+      });
+
+      return {
+        TFA_NOT_Required: null,
+        TFA_Required: null,
+        ADAPTIVE_LOGIN: {
+          userIdentifier: user.email,
+        },
+      };
+    }
+
+    if (!hasActiveTfa && !isCountryMissMatch) {
       const accessToken = jwtUtils.signAccessToken(session.id, user.role);
       return {
-        tfaRequired: false,
-        accessToken,
-        refreshToken,
-        refreshExpires: session.expires,
+        TFA_NOT_Required: {
+          accessToken,
+          refreshToken,
+          refreshExpires: session.expires,
+        },
+        TFA_Required: null,
+        ADAPTIVE_LOGIN: null,
       };
     }
 
@@ -129,9 +205,14 @@ class AuthService extends BaseService {
       'temporary'
     );
 
+    await this.userRepository.resetFailedAttempts(user.id);
+
     return {
-      tfaRequired: true,
-      challengeToken,
+      TFA_NOT_Required: null,
+      TFA_Required: {
+        challengeToken,
+      },
+      ADAPTIVE_LOGIN: null,
     };
   }
 
@@ -194,7 +275,8 @@ class AuthService extends BaseService {
 
   async verifyTfaLogin(
     challengeToken: string,
-    tfaCode: string
+    tfaCode: string,
+    ip: string
   ): Promise<{
     accessToken: string;
     refreshToken: string;
@@ -239,9 +321,14 @@ class AuthService extends BaseService {
 
       const refreshToken = cryptoModel.generateRefreshToken();
       const hashedRefreshToken = cryptoModel.hmacHash(refreshToken);
+      const country = getCountryFromIp(ip);
       const session = await this.authRepository.createSession(
         oldSession.userId,
-        hashedRefreshToken
+        hashedRefreshToken,
+        {
+          address: ip,
+          country,
+        }
       );
 
       const accessToken = jwtUtils.signAccessToken(
@@ -274,7 +361,10 @@ class AuthService extends BaseService {
     }
   }
 
-  async sessionRefresh(refreshToken?: string): Promise<{
+  async sessionRefresh(
+    ip: string,
+    refreshToken: string
+  ): Promise<{
     accessToken: string;
     refreshToken: string;
     refreshExpires: Date;
@@ -303,9 +393,14 @@ class AuthService extends BaseService {
     const newRefreshToken = cryptoModel.generateRefreshToken();
     const hashedRefreshToken = cryptoModel.hmacHash(newRefreshToken);
 
+    const country = getCountryFromIp(ip);
     const session = await this.authRepository.createSession(
       oldSession.userId,
-      hashedRefreshToken
+      hashedRefreshToken,
+      {
+        address: ip,
+        country,
+      }
     );
 
     const accessToken = jwtUtils.signAccessToken(

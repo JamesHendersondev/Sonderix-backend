@@ -5,6 +5,7 @@ import { container } from 'tsyringe';
 import { BillingController } from '@/modules/billing/billing.controller';
 import { createCheckoutSessionSchema } from '@/modules/billing/billing.dto';
 import authMiddleware from '@/shared/middleware/auth.middleware';
+import rateLimiterMiddleware from '@/shared/middleware/rate-limit.middleware';
 import checkSubscription from '@/shared/middleware/subscription.middleware';
 import validate from '@/shared/middleware/validate.middleware';
 
@@ -62,6 +63,7 @@ const billingController = container.resolve(BillingController);
 router.post(
   '/create-checkout-session',
   authMiddleware,
+  rateLimiterMiddleware('identity'),
   validate(createCheckoutSessionSchema),
   billingController.createCheckoutSession.bind(billingController)
 );
@@ -103,6 +105,7 @@ router.post(
 router.get(
   '/pro-feature',
   authMiddleware,
+  rateLimiterMiddleware('identity'),
   checkSubscription([Plan.PRO, Plan.ENTERPRISE]),
   billingController.getProFeature.bind(billingController)
 );

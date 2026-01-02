@@ -10,6 +10,7 @@ import {
   updateUserSchema,
 } from '@/modules/users/users.dto';
 import authMiddleware from '@/shared/middleware/auth.middleware';
+import rateLimiterMiddleware from '@/shared/middleware/rate-limit.middleware';
 import validate from '@/shared/middleware/validate.middleware';
 
 const router = express.Router();
@@ -76,7 +77,12 @@ const usersController = container.resolve(UsersController);
  *             schema:
  *               $ref: '#/components/schemas/ErrorResponse'
  */
-router.get('/me', authMiddleware, usersController.getMe.bind(usersController));
+router.get(
+  '/me',
+  authMiddleware,
+  rateLimiterMiddleware('identity'),
+  usersController.getMe.bind(usersController)
+);
 
 /**
  * @openapi
@@ -143,6 +149,7 @@ router.get('/me', authMiddleware, usersController.getMe.bind(usersController));
 router.patch(
   '/me',
   authMiddleware,
+  rateLimiterMiddleware('identity'),
   validate(updateUserSchema),
   usersController.updateMe.bind(usersController)
 );
@@ -213,6 +220,7 @@ router.patch(
 router.post(
   '/me/avatar-upload-url',
   authMiddleware,
+  rateLimiterMiddleware('identity'),
   validate(generateAvatarUploadUrlSchema),
   usersController.getAvatarUploadUrl.bind(usersController)
 );
@@ -284,6 +292,7 @@ router.post(
 router.post(
   '/me/avatar',
   authMiddleware,
+  rateLimiterMiddleware('identity'),
   validate(confirmAvatarUploadSchema),
   usersController.confirmAvatarUpload.bind(usersController)
 );
@@ -338,6 +347,7 @@ router.post(
 router.patch(
   '/me/password',
   authMiddleware,
+  rateLimiterMiddleware('sensitive'),
   validate(updatePasswordSchema),
   usersController.updatePassword.bind(usersController)
 );
@@ -392,6 +402,7 @@ router.patch(
 router.post(
   '/me/email',
   authMiddleware,
+  rateLimiterMiddleware('sensitive'),
   validate(updateEmailSchema),
   usersController.requestEmailChange.bind(usersController)
 );

@@ -27,20 +27,30 @@ enum VerificationTokenPurpose {
   EMAIL_VERIFICATION
   EMAIL_CHANGE_VERIFICATION
   PASSWORD_RESET
+  ADAPTIVE_OTP
+}
+
+enum UserStatus {
+  ACTIVE
+  LOCKED
+  DISABLED
 }
 
 model User {
-  id               String    @id @default(cuid())
-  name             String?
-  email            String    @unique
-  avatarUrl        String?
-  hashedPassword   String
-  unconfirmedEmail String?
-  emailVerified    DateTime?
-  role             Role      @default(MEMBER)
-  createdAt        DateTime  @default(now())
-  updatedAt        DateTime  @updatedAt
-  stripeCustomerId String?   @unique
+  id                  String     @id @default(cuid())
+  name                String?
+  email               String     @unique
+  avatarUrl           String?
+  hashedPassword      String
+  unconfirmedEmail    String?
+  emailVerified       DateTime?
+  role                Role       @default(MEMBER)
+  createdAt           DateTime   @default(now())
+  updatedAt           DateTime   @updatedAt
+  stripeCustomerId    String?    @unique
+  status              UserStatus @default(ACTIVE)
+  failedLoginAttempts Int        @default(0)
+  lastFailedLoginAt   DateTime?
 
   sessions          Session[]
   authenticator     Authenticator?
@@ -59,10 +69,11 @@ model Session {
   issued_at               DateTime  @default(now())
   expires                 DateTime
   last_used_at            DateTime  @default(now())
-  ipAddress               String?
+  ipAddress               String
   userAgent               String?
   createdAt               DateTime  @default(now())
   updatedAt               DateTime  @updatedAt
+  ipCountry               String
 
   user User @relation(fields: [userId], references: [id])
 
