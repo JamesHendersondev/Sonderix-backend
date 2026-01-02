@@ -402,18 +402,25 @@ describe('rateLimiterMiddleware', () => {
       const res = makeRes();
       const next = vi.fn();
 
-      await rateLimiterMiddleware('identity')(
-        req,
-        res as unknown as Response,
-        next
-      );
+      await expect(
+        rateLimiterMiddleware('identity')(req, res as unknown as Response, next)
+      ).rejects.toThrow(AppError);
 
-      expect(next).toHaveBeenCalledWith(
-        expect.objectContaining({
-          statusCode: ErrorCodes.GENERAL.UNAUTHORIZED.statusCode,
-          code: ErrorCodes.GENERAL.UNAUTHORIZED.code,
-        })
-      );
+      try {
+        await rateLimiterMiddleware('identity')(
+          req,
+          res as unknown as Response,
+          next
+        );
+      } catch (error) {
+        expect(error).toBeInstanceOf(AppError);
+        expect((error as AppError).statusCode).toBe(
+          ErrorCodes.GENERAL.UNAUTHORIZED.statusCode
+        );
+        expect((error as AppError).code).toBe(
+          ErrorCodes.GENERAL.UNAUTHORIZED.code
+        );
+      }
     });
 
     it('allows request when under limit with user', async () => {
@@ -473,18 +480,29 @@ describe('rateLimiterMiddleware', () => {
       const res = makeRes();
       const next = vi.fn();
 
-      await rateLimiterMiddleware('sensitive')(
-        req,
-        res as unknown as Response,
-        next
-      );
+      await expect(
+        rateLimiterMiddleware('sensitive')(
+          req,
+          res as unknown as Response,
+          next
+        )
+      ).rejects.toThrow(AppError);
 
-      expect(next).toHaveBeenCalledWith(
-        expect.objectContaining({
-          statusCode: ErrorCodes.GENERAL.UNAUTHORIZED.statusCode,
-          code: ErrorCodes.GENERAL.UNAUTHORIZED.code,
-        })
-      );
+      try {
+        await rateLimiterMiddleware('sensitive')(
+          req,
+          res as unknown as Response,
+          next
+        );
+      } catch (error) {
+        expect(error).toBeInstanceOf(AppError);
+        expect((error as AppError).statusCode).toBe(
+          ErrorCodes.GENERAL.UNAUTHORIZED.statusCode
+        );
+        expect((error as AppError).code).toBe(
+          ErrorCodes.GENERAL.UNAUTHORIZED.code
+        );
+      }
     });
 
     it('allows request when under limit with user', async () => {
