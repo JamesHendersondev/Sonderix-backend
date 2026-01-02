@@ -2,10 +2,11 @@ import type { Response } from 'supertest';
 import request from 'supertest';
 import createTestAccount, { makeRegisterBody } from 'tests/helpers/auth.helper';
 import validateResponse from 'tests/utils/responseValidate';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 import app from '@/app';
 import { env } from '@/config/env';
+import redis from '@/lib/redis';
 
 const originalGlobalPoint = process.env.GLOBAL_POINT;
 const originalAuthPoint = process.env.AUTH_POINT;
@@ -26,6 +27,13 @@ describe('Rate Limiting', () => {
     process.env.AUTH_POINT = '15';
     process.env.IDENTITY_POINT = '4';
     process.env.SENSITIVE_POINT = '3';
+  });
+
+  afterEach(async () => {
+    const keys = await redis.keys('*_tier:*');
+    if (keys.length > 0) {
+      await redis.del(...keys);
+    }
   });
 
   afterAll(() => {
