@@ -12,7 +12,6 @@ export default defineConfig({
       },
     },
     include: ['tests/**/*.test.ts'],
-
     globalSetup: ['./tests/setup.ts'],
     setupFiles: ['./tests/setup-env.ts', './tests/teardown.ts'],
     coverage: {

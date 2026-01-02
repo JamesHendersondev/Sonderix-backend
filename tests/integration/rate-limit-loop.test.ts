@@ -1,6 +1,6 @@
 import type { Response } from 'supertest';
 import request from 'supertest';
-import createTestAccount from 'tests/helpers/auth.helper';
+import createTestAccount, { makeRegisterBody } from 'tests/helpers/auth.helper';
 import validateResponse from 'tests/utils/responseValidate';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -51,37 +51,6 @@ describe('Rate Limiting', () => {
     }
   });
 
-  it('should return 429 after too many requests on GLOBAL route', async () => {
-    let recentResponse: Response = {} as Response;
-
-    for (let i = 0; i <= 6; i++) {
-      const response = await request(app).get(`${BASE_URL}/health`);
-      recentResponse = response;
-    }
-
-    validateResponse(recentResponse, 'E-GENERAL.RATE_LIMIT_EXCEEDED');
-
-    rateLimitHeadersCheck(recentResponse);
-  });
-
-  it('should return 429 after too many requests on Auth route', async () => {
-    let recentResponse: Response = {} as Response;
-
-    for (let i = 0; i <= 5; i++) {
-      const response = await request(app)
-        .post(`${BASE_URL}/auth/register`)
-        .send({
-          email: 'testuser@example.com',
-          password: 'MySecurePass123!',
-          name: 'John',
-        });
-      recentResponse = response;
-    }
-
-    validateResponse(recentResponse, 'E-GENERAL.RATE_LIMIT_EXCEEDED');
-    rateLimitHeadersCheck(recentResponse);
-  });
-
   it('should return 429 after too many requests on Identity route', async () => {
     const user = await createTestAccount();
 
@@ -113,6 +82,33 @@ describe('Rate Limiting', () => {
           currentPassword: user.password,
           newPassword: '2026NewPass$@530',
         });
+      recentResponse = response;
+    }
+
+    validateResponse(recentResponse, 'E-GENERAL.RATE_LIMIT_EXCEEDED');
+    rateLimitHeadersCheck(recentResponse);
+  });
+
+  it('should return 429 after too many requests on GLOBAL route', async () => {
+    let recentResponse: Response = {} as Response;
+
+    for (let i = 0; i <= 6; i++) {
+      const response = await request(app).get(`${BASE_URL}/health`);
+      recentResponse = response;
+    }
+
+    validateResponse(recentResponse, 'E-GENERAL.RATE_LIMIT_EXCEEDED');
+
+    rateLimitHeadersCheck(recentResponse);
+  });
+
+  it('should return 429 after too many requests on Auth route', async () => {
+    let recentResponse: Response = {} as Response;
+
+    for (let i = 0; i <= 5; i++) {
+      const response = await request(app)
+        .post(`${BASE_URL}/auth/register`)
+        .send(makeRegisterBody());
       recentResponse = response;
     }
 
