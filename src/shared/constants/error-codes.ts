@@ -157,6 +157,12 @@ const ErrorCodes = {
       message:
         'Your account has been fully locked due to repeated failed login attempts, including recovery attempts. Manual verification is required to regain access.',
     },
+    PASSWORD_RESET_REQUIRED: {
+      code: 'PASSWORD_RESET_REQUIRED',
+      statusCode: 403,
+      message:
+        'Password reset is required to continue. Please reset your password to regain full account access.',
+    },
   },
 
   /**

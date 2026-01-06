@@ -24,6 +24,7 @@ const authMiddleware = async (
       code: ErrorCodes.GENERAL.UNAUTHORIZED.code,
     });
   }
+
   if (!authHeader) {
     throw new AppError({
       message: ErrorCodes.AUTH.ACCESS_TOKEN_MISSING_BUT_REFRESH_PRESENT.message,
@@ -36,6 +37,14 @@ const authMiddleware = async (
 
   const token = authHeader.split(' ')[1];
   const userPayload = jwtUtils.verifyAccessToken(token);
+
+  if (userPayload.token_type == 'passwordReset') {
+    return res.status(401).json({
+      message: ErrorCodes.AUTH.ACCESS_TOKEN_MISSING_BUT_REFRESH_PRESENT.message,
+      code: ErrorCodes.AUTH.ACCESS_TOKEN_MISSING_BUT_REFRESH_PRESENT.code,
+      passwordResetAccessToken: token,
+    });
+  }
 
   const session = await cacheRepository.findSessionById(userPayload.sid);
 

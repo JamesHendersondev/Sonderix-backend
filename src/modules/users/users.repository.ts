@@ -496,6 +496,21 @@ class UserRepository extends BaseRepository {
       });
     });
   }
+
+  async updatePasswordResetAccessToken(
+    userId: string,
+    accessToken: string
+  ): Promise<void> {
+    return this.execute(
+      'Updating user Password Reset Access Token',
+      async () => {
+        await this.prisma.user.update({
+          where: { id: userId },
+          data: { passwordResetAccessToken: accessToken },
+        });
+      }
+    );
+  }
 }
 
 export { UserRepository };

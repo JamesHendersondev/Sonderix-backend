@@ -126,6 +126,10 @@ router.get(
  *     tags:
  *       - Auth
  *     summary: Authenticate user credentials
+ *     description: |
+ *       Authenticates a user with email and password. Depending on account security settings and login context,
+ *       the response may require additional verification steps such as two-factor authentication (2FA),
+ *       adaptive verification for new locations, or password reset.
  *     requestBody:
  *       required: true
  *       content:
@@ -134,37 +138,114 @@ router.get(
  *             $ref: '#/components/schemas/LoginInput'
  *     responses:
  *       '200':
- *         description: Password validated. A session or 2FA challenge token is returned.
+ *         description: Authentication successful or additional verification required.
  *         headers:
  *           Set-Cookie:
- *             description: Refresh token cookie is issued when two-factor authentication is not required.
+ *             description: Refresh token cookie is issued only when login is fully successful without additional verification.
  *             schema:
  *               type: string
  *         content:
  *           application/json:
  *             schema:
- *               type: object
- *               required:
- *                 - message
- *                 - data
- *               properties:
- *                 message:
- *                   type: string
- *                 data:
- *                   type: object
+ *               oneOf:
+ *                 - type: object
+ *                   description: Successful login without additional verification
  *                   required:
- *                     - tfaRequired
- *                     - accessToken
+ *                     - message
+ *                     - data
  *                   properties:
- *                     tfaRequired:
- *                       type: boolean
- *                       description: Indicates whether an additional factor is required.
- *                     accessToken:
+ *                     message:
  *                       type: string
- *                       description: JWT granting API access or temporary token for the 2FA challenge.
- *                     challengeToken:
+ *                       example: Login successful
+ *                     data:
+ *                       type: object
+ *                       required:
+ *                         - tfaRequired
+ *                         - accessToken
+ *                       properties:
+ *                         tfaRequired:
+ *                           type: boolean
+ *                           example: false
+ *                           description: Indicates no additional verification is required.
+ *                         accessToken:
+ *                           type: string
+ *                           description: JWT access token granting full API access.
+ *                 - type: object
+ *                   description: Two-factor authentication required
+ *                   required:
+ *                     - message
+ *                     - data
+ *                   properties:
+ *                     message:
  *                       type: string
- *                       description: Present when `tfaRequired` is true and must be exchanged via /verify-2fa.
+ *                       example: Two-factor authentication is required to complete login.
+ *                     data:
+ *                       type: object
+ *                       required:
+ *                         - tfaRequired
+ *                         - challengeToken
+ *                       properties:
+ *                         tfaRequired:
+ *                           type: boolean
+ *                           example: true
+ *                           description: Indicates 2FA verification is required.
+ *                         challengeToken:
+ *                           type: string
+ *                           description: Temporary JWT token that must be exchanged via /verify-2fa endpoint.
+ *                 - type: object
+ *                   description: Adaptive verification required (new location detected)
+ *                   required:
+ *                     - message
+ *                     - data
+ *                   properties:
+ *                     message:
+ *                       type: string
+ *                       example: Adaptive verification required. Please check your email for verification code.
+ *                     data:
+ *                       type: object
+ *                       required:
+ *                         - adaptiveOtpRequired
+ *                         - userIdentifier
+ *                         - adaptiveAccessToken
+ *                       properties:
+ *                         adaptiveOtpRequired:
+ *                           type: boolean
+ *                           example: true
+ *                           description: Indicates adaptive OTP verification is required.
+ *                         userIdentifier:
+ *                           type: string
+ *                           format: email
+ *                           description: User's email address where the verification code was sent.
+ *                         adaptiveAccessToken:
+ *                           type: string
+ *                           description: Temporary JWT token for adaptive verification that must be used to submit the OTP code.
+ *                 - type: object
+ *                   description: Password reset required
+ *                   required:
+ *                     - message
+ *                     - data
+ *                   properties:
+ *                     message:
+ *                       type: string
+ *                       example: Password reset is required to continue.
+ *                     data:
+ *                       type: object
+ *                       required:
+ *                         - passwordResetRequired
+ *                         - passwordResetAccessToken
+ *                         - userIdentifier
+ *                       properties:
+ *                         passwordResetRequired:
+ *                           type: boolean
+ *                           example: true
+ *                           description: Indicates password reset is required.
+ *                         passwordResetAccessToken:
+ *                           type: string
+ *                           description: Temporary JWT token for password reset verification.
+ *                         userIdentifier:
+ *                           type: string
+ *                           format: email
+ *                           description: User's email address for password reset.
  *       '400':
  *         description: Request failed validation.
  *         content:
@@ -178,7 +259,7 @@ router.get(
  *             schema:
  *               $ref: '#/components/schemas/ErrorResponse'
  *       '403':
- *         description: Email address has not been verified.
+ *         description: Email address has not been verified or account is locked.
  *         content:
  *           application/json:
  *             schema:

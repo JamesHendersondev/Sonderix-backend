@@ -110,6 +110,19 @@ const successCodes = {
         accessToken: 'The JWT access token.',
       },
     },
+    PASSWORD_RESET_REQUIRED: {
+      code: 'PASSWORD_RESET_REQUIRED',
+      message:
+        'Password reset is required to continue. Please reset your password to proceed.',
+      statusCode: 200,
+      sendFields: {
+        passwordResetRequired:
+          'Boolean indicating password reset is required (true).',
+        passwordResetAccessToken:
+          'Temporary JWT token for password reset verification.',
+        userIdentifier: 'User email address for password reset.',
+      },
+    },
     EMAIL_VERIFICATION_RESENT: {
       code: 'VERIFICATION_EMAIL_RESENT',
       message: 'A new verification email has been sent to your address.',

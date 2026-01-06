@@ -38,22 +38,23 @@ enum UserStatus {
 }
 
 model User {
-  id                  String     @id @default(cuid())
-  name                String?
-  email               String     @unique
-  avatarUrl           String?
-  hashedPassword      String
-  unconfirmedEmail    String?
-  emailVerified       DateTime?
-  role                Role       @default(MEMBER)
-  createdAt           DateTime   @default(now())
-  updatedAt           DateTime   @updatedAt
-  stripeCustomerId    String?    @unique
-  status              UserStatus @default(ACTIVE)
-  statusChangeTime    DateTime?
-  failedLoginAttempts Int        @default(0)
-  failedLoginTry      Int        @default(0)
-  lastFailedLoginAt   DateTime?
+  id                       String     @id @default(cuid())
+  name                     String?
+  email                    String     @unique
+  avatarUrl                String?
+  hashedPassword           String
+  unconfirmedEmail         String?
+  emailVerified            DateTime?
+  role                     Role       @default(MEMBER)
+  createdAt                DateTime   @default(now())
+  updatedAt                DateTime   @updatedAt
+  stripeCustomerId         String?    @unique
+  status                   UserStatus @default(ACTIVE)
+  statusChangeTime         DateTime?
+  failedLoginAttempts      Int        @default(0)
+  failedLoginTry           Int        @default(0)
+  lastFailedLoginAt        DateTime?
+  passwordResetAccessToken String?
 
   sessions          Session[]
   authenticator     Authenticator?

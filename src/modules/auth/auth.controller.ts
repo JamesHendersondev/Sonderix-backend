@@ -85,10 +85,26 @@ class AuthController extends BaseController {
         const responseData = {
           adaptiveOtpRequired: true,
           userIdentifier: loginResult.ADAPTIVE_LOGIN.userIdentifier,
+          adaptiveAccessToken: loginResult.ADAPTIVE_LOGIN.adaptiveAccessToken,
         };
 
         this.response(res, 'S-AUTH.LOGIN_ADAPTIVE_REQUIRED', responseData);
-      } else if (loginResult.TFA_Required) {
+        return;
+      }
+
+      if (loginResult.RESET_PASSWORD.passwordResetAccessToken) {
+        const responseData = {
+          passwordResetRequired: true,
+          passwordResetAccessToken:
+            loginResult.RESET_PASSWORD.passwordResetAccessToken,
+          userIdentifier: loginResult.RESET_PASSWORD.userIdentifier,
+        };
+
+        this.response(res, 'S-AUTH.PASSWORD_RESET_REQUIRED', responseData);
+        return;
+      }
+
+      if (loginResult.TFA_Required) {
         const responseData: LoginTfaResponseDataType = {
           tfaRequired: true,
           challengeToken: loginResult.TFA_Required.challengeToken,
@@ -96,7 +112,9 @@ class AuthController extends BaseController {
 
         this.response(res, 'S-AUTH.LOGIN_TFA_REQUIRED', responseData);
         return;
-      } else if (loginResult.TFA_NOT_Required) {
+      }
+
+      if (loginResult.TFA_NOT_Required) {
         const responseData: LoginResponseDataType = {
           tfaRequired: false,
           accessToken: loginResult.TFA_NOT_Required.accessToken,
@@ -108,6 +126,7 @@ class AuthController extends BaseController {
             token: loginResult.TFA_NOT_Required.refreshToken,
           },
         });
+        return;
       }
     } catch (error) {
       next(error);

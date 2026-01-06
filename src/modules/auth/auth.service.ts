@@ -178,6 +178,11 @@ class AuthService extends BaseService {
         'passwordReset'
       );
 
+      await this.userRepository.updatePasswordResetAccessToken(
+        user.id,
+        passwordResetToken
+      );
+
       return {
         TFA_NOT_Required: null,
         TFA_Required: null,
@@ -224,6 +229,7 @@ class AuthService extends BaseService {
       },
     };
   }
+
   async loginOut(userId: string, sessionId: string): Promise<void> {
     const session = await this.authRepository.findSessionBySessionId(sessionId);
     if (!session || session.userId !== userId) {
