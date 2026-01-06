@@ -33,6 +33,7 @@ enum VerificationTokenPurpose {
 enum UserStatus {
   ACTIVE
   LOCKED
+  TEMP_LOCKED
   DISABLED
 }
 
@@ -49,7 +50,9 @@ model User {
   updatedAt           DateTime   @updatedAt
   stripeCustomerId    String?    @unique
   status              UserStatus @default(ACTIVE)
+  statusChangeTime    DateTime?
   failedLoginAttempts Int        @default(0)
+  failedLoginTry      Int        @default(0)
   lastFailedLoginAt   DateTime?
 
   sessions          Session[]

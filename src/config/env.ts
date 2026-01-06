@@ -187,7 +187,7 @@ const envSchema = z.object({
 
   SENSITIVE_ACTION_POINT: z.coerce.number().int().positive().default(5),
 
-  USER_MAX_LOGIN_COUNT: z.coerce.number().int().positive().default(10),
+  USER_MAX_LOGIN_COUNT: z.coerce.number().int().positive().default(5),
 });
 
 const parsedEnv = envSchema.safeParse(process.env);

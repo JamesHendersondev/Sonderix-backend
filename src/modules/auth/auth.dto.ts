@@ -156,12 +156,31 @@ const loginSchema = z.object({
       (v) => firstOrPrimitive(v, 'string'),
       z.string().min(1, { message: 'Password is required' })
     ),
+    adaptiveVerification: z
+      .object({
+        totp: z.string().optional(),
+        otp: z.string().optional(),
+      })
+      .optional()
+      .refine(
+        (data) => {
+          if (data) {
+            return data.totp || data.otp;
+          }
+          return true;
+        },
+        {
+          message:
+            'Either TOTP or OTP must be provided for adaptive verification',
+        }
+      ),
   }),
 });
 registry.register(
   'LoginInput',
   loginSchema.shape.body.openapi({
-    description: 'Credentials used to authenticate an existing user.',
+    description:
+      'Credentials used to authenticate an existing user. Includes optional adaptive verification for locked accounts.',
   })
 );
 

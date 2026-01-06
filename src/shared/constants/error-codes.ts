@@ -51,13 +51,6 @@ const ErrorCodes = {
    * Errors related to user authentication and authorization
    */
   AUTH: {
-    ACCOUNT_LOCKED: {
-      code: 'ACCOUNT_LOCKED',
-      statusCode: 423,
-      message:
-        'This account has been locked due to too many failed login attempts. Please contact support.',
-    },
-
     SESSION_ID_REQUIRED: {
       code: 'SESSION_ID_REQUIRED',
       statusCode: 400,
@@ -148,6 +141,21 @@ const ErrorCodes = {
       statusCode: 200,
       message:
         'If an account with that email exists, a password reset link has been sent.',
+    },
+    TEMPORARY_LOCK: {
+      code: 'TEMPORARY_LOCK',
+      statusCode: 423,
+      message:
+        'Your account has been temporarily locked due to multiple failed login attempts. ' +
+        'If you have 2FA enabled, you can use it to regain access immediately. ' +
+        'Otherwise, please wait 10 minutes before trying again.',
+    },
+
+    FULL_VERIFICATION_REQUIRED: {
+      code: 'FULL_VERIFICATION_REQUIRED',
+      statusCode: 423,
+      message:
+        'Your account has been fully locked due to repeated failed login attempts, including recovery attempts. Manual verification is required to regain access.',
     },
   },
 

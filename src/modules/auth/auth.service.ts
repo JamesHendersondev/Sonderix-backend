@@ -17,6 +17,9 @@ import type {
 import { UserGuardService } from '@/modules/users/user-guard.service';
 import { UserRepository } from '@/modules/users/users.repository';
 import ErrorCodes from '@/shared/constants/error-codes';
+import accountSecurity, {
+  AdaptiveVerification,
+} from '@/shared/utils/accountSecurity';
 import AppError from '@/shared/utils/api-error';
 import { BaseService } from '@/shared/utils/base-service';
 import * as cryptoModel from '@/shared/utils/crypto';
@@ -31,6 +34,7 @@ interface LoginSuccessResult {
     refreshToken: string;
     refreshExpires: Date;
   } | null;
+  RESET_PASSWORD: boolean;
   TFA_Required: {
     challengeToken: string;
   } | null;
@@ -89,96 +93,44 @@ class AuthService extends BaseService {
     email: string,
     password: string,
     ip: string,
-    reqID: string
+    reqID: string,
+    adaptiveVerification?: AdaptiveVerification
   ): Promise<LoginSuccessResult> {
-    const user = await this.userGuardService.requireUser({ email: email });
+    const user = await this.userGuardService.requireUser({ email });
 
-    if (user.status === 'LOCKED') {
-      const token = tokenUtils.generateToken();
-      const hashedToken = tokenUtils.hashToken(token);
-
-      await this.userRepository.createVerificationToken({
-        userID: user.id,
-        email: user.email,
-        token: hashedToken,
-        purpose: 'ADAPTIVE_OTP',
-      });
-
-      await emailQueue.add('Adaptive-Email-Verification', {
-        email: user.email,
-        name: user.name,
-        token: token,
-        _meta: { requestId: reqID },
-      });
-
-      this.error('E-AUTH.ACCOUNT_LOCKED');
-    }
-
-    if (!user.emailVerified) {
-      this.error('E-AUTH.EMAIL_NOT_VERIFIED');
-    }
-
-    const isValidPassword = await passwordUtils.comparePassword(
-      password,
-      user.hashedPassword
+    const checkSecurity = accountSecurity(
+      this.authRepository,
+      this.userRepository,
+      this.tfaRepository
     );
 
-    if (!isValidPassword) {
-      await this.userRepository.incrementFailedAttempts(user.id);
-      this.error('E-AUTH.INVALID_PASSWORD');
-    }
+    const result = await checkSecurity(
+      user,
+      ip,
+      password,
+      reqID,
+      adaptiveVerification
+    );
 
     const authenticator = await this.tfaRepository.findAuthenticatorByUserId(
       user.id
     );
-    const hasActiveTfa = authenticator && authenticator.active ? true : false;
+    const hasActiveTfa = authenticator?.active ?? false;
 
     const refreshToken = cryptoModel.generateRefreshToken();
     const hashedRefreshToken = cryptoModel.hmacHash(refreshToken);
-
-    const country = getCountryFromIp(ip);
 
     const session = await this.authRepository.createSession(
       user.id,
       hashedRefreshToken,
       {
         address: ip,
-        country,
+        country: getCountryFromIp(ip),
       }
     );
 
-    const allSessions = await this.authRepository.findSessionsByUserId(user.id);
-
-    const isCountryMissMatch =
-      allSessions && allSessions.length >= 1
-        ? (() => {
-            if (!country || country === 'Unknown') {
-              return false;
-            }
-
-            const knownCountries = [
-              ...new Set(
-                allSessions
-                  .sort(
-                    (a, b) =>
-                      new Date(a.createdAt).getTime() -
-                      new Date(b.createdAt).getTime()
-                  )
-                  .slice(0, 5)
-                  .map((session) => session.ipCountry)
-                  .filter((c) => c && c !== 'Unknown')
-              ),
-            ];
-
-            if (knownCountries.length === 0) {
-              return false;
-            }
-
-            return !knownCountries.includes(country);
-          })()
-        : null;
-
-    if (!hasActiveTfa && isCountryMissMatch) {
+    // Handle country mismatch - require adaptive verification
+    if (result.isCountryMismatch) {
       const token = tokenUtils.generateToken();
       const hashedToken = tokenUtils.hashToken(token);
 
@@ -202,10 +154,41 @@ class AuthService extends BaseService {
         ADAPTIVE_LOGIN: {
           userIdentifier: user.email,
         },
+        RESET_PASSWORD: false,
       };
     }
 
-    if (!hasActiveTfa && !isCountryMissMatch) {
+    // Password reset flow after unlocking
+    if (!hasActiveTfa && result.needPasswordReset) {
+      const token = tokenUtils.generateToken();
+      const hashedToken = tokenUtils.hashToken(token);
+
+      await this.userRepository.createVerificationToken({
+        userID: user.id,
+        email: user.email,
+        token: hashedToken,
+        purpose: 'ADAPTIVE_OTP',
+      });
+
+      await emailQueue.add('Adaptive-Email-Verification', {
+        email: user.email,
+        name: user.name,
+        token: token,
+        _meta: { requestId: reqID },
+      });
+
+      return {
+        TFA_NOT_Required: null,
+        TFA_Required: null,
+        ADAPTIVE_LOGIN: {
+          userIdentifier: user.email,
+        },
+        RESET_PASSWORD: false,
+      };
+    }
+
+    // Normal login without TFA
+    if (!hasActiveTfa && !result.needPasswordReset) {
       const accessToken = jwtUtils.signAccessToken(session.id, user.role);
       return {
         TFA_NOT_Required: {
@@ -215,16 +198,16 @@ class AuthService extends BaseService {
         },
         TFA_Required: null,
         ADAPTIVE_LOGIN: null,
+        RESET_PASSWORD: false,
       };
     }
 
+    // TFA required
     const challengeToken = jwtUtils.signAccessToken(
       session.id,
       user.role,
       'temporary'
     );
-
-    await this.userRepository.resetFailedAttempts(user.id);
 
     return {
       TFA_NOT_Required: null,
@@ -232,6 +215,7 @@ class AuthService extends BaseService {
         challengeToken,
       },
       ADAPTIVE_LOGIN: null,
+      RESET_PASSWORD: result.needPasswordReset,
     };
   }
 
