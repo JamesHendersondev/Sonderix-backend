@@ -67,6 +67,31 @@ const buildPasswordResetEmail = async ({
   };
 };
 
+const buildAdaptiveVerificationEmail = async ({
+  email,
+  name,
+  token,
+}: EmailJobData): Promise<SendMailOptions> => {
+  const verificationLink = FRONTEND_ROUTES.verifyEmail(token);
+  const recipientName = name ?? 'User';
+
+  return {
+    from: env.SMTP_FROM,
+    to: `"${recipientName}" <${email}>`,
+    subject: 'Verify Your Login',
+    text: `Hello ${recipientName}, we detected a login from a new location. Please verify your identity using this code: ${token}. This code expires in 15 minutes.`,
+    html: await renderEmailTemplate('adaptive-email-verification', {
+      name: recipientName,
+      email,
+      token,
+      verificationLink,
+      expiryTime: '15 minutes',
+      supportEmail: SUPPORT_EMAIL,
+      currentYear: new Date().getFullYear().toString(),
+    }),
+  };
+};
+
 const composeMail = async (
   job: Job<EmailJobData>
 ): Promise<SendMailOptions | null> => {
@@ -75,6 +100,8 @@ const composeMail = async (
       return buildVerificationEmail(job.data);
     case 'send-password-reset-email':
       return buildPasswordResetEmail(job.data);
+    case 'Adaptive-Email-Verification':
+      return buildAdaptiveVerificationEmail(job.data);
     default:
       return null;
   }
