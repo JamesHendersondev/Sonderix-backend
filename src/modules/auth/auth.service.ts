@@ -34,12 +34,16 @@ interface LoginSuccessResult {
     refreshToken: string;
     refreshExpires: Date;
   } | null;
-  RESET_PASSWORD: boolean;
+  RESET_PASSWORD: {
+    userIdentifier: string | null;
+    passwordResetAccessToken: string | null;
+  };
   TFA_Required: {
     challengeToken: string;
   } | null;
   ADAPTIVE_LOGIN: {
     userIdentifier: string;
+    adaptiveAccessToken: string;
   } | null;
 }
 
@@ -129,8 +133,7 @@ class AuthService extends BaseService {
       }
     );
 
-    // Handle country mismatch - require adaptive verification
-    if (result.isCountryMismatch) {
+    if (result.isCountryMismatch && !hasActiveTfa) {
       const token = tokenUtils.generateToken();
       const hashedToken = tokenUtils.hashToken(token);
 
@@ -148,47 +151,45 @@ class AuthService extends BaseService {
         _meta: { requestId: reqID },
       });
 
-      return {
-        TFA_NOT_Required: null,
-        TFA_Required: null,
-        ADAPTIVE_LOGIN: {
-          userIdentifier: user.email,
-        },
-        RESET_PASSWORD: false,
-      };
-    }
-
-    // Password reset flow after unlocking
-    if (!hasActiveTfa && result.needPasswordReset) {
-      const token = tokenUtils.generateToken();
-      const hashedToken = tokenUtils.hashToken(token);
-
-      await this.userRepository.createVerificationToken({
-        userID: user.id,
-        email: user.email,
-        token: hashedToken,
-        purpose: 'ADAPTIVE_OTP',
-      });
-
-      await emailQueue.add('Adaptive-Email-Verification', {
-        email: user.email,
-        name: user.name,
-        token: token,
-        _meta: { requestId: reqID },
-      });
+      const adaptiveToken = jwtUtils.signAccessToken(
+        session.id,
+        user.role,
+        'adaptiveValidate'
+      );
 
       return {
         TFA_NOT_Required: null,
         TFA_Required: null,
         ADAPTIVE_LOGIN: {
           userIdentifier: user.email,
+          adaptiveAccessToken: adaptiveToken,
         },
-        RESET_PASSWORD: false,
+        RESET_PASSWORD: {
+          passwordResetAccessToken: null,
+          userIdentifier: null,
+        },
       };
     }
 
-    // Normal login without TFA
-    if (!hasActiveTfa && !result.needPasswordReset) {
+    if (result.needPasswordReset) {
+      const passwordResetToken = jwtUtils.signAccessToken(
+        session.id,
+        user.role,
+        'passwordReset'
+      );
+
+      return {
+        TFA_NOT_Required: null,
+        TFA_Required: null,
+        ADAPTIVE_LOGIN: null,
+        RESET_PASSWORD: {
+          passwordResetAccessToken: passwordResetToken,
+          userIdentifier: user.email,
+        },
+      };
+    }
+
+    if (!hasActiveTfa) {
       const accessToken = jwtUtils.signAccessToken(session.id, user.role);
       return {
         TFA_NOT_Required: {
@@ -198,11 +199,13 @@ class AuthService extends BaseService {
         },
         TFA_Required: null,
         ADAPTIVE_LOGIN: null,
-        RESET_PASSWORD: false,
+        RESET_PASSWORD: {
+          passwordResetAccessToken: null,
+          userIdentifier: null,
+        },
       };
     }
 
-    // TFA required
     const challengeToken = jwtUtils.signAccessToken(
       session.id,
       user.role,
@@ -215,10 +218,12 @@ class AuthService extends BaseService {
         challengeToken,
       },
       ADAPTIVE_LOGIN: null,
-      RESET_PASSWORD: result.needPasswordReset,
+      RESET_PASSWORD: {
+        passwordResetAccessToken: null,
+        userIdentifier: null,
+      },
     };
   }
-
   async loginOut(userId: string, sessionId: string): Promise<void> {
     const session = await this.authRepository.findSessionBySessionId(sessionId);
     if (!session || session.userId !== userId) {
