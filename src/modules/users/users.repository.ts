@@ -218,7 +218,6 @@ class UserRepository extends BaseRepository {
       });
 
       if (!sessionId) {
-        // If we're already in a transaction, execute operations directly
         if (tx) {
           await db.user.update({
             where: {
@@ -235,7 +234,6 @@ class UserRepository extends BaseRepository {
             },
           });
         } else {
-          // Otherwise, create a new transaction
           await this.prisma.$transaction([
             this.prisma.user.update({
               where: {
@@ -266,7 +264,6 @@ class UserRepository extends BaseRepository {
           .filter((session) => session.id !== sessionId)
           .map((session: Session) => session.id);
 
-        // If we're already in a transaction, execute operations directly
         if (tx) {
           await db.user.update({
             where: {
@@ -285,7 +282,6 @@ class UserRepository extends BaseRepository {
             },
           });
         } else {
-          // Otherwise, create a new transaction
           await this.prisma.$transaction([
             this.prisma.user.update({
               where: {
@@ -507,6 +503,40 @@ class UserRepository extends BaseRepository {
         await this.prisma.user.update({
           where: { id: userId },
           data: { passwordResetAccessToken: accessToken },
+        });
+      }
+    );
+  }
+
+  async findAndDeletePasswordResetAccessToken(
+    accessToken: string,
+    tx?: PrismaTransactionClient
+  ): Promise<User> {
+    return this.execute(
+      'find and delete password Reset Access Token',
+      async () => {
+        const db = tx || this.prisma;
+        const token = await db.user.findFirstOrThrow({
+          where: { passwordResetAccessToken: accessToken },
+        });
+
+        if (token) {
+          await db.user.update({
+            where: {
+              id: token.id,
+            },
+            data: {
+              passwordResetAccessToken: '',
+            },
+          });
+          return token;
+        }
+        throw new AppError({
+          message: ErrorCodes.AUTH.INVALID_VERIFICATION_TOKEN.message,
+          statusCode: ErrorCodes.AUTH.INVALID_VERIFICATION_TOKEN.statusCode,
+          isOperational: true,
+          isUnExpectedError: false,
+          code: ErrorCodes.AUTH.INVALID_VERIFICATION_TOKEN.code,
         });
       }
     );

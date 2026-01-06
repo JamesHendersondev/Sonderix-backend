@@ -36,8 +36,9 @@ class AccountController extends BaseController {
     next
   ) => {
     try {
+      const authHeader = req.get('Authorization');
       const { token, password } = req.body;
-      await this.accountService.resetPassword(token, password);
+      await this.accountService.resetPassword(token, password, authHeader);
 
       this.response(res, 'S-ACCOUNT.PASSWORD_RESET_COMPLETED', undefined, {
         delRefreshToken: true,

@@ -5,6 +5,7 @@ import emailQueue from '@/lib/queue';
 import { UserGuardService } from '@/modules/users/user-guard.service';
 import { UserRepository } from '@/modules/users/users.repository';
 import { BaseService } from '@/shared/utils/base-service';
+import * as jwtUtils from '@/shared/utils/jwt';
 import * as passwordUtils from '@/shared/utils/password';
 import * as tokenUtils from '@/shared/utils/verification-token';
 
@@ -40,24 +41,50 @@ class AccountService extends BaseService {
   }
 
   async resetPassword(
-    verificationToken: string,
-    newPassword: string
+    verificationToken?: string,
+    newPassword?: string,
+    authHeader?: string
   ): Promise<void> {
-    const hashedToken = tokenUtils.hashToken(verificationToken);
-    await prisma.$transaction(async (tx) => {
-      const user = await this.userRepository.findAndDeleteToken(
-        hashedToken,
-        ['PASSWORD_RESET'],
-        tx
-      );
-      const hashedPassword = await passwordUtils.hashPassword(newPassword);
-      await this.userRepository.updateUserPassword(
-        user.userId,
-        hashedPassword,
-        undefined,
-        tx
-      );
-    });
+    if (authHeader && newPassword) {
+      const token = authHeader.split(' ')[1];
+      const userPayload = jwtUtils.verifyAccessToken(token);
+
+      if (userPayload.token_type !== 'passwordReset') {
+        this.error('E-AUTH.INVALID_TOKEN');
+      }
+
+      await prisma.$transaction(async (tx) => {
+        const { id } =
+          await this.userRepository.findAndDeletePasswordResetAccessToken(
+            token,
+            tx
+          );
+        const hashedPassword = await passwordUtils.hashPassword(newPassword);
+
+        await this.userRepository.updateUserPassword(
+          id,
+          hashedPassword,
+          undefined,
+          tx
+        );
+      });
+    } else if (verificationToken && newPassword) {
+      const hashedToken = tokenUtils.hashToken(verificationToken);
+      await prisma.$transaction(async (tx) => {
+        const user = await this.userRepository.findAndDeleteToken(
+          hashedToken,
+          ['PASSWORD_RESET'],
+          tx
+        );
+        const hashedPassword = await passwordUtils.hashPassword(newPassword);
+        await this.userRepository.updateUserPassword(
+          user.userId,
+          hashedPassword,
+          undefined,
+          tx
+        );
+      });
+    }
   }
 }
 
