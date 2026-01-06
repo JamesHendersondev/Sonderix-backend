@@ -1,6 +1,7 @@
 import { faker } from '@faker-js/faker';
 import jwt from 'jsonwebtoken';
 import { authenticator } from 'otplib';
+import type { Response } from 'supertest';
 import request from 'supertest';
 import getToken from 'tests/utils/emailQueue.utils';
 import { describe, expect, it } from 'vitest';
@@ -29,20 +30,15 @@ describe('Auth registration | POST /register', () => {
     const res = await request(app).post(`${BASE_URL}/auth/register`).send(body);
     validateResponse(res, 'S-AUTH.REGISTER');
   });
-
   it('should return 409 Conflict when email is already taken', async () => {
     const body = makeRegisterBody();
     const res = await request(app).post(`${BASE_URL}/auth/register`).send(body);
-
     validateResponse(res, 'S-AUTH.REGISTER');
-
     const res_2 = await request(app)
       .post(`${BASE_URL}/auth/register`)
       .send(body);
-
     validateResponse(res_2, 'E-USER.USER_ALREADY_EXISTS');
   });
-
   it('should return 400 Bad Request for invalid email', async () => {
     const body = makeRegisterBody();
     const res = await request(app).post(`${BASE_URL}/auth/register`).send({
@@ -55,229 +51,173 @@ describe('Auth registration | POST /register', () => {
     });
   });
 });
-
 // ----------------------------------------------------------
-
 describe('Auth Verification | GET /verify-email', () => {
   it("should verify a user's email with a valid token", async () => {
     const body = makeRegisterBody();
     const res = await request(app).post(`${BASE_URL}/auth/register`).send(body);
-
     validateResponse(res, 'S-AUTH.REGISTER');
-
     const token = await getToken(body.email, 'send-verification-email');
-
     const verifyEmailAddress = await request(app)
       .get(`${BASE_URL}/auth/verify-email`)
       .query({
         token,
       });
-
     validateResponse(verifyEmailAddress, 'S-AUTH.EMAIL_VERIFIED');
   });
-
   it('should return an error for a used token', async () => {
     const body = makeRegisterBody();
     const res = await request(app).post(`${BASE_URL}/auth/register`).send(body);
-
     validateResponse(res, 'S-AUTH.REGISTER');
-
     const token = await getToken(body.email, 'send-verification-email');
-
     const res_2 = await request(app)
       .get(`${BASE_URL}/auth/verify-email`)
       .query({
         token,
       });
-
     validateResponse(res_2, 'S-AUTH.EMAIL_VERIFIED');
-
     const res_3 = await request(app)
       .get(`${BASE_URL}/auth/verify-email`)
       .query({
         token,
       });
-
     validateResponse(res_3, 'E-AUTH.INVALID_VERIFICATION_TOKEN');
   });
-
   it('should return an error for an invalid token', async () => {
     const res = await request(app).get(`${BASE_URL}/auth/verify-email`).query({
       token: 'qZwCplRNK1E-8oMqP4V75GcWjpmJmcTsGidSFWE3wZk',
     });
-
     validateResponse(res, 'E-AUTH.INVALID_VERIFICATION_TOKEN');
   });
-
   it('should return an error for a expired token', async () => {
     const body = makeRegisterBody();
     const res = await request(app).post(`${BASE_URL}/auth/register`).send(body);
-
     validateResponse(res, 'S-AUTH.REGISTER');
-
     const token = await getToken(body.email, 'send-verification-email');
-
     await expireEmailVerificationTokens(body.email);
-
     const res_2 = await request(app)
       .get(`${BASE_URL}/auth/verify-email`)
       .query({
         token,
       });
-
     validateResponse(res_2, 'E-AUTH.VERIFICATION_TOKEN_EXPIRED');
   });
 });
-
 // ----------------------------------------------------------
-
 describe('Auth Login | POST /auth/login', () => {
   it('should fail if user is not verified', async () => {
     const body = makeRegisterBody();
-
     const res = await request(app).post(`${BASE_URL}/auth/register`).send(body);
-
     validateResponse(res, 'S-AUTH.REGISTER');
-
     const res_2 = await loginUser(body);
-
     validateResponse(res_2, 'E-AUTH.EMAIL_NOT_VERIFIED');
   });
-
   it('should log in a verified user and return a JWT', async () => {
     const body = makeRegisterBody();
     const res = await request(app).post(`${BASE_URL}/auth/register`).send(body);
-
     validateResponse(res, 'S-AUTH.REGISTER');
-
     const token = await getToken(body.email, 'send-verification-email');
-
     await request(app).get(`${BASE_URL}/auth/verify-email`).query({ token });
-
     const res_2 = await loginUser(body);
-
     validateResponse(res_2, 'S-AUTH.LOGIN_SUCCESS');
   });
-
   it('should return a 2FA challenge for a user with 2FA enabled', async () => {
     const body = makeRegisterBody();
     const res = await request(app).post(`${BASE_URL}/auth/register`).send(body);
-
     validateResponse(res, 'S-AUTH.REGISTER');
-
     const token = await getToken(body.email, 'send-verification-email');
-
     const res_2 = await request(app)
       .get(`${BASE_URL}/auth/verify-email`)
       .query({ token });
-
     validateResponse(res_2, 'S-AUTH.EMAIL_VERIFIED');
-
     await upsertUserAuthenticator(body.email, 'test123', 'test123');
-
     await request(app).get(`${BASE_URL}/auth/verify-email`).query({ token });
-
     const res_3 = await loginUser(body);
-
     validateResponse(res_3, 'S-AUTH.LOGIN_TFA_REQUIRED');
   });
+  it('should return a account Locked Error', async () => {
+    const user = await createTestAccount();
+    let recentResponse: Response = {} as Response;
+    for (let i = 0; i <= 10; i++) {
+      const res = await loginUser({
+        email: user.email,
+        password: makeRegisterBody().password,
+      });
+      recentResponse = res;
+    }
+    validateResponse(recentResponse, 'E-AUTH.ACCOUNT_LOCKED');
+  });
 });
-
 describe('Resend Verification | POST /auth/resend-verification', () => {
   it('should resend the verification email for an unverified user', async () => {
     const body = makeRegisterBody();
-
     const res = await request(app).post(`${BASE_URL}/auth/register`).send(body);
-
     validateResponse(res, 'S-AUTH.REGISTER');
-
     const tokensBefore = await getToken(
       body.email,
       'send-verification-email',
       true
     );
-
     expect(tokensBefore).not.toBeUndefined();
     expect(tokensBefore?.length).toBe(1);
-
     const res_2 = await request(app)
       .post(`${BASE_URL}/auth/resend-verification`)
       .send({
         email: body.email,
       });
-
     validateResponse(res_2, 'S-AUTH.EMAIL_VERIFICATION_RESENT');
-
     const tokensAfter = await getToken(
       body.email,
       'send-verification-email',
       true
     );
-
     expect(tokensAfter).not.toBeUndefined();
     expect(tokensAfter?.length).toBe(2);
   });
-
   it('should return 409 Conflict if the user is already verified', async () => {
     const body = makeRegisterBody();
-
     const res = await request(app).post(`${BASE_URL}/auth/register`).send(body);
-
     validateResponse(res, 'S-AUTH.REGISTER');
-
     const token = await getToken(body.email, 'send-verification-email');
-
     const verifyEmailAddress = await request(app)
       .get(`${BASE_URL}/auth/verify-email`)
       .query({
         token,
       });
-
     validateResponse(verifyEmailAddress, 'S-AUTH.EMAIL_VERIFIED');
-
     const resendEmail = await request(app)
       .post(`${BASE_URL}/auth/resend-verification`)
       .send({
         email: body.email,
       });
-
     validateResponse(resendEmail, 'E-AUTH.EMAIL_ALREADY_VERIFIED');
   });
-
   it('should return 404 Saying User Not Found', async () => {
     const res = await request(app)
       .post(`${BASE_URL}/auth/resend-verification`)
       .send({
         email: faker.internet.email(),
       });
-
     validateResponse(res, 'E-USER.USER_NOT_FOUND');
   });
 });
-
 describe('Session', () => {
   it('List and Identify Current Session', async () => {
     const user = await createTestAccount();
-
     const res = await loginUser({
       email: user.email,
       password: user.password,
     });
-
     validateResponse(res, 'S-AUTH.LOGIN_SUCCESS');
-
     const res_2 = await request(app)
       .get(`${BASE_URL}/auth/sessions`)
       .set('Authorization', `Bearer ${user.accessToken}`)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie);
-
     const decodeJwt = jwt.decode(user.accessToken) as jwt.JwtPayload & {
       sid: string;
     };
-
     validateResponse(res_2, 'S-AUTH.SESSIONS_LISTED');
-
     expect(res_2.body.data.sessions.length).toBe(2);
     expect(
       res_2.body.data.sessions.filter(
@@ -285,39 +225,29 @@ describe('Session', () => {
       )[0].id
     ).toEqual(decodeJwt.sid);
   });
-
   it('Verify a user can revoke one of their other sessions.', async () => {
     const user = await createTestAccount();
-
     const res = await loginUser({
       email: user.email,
       password: user.password,
     });
-
     validateResponse(res, 'S-AUTH.LOGIN_SUCCESS');
-
     const { id } = await findUserSession(user.email);
-
     const sessionDel = await request(app)
       .delete(`${BASE_URL}/auth/sessions/${id}`)
       .set('Authorization', `Bearer ${user.accessToken}`)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie);
-
     validateResponse(sessionDel, 'S-AUTH.SESSION_REVOKED');
-
     const session = await request(app)
       .get(`${BASE_URL}/auth/sessions`)
       .set('Authorization', `Bearer ${user.accessToken}`)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie);
-
     const decodeJwt = jwt.decode(user.accessToken) as jwt.JwtPayload & {
       sid: string;
     };
-
     validateResponse(session, 'S-AUTH.SESSIONS_LISTED');
-
     expect(session.body.data.sessions.length).toBe(1);
     expect(
       session.body.data.sessions.filter(
@@ -325,44 +255,33 @@ describe('Session', () => {
       )[0].id
     ).toEqual(decodeJwt.sid);
   });
-
   it('Verify the "panic button" functionality.', async () => {
     const user = await createTestAccount();
-
     const res = await loginUser({
       email: user.email,
       password: user.password,
     });
-
     validateResponse(res, 'S-AUTH.LOGIN_SUCCESS');
-
     const res_2 = await loginUser({
       email: user.email,
       password: user.password,
     });
-
     validateResponse(res_2, 'S-AUTH.LOGIN_SUCCESS');
-
     const sessionsDel = await request(app)
       .post(`${BASE_URL}/auth/sessions/others`)
       .set('Authorization', `Bearer ${user.accessToken}`)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie);
-
     validateResponse(sessionsDel, 'S-AUTH.OTHER_SESSIONS_REVOKED');
-
     const session = await request(app)
       .get(`${BASE_URL}/auth/sessions`)
       .set('Authorization', `Bearer ${user.accessToken}`)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Cookie', user.csrfCookie);
-
     validateResponse(session, 'S-AUTH.SESSIONS_LISTED');
-
     const decodeJwt = jwt.decode(user.accessToken) as jwt.JwtPayload & {
       sid: string;
     };
-
     expect(session.body.data.sessions.length).toBe(1);
     expect(
       session.body.data.sessions.filter(
@@ -370,32 +289,24 @@ describe('Session', () => {
       )[0].id
     ).toEqual(decodeJwt.sid);
   });
-
   it('Verify the "Refreshing" Refresh Token (Rotation) functionality.', async () => {
     const user = await createTestAccount();
-
     const res = await request(app)
       .post(`${BASE_URL}/auth/refresh`)
       .set('Cookie', `${user.refreshTokenCookie}; ${user.csrfCookie}`)
       .set('X-CSRF-Token', user.accessToken);
-
     validateResponse(res, 'S-AUTH.SESSION_REFRESHED');
   });
-
   it('Verify the "Refreshing" Refresh Token Error.', async () => {
     const user = await createTestAccount();
-
     const res = await request(app)
       .post(`${BASE_URL}/auth/refresh`)
       .set('Cookie', user.csrfCookie)
       .set('X-CSRF-Token', user.accessToken);
-
     validateResponse(res, 'E-AUTH.REFRESH_TOKEN_NOT_FOUND');
   });
-
   it('Verify the "Refreshing" Refresh Token Error by sending Invalid Refresh Token', async () => {
     const user = await createTestAccount();
-
     const res = await request(app)
       .post(`${BASE_URL}/auth/refresh`)
       .set(
@@ -403,28 +314,20 @@ describe('Session', () => {
         `refresh_token=4JqroV_RupQ_2NMWKg532Vpia5xvqjPMEVbhw9TaDqw; ${user.csrfCookie}`
       )
       .set('X-CSRF-Token', user.accessToken);
-
     validateResponse(res, 'E-AUTH.SESSION_NOT_FOUND');
   });
-
   it('verify 2fa', async () => {
     const user = await createTestAccount();
-
     const cookieHeader = `${user.refreshTokenCookie}; ${user.csrfCookie}`;
-
     const res = await request(app)
       .post(`${BASE_URL}/tfa/setup`)
       .set('Authorization', `Bearer ${user.accessToken}`)
       .set('Cookie', cookieHeader)
       .set('X-CSRF-Token', user.csrfToken);
-
     validateResponse(res, 'S-TFA.SETUP_INITIATED');
-
     //--
-
     const secret = res.body.data.manualEntryCode as string;
     const token = authenticator.generate(secret);
-
     const res_2 = await request(app)
       .post(`${BASE_URL}/tfa/enable`)
       .set('Authorization', `Bearer ${user.accessToken}`)
@@ -433,24 +336,17 @@ describe('Session', () => {
       .send({
         token: token,
       });
-
     validateResponse(res_2, 'S-TFA.SETUP_COMPLETED');
-
     // --
-
     const res_3 = await loginUser({
       email: user.email,
       password: user.password,
     });
-
     validateResponse(res_3, 'S-AUTH.LOGIN_TFA_REQUIRED');
-
     const token_2 = authenticator.generate(secret);
-
     const csrfRes = await getCsrfToken(
       res_3.body.data.challengeToken as string
     );
-
     const verify2Fa = await request(app)
       .post(`${BASE_URL}/auth/verify-2fa`)
       .set('Cookie', csrfRes.csrfCookie)
@@ -459,7 +355,6 @@ describe('Session', () => {
         challengeToken: res_3.body.data.challengeToken as string,
         tfaCode: token_2,
       });
-
     validateResponse(verify2Fa, 'S-AUTH.TFA_VERIFIED');
   });
 });

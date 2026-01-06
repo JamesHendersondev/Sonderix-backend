@@ -94,6 +94,23 @@ class AuthService extends BaseService {
     const user = await this.userGuardService.requireUser({ email: email });
 
     if (user.status === 'LOCKED') {
+      const token = tokenUtils.generateToken();
+      const hashedToken = tokenUtils.hashToken(token);
+
+      await this.userRepository.createVerificationToken({
+        userID: user.id,
+        email: user.email,
+        token: hashedToken,
+        purpose: 'ADAPTIVE_OTP',
+      });
+
+      await emailQueue.add('Adaptive-Email-Verification', {
+        email: user.email,
+        name: user.name,
+        token: token,
+        _meta: { requestId: reqID },
+      });
+
       this.error('E-AUTH.ACCOUNT_LOCKED');
     }
 
@@ -120,6 +137,7 @@ class AuthService extends BaseService {
     const hashedRefreshToken = cryptoModel.hmacHash(refreshToken);
 
     const country = getCountryFromIp(ip);
+
     const session = await this.authRepository.createSession(
       user.id,
       hashedRefreshToken,
@@ -130,6 +148,7 @@ class AuthService extends BaseService {
     );
 
     const allSessions = await this.authRepository.findSessionsByUserId(user.id);
+
     const isCountryMissMatch =
       allSessions && allSessions.length >= 1
         ? (() => {
