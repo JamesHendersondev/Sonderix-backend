@@ -193,21 +193,23 @@ class AuthRepository extends BaseRepository {
           },
         });
         if (user.failedLoginAttempts >= env.USER_MAX_LOGIN_COUNT) {
-          const lockedUser = await tx.user.update({
-            where: { id: userId },
-            data: {
-              status: 'TEMP_LOCKED',
-              statusChangeTime: currentTime,
-              failedLoginTry: {
-                increment: 1,
+          const updateResult: { failedLoginTry: number } = await tx.user.update(
+            {
+              where: { id: userId },
+              data: {
+                status: 'TEMP_LOCKED',
+                statusChangeTime: currentTime,
+                failedLoginTry: {
+                  increment: 1,
+                },
               },
-            },
-            select: { failedLoginTry: true },
-          });
+              select: { failedLoginTry: true },
+            }
+          );
 
           return {
             time: currentTime.toISOString(),
-            failedLoginTry: lockedUser.failedLoginTry,
+            failedLoginTry: updateResult.failedLoginTry,
           };
         }
 
