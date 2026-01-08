@@ -357,6 +357,7 @@ router.post(
  *               properties:
  *                 message:
  *                   type: string
+ *                   example: Verification email has been sent successfully
  *       '400':
  *         description: Request failed validation.
  *         content:
@@ -371,6 +372,12 @@ router.post(
  *               $ref: '#/components/schemas/ErrorResponse'
  *       '409':
  *         description: The associated account is already verified.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ *       '429':
+ *         description: Too many requests. Rate limit exceeded.
  *         content:
  *           application/json:
  *             schema:
