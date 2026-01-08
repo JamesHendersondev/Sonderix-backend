@@ -72,7 +72,7 @@ const successCodes = {
       },
     },
     LOGIN_TFA_REQUIRED: {
-      code: 'LOGIN_TFA_CHALLENGE_ISSUED',
+      code: 'LOGIN_TFA_REQUIRED',
       message:
         'Password verified. Please complete the second factor authentication.',
       statusCode: 200,
