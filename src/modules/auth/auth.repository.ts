@@ -150,7 +150,7 @@ class AuthRepository extends BaseRepository {
           userId,
         },
         orderBy: {
-          last_used_at: 'desc',
+          lastUsedAt: 'desc',
         },
       });
     });

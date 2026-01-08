@@ -541,15 +541,18 @@ class AuthService extends BaseService {
       if (err instanceof AppError) {
         throw err;
       }
-      const original = err instanceof Error ? err : new Error(String(err));
+      const original: Error =
+        err instanceof Error ? err : new Error(String(err));
+
+      const unexpectedError = ErrorCodes.GENERAL.UNEXPECTED_ERROR;
 
       throw new AppError({
-        message: ErrorCodes.GENERAL.UNEXPECTED_ERROR.message,
-        statusCode: ErrorCodes.GENERAL.UNEXPECTED_ERROR.statusCode,
+        message: unexpectedError.message,
+        statusCode: unexpectedError.statusCode,
         isOperational: false,
         originalError: original,
         isUnExpectedError: true,
-        code: ErrorCodes.GENERAL.UNEXPECTED_ERROR.code,
+        code: unexpectedError.code,
         operation: 'AuthService.verifyTfaLogin',
       });
     }
@@ -689,7 +692,7 @@ class AuthService extends BaseService {
           id: session.id,
           ipAddress: session.ipAddress,
           device: result,
-          lastUsedAt: session.last_used_at,
+          lastUsedAt: session.lastUsedAt,
           isCurrent: currentSessionId === session.id ? true : false,
         });
       });
