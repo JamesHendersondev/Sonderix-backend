@@ -503,6 +503,78 @@ describe('validating Account security system', () => {
     validateResponse(recentResponse, 'E-AUTH.FULL_VERIFICATION_REQUIRED');
   });
 
+  it('Restoring Full Locked Account that does not have TOTP with resending Token', async () => {
+    // get the account Locked
+    const user = await createTestAccount();
+
+    let recentResponse: Response = {} as Response;
+
+    for (let i = 0; i <= 8; i++) {
+      const res = await loginUser({
+        email: user.email,
+        password: makeRegisterBody().password,
+      });
+
+      recentResponse = res;
+    }
+
+    validateResponse(recentResponse, 'E-AUTH.FULL_VERIFICATION_REQUIRED');
+
+    const oldToken = await getToken(user.email, 'Adaptive-Email-Verification');
+
+    const resendToken = await request(app)
+      .post(`${BASE_URL}/auth/resend-verification`)
+      .set('X-CSRF-Token', user.csrfToken)
+      .set('Cookie', user.csrfCookie)
+      .send({
+        email: user.email,
+        type: 'AdaptiveEmailVerification',
+      });
+
+    validateResponse(resendToken, 'S-AUTH.ACCOUNT_LOCK_STATUS_CHECK');
+
+    const token = await getToken(user.email, 'Adaptive-Email-Verification');
+
+    if (oldToken === token) {
+      throw new Error('Both Tokens are Same.');
+    }
+
+    // from the sent Email verify the account
+    const res = await request(app).get(`${BASE_URL}/auth/verify-email`).query({
+      token,
+    });
+
+    validateResponse(res, 'S-AUTH.PASSWORD_RESET_REQUIRED');
+
+    // from now the server will force user to reset the password. next reset the password from given temp JWT token.
+
+    const csrfRes = await getCsrfToken(
+      res.body.data.passwordResetAccessToken as string
+    );
+
+    const password = genPassword();
+
+    const resetPassword = await request(app)
+      .post(`${BASE_URL}/account/reset-password`)
+      .set('Authorization', `Bearer ${res.body.data.passwordResetAccessToken}`)
+      .set('X-CSRF-Token', csrfRes.csrfToken)
+      .set('Cookie', csrfRes.csrfCookie)
+      .send({
+        password,
+      });
+
+    validateResponse(resetPassword, 'S-ACCOUNT.PASSWORD_RESET_COMPLETED');
+
+    // now try to login with new password
+
+    const resLogin = await loginUser({
+      email: user.email,
+      password,
+    });
+
+    validateResponse(resLogin, 'S-AUTH.LOGIN_SUCCESS');
+  });
+
   it('Restoring Full Locked Account that does not have TOTP', async () => {
     // get the account Locked
     const user = await createTestAccount();
