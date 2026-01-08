@@ -265,14 +265,6 @@ class AuthService extends BaseService {
           tx
         );
 
-      console.log(
-        '\x1b[1;32m' + '='.repeat(process.stdout.columns || 80) + '\x1b[0m'
-      );
-      console.log(userId, purpose, unconfirmedEmail, user);
-      console.log(
-        '\x1b[1;31m' + '-'.repeat(process.stdout.columns || 80) + '\x1b[0m'
-      );
-
       if (purpose === 'EMAIL_CHANGE_VERIFICATION') {
         if (!unconfirmedEmail) {
           this.error('E-USER.NEW_EMAIL_NOT_FOUND');

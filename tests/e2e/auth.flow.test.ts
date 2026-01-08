@@ -2,7 +2,6 @@ import { faker } from '@faker-js/faker';
 import jwt from 'jsonwebtoken';
 import { authenticator } from 'otplib';
 import request from 'supertest';
-// import type { Response } from 'supertest';
 import getToken from 'tests/utils/emailQueue.utils';
 import { describe, expect, it } from 'vitest';
 

@@ -108,7 +108,6 @@ const ErrorCodes = {
       message:
         'Access token is missing. A refresh token is present, please refresh your session.',
     },
-
     INVALID_OTP: {
       code: 'INVALID_OTP',
       statusCode: 401,
