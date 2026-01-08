@@ -72,7 +72,7 @@ const successCodes = {
       },
     },
     LOGIN_TFA_REQUIRED: {
-      code: 'LOGIN_TFA_CHALLENGE_ISSUED',
+      code: 'LOGIN_TFA_REQUIRED',
       message:
         'Password verified. Please complete the second factor authentication.',
       statusCode: 200,
@@ -83,11 +83,14 @@ const successCodes = {
         },
       },
     },
-    LOGIN_ADAPTIVE_REQUIRED: {
-      code: 'LOGIN_ADAPTIVE_CHALLENGE_ISSUED',
-      message:
-        'Password verified. For your security, we detected a suspicious login attempt. Please complete the second step of Adaptive Authentication by entering the 6-digit code sent to your email address.',
-      statusCode: 200,
+    FULL_VERIFICATION_REQUIRED: {
+      code: 'FULL_VERIFICATION_REQUIRED',
+      message: `
+    Your account has been locked due to multiple failed login attempts or suspicious activity.
+    To regain access, please click the confirmation link we sent to your email,
+    or if you have 2FA enabled, use your TOTP code.
+  `,
+      statusCode: 423,
       sendFields: {
         data: {
           adaptiveOtpRequired:
@@ -108,6 +111,19 @@ const successCodes = {
       statusCode: 200,
       sendFields: {
         accessToken: 'The JWT access token.',
+      },
+    },
+    PASSWORD_RESET_REQUIRED: {
+      code: 'PASSWORD_RESET_REQUIRED',
+      message:
+        'Password reset is required to continue. Please reset your password to proceed.',
+      statusCode: 200,
+      sendFields: {
+        passwordResetRequired:
+          'Boolean indicating password reset is required (true).',
+        passwordResetAccessToken:
+          'Temporary JWT token for password reset verification.',
+        userIdentifier: 'User email address for password reset.',
       },
     },
     EMAIL_VERIFICATION_RESENT: {
@@ -150,6 +166,12 @@ const successCodes = {
       code: 'ALL_OTHER_SESSIONS_REVOKED',
       message: 'All other active user sessions were revoked successfully.',
       statusCode: 200,
+    },
+    ACCOUNT_LOCK_STATUS_CHECK: {
+      code: 'ACCOUNT_LOCK_STATUS_CHECK',
+      statusCode: 200,
+      message:
+        'If your account had been locked, a verification link would have been sent to your registered email.',
     },
   },
 

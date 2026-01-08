@@ -1,5 +1,5 @@
 import type { Session } from '@prisma/client';
-import { addSeconds, isAfter, isBefore } from 'date-fns';
+import { addSeconds, differenceInMinutes, isAfter, isBefore } from 'date-fns';
 import { inject, injectable } from 'tsyringe';
 import { UAParser } from 'ua-parser-js';
 
@@ -17,6 +17,8 @@ import type {
 import { UserGuardService } from '@/modules/users/user-guard.service';
 import { UserRepository } from '@/modules/users/users.repository';
 import ErrorCodes from '@/shared/constants/error-codes';
+import { TOKEN_EXPIRATION } from '@/shared/constants/expiration';
+import accountSecurity from '@/shared/utils/accountSecurity';
 import AppError from '@/shared/utils/api-error';
 import { BaseService } from '@/shared/utils/base-service';
 import * as cryptoModel from '@/shared/utils/crypto';
@@ -31,6 +33,10 @@ interface LoginSuccessResult {
     refreshToken: string;
     refreshExpires: Date;
   } | null;
+  RESET_PASSWORD: {
+    userIdentifier: string | null;
+    passwordResetAccessToken: string | null;
+  };
   TFA_Required: {
     challengeToken: string;
   } | null;
@@ -62,7 +68,9 @@ class AuthService extends BaseService {
 
     const token = tokenUtils.generateToken();
     const hashedToken = tokenUtils.hashToken(token);
-    const verificationExpires = new Date(Date.now() + 1000 * 60 * 60 * 24);
+    const verificationExpires = new Date(
+      Date.now() + TOKEN_EXPIRATION.EMAIL_VERIFICATION
+    );
 
     const user = await this.userRepository.createUserWithVerificationToken({
       name: data.name,
@@ -91,75 +99,73 @@ class AuthService extends BaseService {
     ip: string,
     reqID: string
   ): Promise<LoginSuccessResult> {
-    const user = await this.userGuardService.requireUser({ email: email });
+    const user = await this.userGuardService.requireUser({ email });
 
     if (user.status === 'LOCKED') {
-      this.error('E-AUTH.ACCOUNT_LOCKED');
+      return {
+        TFA_NOT_Required: null,
+        TFA_Required: null,
+        ADAPTIVE_LOGIN: {
+          userIdentifier: user.email,
+        },
+        RESET_PASSWORD: {
+          passwordResetAccessToken: null,
+          userIdentifier: null,
+        },
+      };
+    }
+
+    if (user.status === 'TEMP_LOCKED' && user.statusChangeTime) {
+      const minutesSinceLock = differenceInMinutes(
+        new Date(),
+        user.statusChangeTime
+      );
+
+      if (minutesSinceLock <= 10) {
+        throw new AppError({
+          message: ErrorCodes.AUTH.TEMPORARY_LOCK.message,
+          statusCode: ErrorCodes.AUTH.TEMPORARY_LOCK.statusCode,
+          isOperational: true,
+          code: ErrorCodes.AUTH.TEMPORARY_LOCK.code,
+        });
+      }
     }
 
     if (!user.emailVerified) {
-      this.error('E-AUTH.EMAIL_NOT_VERIFIED');
+      throw new AppError({
+        message: ErrorCodes.AUTH.EMAIL_NOT_VERIFIED.message,
+        statusCode: ErrorCodes.AUTH.EMAIL_NOT_VERIFIED.statusCode,
+        isOperational: true,
+        code: ErrorCodes.AUTH.EMAIL_NOT_VERIFIED.code,
+      });
     }
 
-    const isValidPassword = await passwordUtils.comparePassword(
-      password,
-      user.hashedPassword
+    const checkSecurity = accountSecurity(
+      this.authRepository,
+      this.userRepository,
+      this.tfaRepository
     );
 
-    if (!isValidPassword) {
-      await this.userRepository.incrementFailedAttempts(user.id);
-      this.error('E-AUTH.INVALID_PASSWORD');
-    }
+    const result = await checkSecurity(user, ip, password, reqID);
 
     const authenticator = await this.tfaRepository.findAuthenticatorByUserId(
       user.id
     );
-    const hasActiveTfa = authenticator && authenticator.active ? true : false;
+    const hasActiveTfa = authenticator?.active ?? false;
 
     const refreshToken = cryptoModel.generateRefreshToken();
     const hashedRefreshToken = cryptoModel.hmacHash(refreshToken);
 
-    const country = getCountryFromIp(ip);
     const session = await this.authRepository.createSession(
       user.id,
       hashedRefreshToken,
       {
         address: ip,
-        country,
+        country: getCountryFromIp(ip),
       }
     );
 
-    const allSessions = await this.authRepository.findSessionsByUserId(user.id);
-    const isCountryMissMatch =
-      allSessions && allSessions.length >= 1
-        ? (() => {
-            if (!country || country === 'Unknown') {
-              return false;
-            }
-
-            const knownCountries = [
-              ...new Set(
-                allSessions
-                  .sort(
-                    (a, b) =>
-                      new Date(a.createdAt).getTime() -
-                      new Date(b.createdAt).getTime()
-                  )
-                  .slice(0, 5)
-                  .map((session) => session.ipCountry)
-                  .filter((c) => c && c !== 'Unknown')
-              ),
-            ];
-
-            if (knownCountries.length === 0) {
-              return false;
-            }
-
-            return !knownCountries.includes(country);
-          })()
-        : null;
-
-    if (!hasActiveTfa && isCountryMissMatch) {
+    if (result.isCountryMismatch && !hasActiveTfa) {
       const token = tokenUtils.generateToken();
       const hashedToken = tokenUtils.hashToken(token);
 
@@ -183,10 +189,37 @@ class AuthService extends BaseService {
         ADAPTIVE_LOGIN: {
           userIdentifier: user.email,
         },
+        RESET_PASSWORD: {
+          passwordResetAccessToken: null,
+          userIdentifier: null,
+        },
       };
     }
 
-    if (!hasActiveTfa && !isCountryMissMatch) {
+    if (result.needPasswordReset) {
+      const passwordResetToken = jwtUtils.signAccessToken(
+        session.id,
+        user.role,
+        'passwordReset'
+      );
+
+      await this.userRepository.updatePasswordResetAccessToken(
+        user.id,
+        passwordResetToken
+      );
+
+      return {
+        TFA_NOT_Required: null,
+        TFA_Required: null,
+        ADAPTIVE_LOGIN: null,
+        RESET_PASSWORD: {
+          passwordResetAccessToken: passwordResetToken,
+          userIdentifier: user.email,
+        },
+      };
+    }
+
+    if (!hasActiveTfa) {
       const accessToken = jwtUtils.signAccessToken(session.id, user.role);
       return {
         TFA_NOT_Required: {
@@ -196,6 +229,10 @@ class AuthService extends BaseService {
         },
         TFA_Required: null,
         ADAPTIVE_LOGIN: null,
+        RESET_PASSWORD: {
+          passwordResetAccessToken: null,
+          userIdentifier: null,
+        },
       };
     }
 
@@ -205,14 +242,16 @@ class AuthService extends BaseService {
       'temporary'
     );
 
-    await this.userRepository.resetFailedAttempts(user.id);
-
     return {
       TFA_NOT_Required: null,
       TFA_Required: {
         challengeToken,
       },
       ADAPTIVE_LOGIN: null,
+      RESET_PASSWORD: {
+        passwordResetAccessToken: null,
+        userIdentifier: null,
+      },
     };
   }
 
@@ -225,13 +264,20 @@ class AuthService extends BaseService {
     await cacheRepository.clearSessionCache(session.id);
   }
 
-  async verifyEmail(token: string): Promise<void> {
+  async verifyEmailWithToken(
+    token: string,
+    ip: string
+  ): Promise<{
+    passwordResetAccessToken: string | null;
+    userIdentifier: string | null;
+  }> {
     const hashedToken = tokenUtils.hashToken(token);
-    await prisma.$transaction(async (tx) => {
-      const { userId, purpose, unconfirmedEmail } =
+
+    return await prisma.$transaction(async (tx) => {
+      const { userId, purpose, unconfirmedEmail, user } =
         await this.userRepository.findAndDeleteToken(
           hashedToken,
-          ['EMAIL_VERIFICATION', 'EMAIL_CHANGE_VERIFICATION'],
+          ['EMAIL_VERIFICATION', 'EMAIL_CHANGE_VERIFICATION', 'ADAPTIVE_OTP'],
           tx
         );
 
@@ -246,10 +292,131 @@ class AuthService extends BaseService {
       if (purpose === 'EMAIL_VERIFICATION') {
         await this.userRepository.updateVerificationState(userId, tx);
       }
+
+      if (
+        purpose === 'ADAPTIVE_OTP' &&
+        (user.status == 'LOCKED' || user.status === 'TEMP_LOCKED')
+      ) {
+        await this.authRepository.resetFailedAttempts(user.id, true);
+
+        const refreshToken = cryptoModel.generateRefreshToken();
+        const hashedRefreshToken = cryptoModel.hmacHash(refreshToken);
+
+        const session = await this.authRepository.createSession(
+          user.id,
+          hashedRefreshToken,
+          {
+            address: ip,
+            country: getCountryFromIp(ip),
+          }
+        );
+
+        const passwordResetToken = jwtUtils.signAccessToken(
+          session.id,
+          user.role,
+          'passwordReset'
+        );
+
+        await this.userRepository.updatePasswordResetAccessToken(
+          user.id,
+          passwordResetToken
+        );
+
+        return {
+          passwordResetAccessToken: passwordResetToken,
+          userIdentifier: user.email,
+        };
+      }
+
+      return {
+        passwordResetAccessToken: null,
+        userIdentifier: null,
+      };
     });
   }
 
-  async resendVerificationEmail(email: string): Promise<void> {
+  async verifyEmailWithTotp(
+    email: string,
+    totp: string,
+    ip: string
+  ): Promise<{
+    passwordResetAccessToken: string | null;
+    userIdentifier: string | null;
+  }> {
+    const user = await this.userGuardService.requireUser({ email });
+
+    if (user.status !== 'LOCKED' && user.status !== 'TEMP_LOCKED') {
+      throw new AppError({
+        message: 'User account is not locked',
+        statusCode: 400,
+        isOperational: true,
+        code: 'USER_NOT_LOCKED',
+      });
+    }
+
+    const authenticator = await this.tfaRepository.findAuthenticatorByUserId(
+      user.id
+    );
+
+    if (
+      !authenticator ||
+      !authenticator.active ||
+      !authenticator.encryptedTotpSecret
+    ) {
+      throw new AppError({
+        message: ErrorCodes.AUTH.AUTHENTICATOR_NOT_FOUND.message,
+        statusCode: ErrorCodes.AUTH.AUTHENTICATOR_NOT_FOUND.statusCode,
+        isOperational: true,
+        code: ErrorCodes.AUTH.AUTHENTICATOR_NOT_FOUND.code,
+      });
+    }
+
+    const decryptedSecret = cryptoModel.decrypt(
+      authenticator.encryptedTotpSecret
+    );
+
+    const isValidTotp = verifyTotpToken(totp, decryptedSecret);
+
+    if (!isValidTotp) {
+      throw new AppError({
+        message: ErrorCodes.AUTH.INVALID_OTP.message,
+        statusCode: ErrorCodes.AUTH.INVALID_OTP.statusCode,
+        isOperational: true,
+        code: ErrorCodes.AUTH.INVALID_OTP.code,
+      });
+    }
+
+    await this.authRepository.resetFailedAttempts(user.id, true);
+
+    const refreshToken = cryptoModel.generateRefreshToken();
+    const hashedRefreshToken = cryptoModel.hmacHash(refreshToken);
+
+    const session = await this.authRepository.createSession(
+      user.id,
+      hashedRefreshToken,
+      {
+        address: ip,
+        country: getCountryFromIp(ip),
+      }
+    );
+
+    const passwordResetToken = jwtUtils.signAccessToken(
+      session.id,
+      user.role,
+      'passwordReset'
+    );
+
+    await this.userRepository.updatePasswordResetAccessToken(
+      user.id,
+      passwordResetToken
+    );
+
+    return {
+      passwordResetAccessToken: passwordResetToken,
+      userIdentifier: user.email,
+    };
+  }
+  async resendVerificationEmail(email: string, reqID: string): Promise<void> {
     const user = await this.userGuardService.requireUser({ email: email });
 
     if (user.emailVerified) {
@@ -270,6 +437,35 @@ class AuthService extends BaseService {
       email: user.email,
       name: user.name,
       token: token,
+      _meta: { requestId: reqID },
+    });
+  }
+
+  async resendAdaptiveVerificationEmail(
+    email: string,
+    reqID: string
+  ): Promise<void> {
+    const user = await this.userGuardService.requireUser({ email });
+
+    if (user.status !== 'LOCKED') {
+      this.error('E-AUTH.ACCOUNT_LOCK_STATUS_CHECK');
+    }
+
+    const token = tokenUtils.generateToken();
+    const hashedToken = tokenUtils.hashToken(token);
+
+    await this.userRepository.createVerificationToken({
+      userID: user.id,
+      email: user.email,
+      token: hashedToken,
+      purpose: 'ADAPTIVE_OTP',
+    });
+
+    await emailQueue.add('Adaptive-Email-Verification', {
+      email: user.email,
+      name: user.name,
+      token: token,
+      _meta: { requestId: reqID },
     });
   }
 
@@ -345,17 +541,18 @@ class AuthService extends BaseService {
       if (err instanceof AppError) {
         throw err;
       }
-      const original = err instanceof Error ? err : new Error(String(err));
+      const original: Error =
+        err instanceof Error ? err : new Error(String(err));
 
-      // BaseService.error doesn't typically accept originalError,
-      // so we use AppError explicitly for unexpected wrappers to preserve stack traces
+      const unexpectedError = ErrorCodes.GENERAL.UNEXPECTED_ERROR;
+
       throw new AppError({
-        message: ErrorCodes.GENERAL.UNEXPECTED_ERROR.message,
-        statusCode: ErrorCodes.GENERAL.UNEXPECTED_ERROR.statusCode,
+        message: unexpectedError.message,
+        statusCode: unexpectedError.statusCode,
         isOperational: false,
         originalError: original,
         isUnExpectedError: true,
-        code: ErrorCodes.GENERAL.UNEXPECTED_ERROR.code,
+        code: unexpectedError.code,
         operation: 'AuthService.verifyTfaLogin',
       });
     }
@@ -465,7 +662,6 @@ class AuthService extends BaseService {
       this.error('E-AUTH.REFRESH_TOKEN_NOT_FOUND');
     }
 
-    // Should not reach here based on logic, but for TS safety
     return this.error('E-AUTH.REFRESH_TOKEN_NOT_FOUND');
   }
 
@@ -496,7 +692,7 @@ class AuthService extends BaseService {
           id: session.id,
           ipAddress: session.ipAddress,
           device: result,
-          lastUsedAt: session.last_used_at,
+          lastUsedAt: session.lastUsedAt,
           isCurrent: currentSessionId === session.id ? true : false,
         });
       });

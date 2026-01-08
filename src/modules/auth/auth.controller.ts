@@ -7,7 +7,8 @@ import type {
   RegisterUserInputType,
   resendEmailInputType,
   verify2faType,
-  VerifyEmailInputType,
+  VerifyEmailGetType,
+  VerifyEmailPostType,
 } from '@/modules/auth/auth.dto';
 import { AuthService } from '@/modules/auth/auth.service';
 import type {
@@ -51,7 +52,7 @@ class AuthController extends BaseController {
     }
   };
 
-  public verifyEmail: TypedRequestHandler<VerifyEmailInputType> = async (
+  public verifyEmailGet: TypedRequestHandler<VerifyEmailGetType> = async (
     req,
     res,
     next
@@ -59,7 +60,52 @@ class AuthController extends BaseController {
     try {
       const { token } = req.query;
 
-      await this.authService.verifyEmail(token);
+      const results = await this.authService.verifyEmailWithToken(
+        token,
+        req.ip as string
+      );
+
+      if (results.passwordResetAccessToken && results.userIdentifier) {
+        const responseData = {
+          passwordResetRequired: true,
+          passwordResetAccessToken: results.passwordResetAccessToken,
+          userIdentifier: results.userIdentifier,
+        };
+
+        this.response(res, 'S-AUTH.PASSWORD_RESET_REQUIRED', responseData);
+        return;
+      }
+
+      this.response(res, 'S-AUTH.EMAIL_VERIFIED');
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  public verifyEmailPost: TypedRequestHandler<VerifyEmailPostType> = async (
+    req,
+    res,
+    next
+  ) => {
+    try {
+      const { totp, email } = req.body;
+
+      const results = await this.authService.verifyEmailWithTotp(
+        email,
+        totp,
+        req.ip as string
+      );
+
+      if (results.passwordResetAccessToken && results.userIdentifier) {
+        const responseData = {
+          passwordResetRequired: true,
+          passwordResetAccessToken: results.passwordResetAccessToken,
+          userIdentifier: results.userIdentifier,
+        };
+
+        this.response(res, 'S-AUTH.PASSWORD_RESET_REQUIRED', responseData);
+        return;
+      }
 
       this.response(res, 'S-AUTH.EMAIL_VERIFIED');
     } catch (error) {
@@ -74,6 +120,7 @@ class AuthController extends BaseController {
   ) => {
     try {
       const { email, password } = req.body;
+
       const loginResult = await this.authService.loginUser(
         email,
         password,
@@ -87,8 +134,23 @@ class AuthController extends BaseController {
           userIdentifier: loginResult.ADAPTIVE_LOGIN.userIdentifier,
         };
 
-        this.response(res, 'S-AUTH.LOGIN_ADAPTIVE_REQUIRED', responseData);
-      } else if (loginResult.TFA_Required) {
+        this.response(res, 'S-AUTH.FULL_VERIFICATION_REQUIRED', responseData);
+        return;
+      }
+
+      if (loginResult.RESET_PASSWORD.passwordResetAccessToken) {
+        const responseData = {
+          passwordResetRequired: true,
+          passwordResetAccessToken:
+            loginResult.RESET_PASSWORD.passwordResetAccessToken,
+          userIdentifier: loginResult.RESET_PASSWORD.userIdentifier,
+        };
+
+        this.response(res, 'S-AUTH.PASSWORD_RESET_REQUIRED', responseData);
+        return;
+      }
+
+      if (loginResult.TFA_Required) {
         const responseData: LoginTfaResponseDataType = {
           tfaRequired: true,
           challengeToken: loginResult.TFA_Required.challengeToken,
@@ -96,7 +158,9 @@ class AuthController extends BaseController {
 
         this.response(res, 'S-AUTH.LOGIN_TFA_REQUIRED', responseData);
         return;
-      } else if (loginResult.TFA_NOT_Required) {
+      }
+
+      if (loginResult.TFA_NOT_Required) {
         const responseData: LoginResponseDataType = {
           tfaRequired: false,
           accessToken: loginResult.TFA_NOT_Required.accessToken,
@@ -108,6 +172,7 @@ class AuthController extends BaseController {
             token: loginResult.TFA_NOT_Required.refreshToken,
           },
         });
+        return;
       }
     } catch (error) {
       next(error);
@@ -163,9 +228,18 @@ class AuthController extends BaseController {
     next
   ) => {
     try {
-      const { email } = req.body;
-      await this.authService.resendVerificationEmail(email);
-      this.response(res, 'S-AUTH.EMAIL_VERIFICATION_RESENT');
+      const { type, email } = req.body;
+      if (type === 'emailVerification') {
+        await this.authService.resendVerificationEmail(email, req.id as string);
+        this.response(res, 'S-AUTH.EMAIL_VERIFICATION_RESENT');
+      }
+      if (type === 'AdaptiveEmailVerification') {
+        await this.authService.resendAdaptiveVerificationEmail(
+          email,
+          req.id as string
+        );
+        this.response(res, 'S-AUTH.ACCOUNT_LOCK_STATUS_CHECK');
+      }
     } catch (error) {
       next(error);
     }

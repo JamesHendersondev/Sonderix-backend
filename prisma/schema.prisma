@@ -33,24 +33,28 @@ enum VerificationTokenPurpose {
 enum UserStatus {
   ACTIVE
   LOCKED
+  TEMP_LOCKED
   DISABLED
 }
 
 model User {
-  id                  String     @id @default(cuid())
-  name                String?
-  email               String     @unique
-  avatarUrl           String?
-  hashedPassword      String
-  unconfirmedEmail    String?
-  emailVerified       DateTime?
-  role                Role       @default(MEMBER)
-  createdAt           DateTime   @default(now())
-  updatedAt           DateTime   @updatedAt
-  stripeCustomerId    String?    @unique
-  status              UserStatus @default(ACTIVE)
-  failedLoginAttempts Int        @default(0)
-  lastFailedLoginAt   DateTime?
+  id                       String     @id @default(cuid())
+  name                     String?
+  email                    String     @unique
+  avatarUrl                String?
+  hashedPassword           String
+  unconfirmedEmail         String?
+  emailVerified            DateTime?
+  role                     Role       @default(MEMBER)
+  createdAt                DateTime   @default(now())
+  updatedAt                DateTime   @updatedAt
+  stripeCustomerId         String?    @unique
+  status                   UserStatus @default(ACTIVE)
+  statusChangeTime         DateTime?
+  failedLoginAttempts      Int        @default(0)
+  failedLoginTry           Int        @default(0)
+  lastFailedLoginAt        DateTime?
+  passwordResetAccessToken String?
 
   sessions          Session[]
   authenticator     Authenticator?
@@ -66,9 +70,9 @@ model Session {
   previousTokenConsumed   Boolean   @default(false) @map("prev_token_consumed")
   previousTokenGraceUntil DateTime? @map("prev_token_grace_until")
   rotationCounter         Int       @default(0) @map("rotation_counter")
-  issued_at               DateTime  @default(now())
+  issuedAt                DateTime  @default(now()) @map("issued_at")
+  lastUsedAt              DateTime  @default(now()) @map("last_used_at")
   expires                 DateTime
-  last_used_at            DateTime  @default(now())
   ipAddress               String
   userAgent               String?
   createdAt               DateTime  @default(now())

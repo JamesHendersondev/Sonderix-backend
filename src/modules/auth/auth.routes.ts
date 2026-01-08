@@ -115,8 +115,66 @@ router.post(
 router.get(
   '/verify-email',
   rateLimiterMiddleware('global'),
-  validate(validateSchema.verifyEmailSchema),
-  authController.verifyEmail.bind(authController)
+  validate(validateSchema.verifyEmailGetSchema),
+  authController.verifyEmailGet.bind(authController)
+);
+
+/**
+ * @openapi
+ * /auth/verify-email:
+ *   post:
+ *     tags:
+ *       - Auth
+ *     summary: Verify email with TOTP for locked accounts
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - email
+ *               - totp
+ *             properties:
+ *               email:
+ *                 type: string
+ *                 format: email
+ *                 description: User's email address
+ *               totp:
+ *                 type: string
+ *                 description: Time-based one-time password from authenticator
+ *     responses:
+ *       '200':
+ *         description: Email verified successfully with password reset required.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 passwordResetRequired:
+ *                   type: boolean
+ *                 passwordResetAccessToken:
+ *                   type: string
+ *                 userIdentifier:
+ *                   type: string
+ *       '400':
+ *         description: Invalid request body.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ *       '401':
+ *         description: Invalid TOTP or authenticator not found.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ */
+router.post(
+  '/verify-email',
+  rateLimiterMiddleware('global'),
+  validate(validateSchema.verifyEmailPostSchema),
+  authController.verifyEmailPost.bind(authController)
 );
 
 /**
@@ -126,6 +184,10 @@ router.get(
  *     tags:
  *       - Auth
  *     summary: Authenticate user credentials
+ *     description: |
+ *       Authenticates a user with email and password. Depending on account security settings and login context,
+ *       the response may require additional verification steps such as two-factor authentication (2FA),
+ *       adaptive verification for new locations, or password reset.
  *     requestBody:
  *       required: true
  *       content:
@@ -134,37 +196,114 @@ router.get(
  *             $ref: '#/components/schemas/LoginInput'
  *     responses:
  *       '200':
- *         description: Password validated. A session or 2FA challenge token is returned.
+ *         description: Authentication successful or additional verification required.
  *         headers:
  *           Set-Cookie:
- *             description: Refresh token cookie is issued when two-factor authentication is not required.
+ *             description: Refresh token cookie is issued only when login is fully successful without additional verification.
  *             schema:
  *               type: string
  *         content:
  *           application/json:
  *             schema:
- *               type: object
- *               required:
- *                 - message
- *                 - data
- *               properties:
- *                 message:
- *                   type: string
- *                 data:
- *                   type: object
+ *               oneOf:
+ *                 - type: object
+ *                   description: Successful login without additional verification
  *                   required:
- *                     - tfaRequired
- *                     - accessToken
+ *                     - message
+ *                     - data
  *                   properties:
- *                     tfaRequired:
- *                       type: boolean
- *                       description: Indicates whether an additional factor is required.
- *                     accessToken:
+ *                     message:
  *                       type: string
- *                       description: JWT granting API access or temporary token for the 2FA challenge.
- *                     challengeToken:
+ *                       example: Login successful
+ *                     data:
+ *                       type: object
+ *                       required:
+ *                         - tfaRequired
+ *                         - accessToken
+ *                       properties:
+ *                         tfaRequired:
+ *                           type: boolean
+ *                           example: false
+ *                           description: Indicates no additional verification is required.
+ *                         accessToken:
+ *                           type: string
+ *                           description: JWT access token granting full API access.
+ *                 - type: object
+ *                   description: Two-factor authentication required
+ *                   required:
+ *                     - message
+ *                     - data
+ *                   properties:
+ *                     message:
  *                       type: string
- *                       description: Present when `tfaRequired` is true and must be exchanged via /verify-2fa.
+ *                       example: Two-factor authentication is required to complete login.
+ *                     data:
+ *                       type: object
+ *                       required:
+ *                         - tfaRequired
+ *                         - challengeToken
+ *                       properties:
+ *                         tfaRequired:
+ *                           type: boolean
+ *                           example: true
+ *                           description: Indicates 2FA verification is required.
+ *                         challengeToken:
+ *                           type: string
+ *                           description: Temporary JWT token that must be exchanged via /verify-2fa endpoint.
+ *                 - type: object
+ *                   description: Adaptive verification required (new location detected)
+ *                   required:
+ *                     - message
+ *                     - data
+ *                   properties:
+ *                     message:
+ *                       type: string
+ *                       example: Adaptive verification required. Please check your email for verification code.
+ *                     data:
+ *                       type: object
+ *                       required:
+ *                         - adaptiveOtpRequired
+ *                         - userIdentifier
+ *                         - adaptiveAccessToken
+ *                       properties:
+ *                         adaptiveOtpRequired:
+ *                           type: boolean
+ *                           example: true
+ *                           description: Indicates adaptive OTP verification is required.
+ *                         userIdentifier:
+ *                           type: string
+ *                           format: email
+ *                           description: User's email address where the verification code was sent.
+ *                         adaptiveAccessToken:
+ *                           type: string
+ *                           description: Temporary JWT token for adaptive verification that must be used to submit the OTP code.
+ *                 - type: object
+ *                   description: Password reset required
+ *                   required:
+ *                     - message
+ *                     - data
+ *                   properties:
+ *                     message:
+ *                       type: string
+ *                       example: Password reset is required to continue.
+ *                     data:
+ *                       type: object
+ *                       required:
+ *                         - passwordResetRequired
+ *                         - passwordResetAccessToken
+ *                         - userIdentifier
+ *                       properties:
+ *                         passwordResetRequired:
+ *                           type: boolean
+ *                           example: true
+ *                           description: Indicates password reset is required.
+ *                         passwordResetAccessToken:
+ *                           type: string
+ *                           description: Temporary JWT token for password reset verification.
+ *                         userIdentifier:
+ *                           type: string
+ *                           format: email
+ *                           description: User's email address for password reset.
  *       '400':
  *         description: Request failed validation.
  *         content:
@@ -185,6 +324,12 @@ router.get(
  *               $ref: '#/components/schemas/ErrorResponse'
  *       '404':
  *         description: User with the supplied email was not found.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ *       '423':
+ *         description: Account is temporarily or permanently locked due to failed attempts.
  *         content:
  *           application/json:
  *             schema:
@@ -276,6 +421,7 @@ router.post(
  *               properties:
  *                 message:
  *                   type: string
+ *                   example: Verification email has been sent successfully
  *       '400':
  *         description: Request failed validation.
  *         content:
@@ -294,7 +440,14 @@ router.post(
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/ErrorResponse'
+ *       '429':
+ *         description: Too many requests. Rate limit exceeded.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
  */
+
 router.post(
   '/resend-verification',
   rateLimiterMiddleware('auth'),
@@ -449,12 +602,12 @@ router.post(
  *                       - id
  *                       - lastUsedAt
  *                       - isCurrent
+ *                       - ipAddress
  *                     properties:
  *                       id:
  *                         type: string
  *                       ipAddress:
  *                         type: string
- *                         nullable: true
  *                       device:
  *                         type: string
  *                         nullable: true

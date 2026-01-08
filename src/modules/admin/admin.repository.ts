@@ -13,21 +13,6 @@ class AdminRepository extends BaseRepository {
     super();
   }
 
-  private coercePositiveInt(value: unknown, fallback: number): number {
-    if (typeof value === 'number' && Number.isInteger(value) && value > 0) {
-      return value;
-    }
-
-    if (typeof value === 'string') {
-      const parsed = Number.parseInt(value, 10);
-      if (Number.isInteger(parsed) && parsed > 0) {
-        return parsed;
-      }
-    }
-
-    return fallback;
-  }
-
   private buildUserWhereClause(
     query: QueryOptions
   ): prismaTypes.UserWhereInput {

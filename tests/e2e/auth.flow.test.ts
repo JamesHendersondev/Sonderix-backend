@@ -1,6 +1,7 @@
 import { faker } from '@faker-js/faker';
 import jwt from 'jsonwebtoken';
 import { authenticator } from 'otplib';
+import type { Response } from 'supertest';
 import request from 'supertest';
 import getToken from 'tests/utils/emailQueue.utils';
 import { describe, expect, it } from 'vitest';
@@ -9,9 +10,13 @@ import app from '@/app';
 
 const BASE_URL = env.TEST_DEFAULT_BASE_PATH;
 
+import { subMinutes } from 'date-fns';
+
 import { env } from '@/config/env';
+import prisma from '@/lib/prisma';
 
 import createTestAccount, {
+  genPassword,
   getCsrfToken,
   loginUser,
   makeRegisterBody,
@@ -204,6 +209,7 @@ describe('Resend Verification | POST /auth/resend-verification', () => {
       .post(`${BASE_URL}/auth/resend-verification`)
       .send({
         email: body.email,
+        type: 'emailVerification',
       });
 
     validateResponse(res_2, 'S-AUTH.EMAIL_VERIFICATION_RESENT');
@@ -239,6 +245,7 @@ describe('Resend Verification | POST /auth/resend-verification', () => {
       .post(`${BASE_URL}/auth/resend-verification`)
       .send({
         email: body.email,
+        type: 'emailVerification',
       });
 
     validateResponse(resendEmail, 'E-AUTH.EMAIL_ALREADY_VERIFIED');
@@ -249,6 +256,7 @@ describe('Resend Verification | POST /auth/resend-verification', () => {
       .post(`${BASE_URL}/auth/resend-verification`)
       .send({
         email: faker.internet.email(),
+        type: 'emailVerification',
       });
 
     validateResponse(res, 'E-USER.USER_NOT_FOUND');
@@ -461,5 +469,333 @@ describe('Session', () => {
       });
 
     validateResponse(verify2Fa, 'S-AUTH.TFA_VERIFIED');
+  });
+});
+
+describe('validating Account security system', () => {
+  it('Checking And Validating Account Locking', async () => {
+    const user = await createTestAccount();
+
+    let recentResponse: Response = {} as Response;
+
+    // Run 4 times. Max login is 5.
+    // Attempts 1, 2, 3, 4 are failures but not locked yet.
+    for (let i = 0; i < 4; i++) {
+      const res = await loginUser({
+        email: user.email,
+        password: makeRegisterBody().password,
+      });
+      recentResponse = res;
+    }
+
+    // Attempt 5 triggers the lock.
+    const resLocked = await loginUser({
+      email: user.email,
+      password: makeRegisterBody().password,
+    });
+
+    validateResponse(recentResponse, 'E-AUTH.INVALID_PASSWORD');
+    validateResponse(resLocked, 'E-AUTH.TEMPORARY_LOCK');
+  });
+
+  it('should return a account full Locked Error', async () => {
+    const user = await createTestAccount();
+
+    // Trigger Temp Lock (5 failures)
+    for (let i = 0; i < 5; i++) {
+      await loginUser({
+        email: user.email,
+        password: makeRegisterBody().password,
+      });
+    }
+
+    // Fast-forward time to expire the temporary lock
+    await prisma.user.update({
+      where: { email: user.email },
+      data: { statusChangeTime: subMinutes(new Date(), 20) },
+    });
+
+    // Next failure triggers Full Lock (failedLoginTry increments to 2)
+    const res = await loginUser({
+      email: user.email,
+      password: makeRegisterBody().password,
+    });
+
+    validateResponse(res, 'E-AUTH.FULL_VERIFICATION_REQUIRED');
+  });
+
+  it('Restoring Full Locked Account that does not have TOTP with resending Token', async () => {
+    const user = await createTestAccount();
+
+    // Trigger Temp Lock
+    for (let i = 0; i < 5; i++) {
+      await loginUser({
+        email: user.email,
+        password: makeRegisterBody().password,
+      });
+    }
+
+    // Expire Temp Lock
+    await prisma.user.update({
+      where: { email: user.email },
+      data: { statusChangeTime: subMinutes(new Date(), 20) },
+    });
+
+    // Trigger Full Lock
+    const resLocked = await loginUser({
+      email: user.email,
+      password: makeRegisterBody().password,
+    });
+
+    validateResponse(resLocked, 'E-AUTH.FULL_VERIFICATION_REQUIRED');
+
+    const oldToken = await getToken(user.email, 'Adaptive-Email-Verification');
+
+    // Resend Verification
+    const resendToken = await request(app)
+      .post(`${BASE_URL}/auth/resend-verification`)
+      .set('X-CSRF-Token', user.csrfToken)
+      .set('Cookie', user.csrfCookie)
+      .send({
+        email: user.email,
+        type: 'AdaptiveEmailVerification',
+      });
+
+    validateResponse(resendToken, 'S-AUTH.ACCOUNT_LOCK_STATUS_CHECK');
+
+    const token = await getToken(user.email, 'Adaptive-Email-Verification');
+
+    if (oldToken === token) {
+      throw new Error('Both Tokens are Same.');
+    }
+
+    // Verify Email
+    const res = await request(app).get(`${BASE_URL}/auth/verify-email`).query({
+      token,
+    });
+
+    validateResponse(res, 'S-AUTH.PASSWORD_RESET_REQUIRED');
+
+    const csrfRes = await getCsrfToken(
+      res.body.data.passwordResetAccessToken as string
+    );
+
+    const password = genPassword();
+
+    // Reset Password
+    const resetPassword = await request(app)
+      .post(`${BASE_URL}/account/reset-password`)
+      .set('Authorization', `Bearer ${res.body.data.passwordResetAccessToken}`)
+      .set('X-CSRF-Token', csrfRes.csrfToken)
+      .set('Cookie', csrfRes.csrfCookie)
+      .send({
+        password,
+      });
+
+    validateResponse(resetPassword, 'S-ACCOUNT.PASSWORD_RESET_COMPLETED');
+
+    // Login with new password
+    const resLogin = await loginUser({
+      email: user.email,
+      password,
+    });
+
+    validateResponse(resLogin, 'S-AUTH.LOGIN_SUCCESS');
+  });
+
+  it('Restoring Full Locked Account that does not have TOTP', async () => {
+    const user = await createTestAccount();
+
+    // Trigger Temp Lock
+    for (let i = 0; i < 5; i++) {
+      await loginUser({
+        email: user.email,
+        password: makeRegisterBody().password,
+      });
+    }
+
+    // Expire Temp Lock
+    await prisma.user.update({
+      where: { email: user.email },
+      data: { statusChangeTime: subMinutes(new Date(), 20) },
+    });
+
+    // Trigger Full Lock
+    const resLocked = await loginUser({
+      email: user.email,
+      password: makeRegisterBody().password,
+    });
+
+    validateResponse(resLocked, 'E-AUTH.FULL_VERIFICATION_REQUIRED');
+
+    const token = await getToken(user.email, 'Adaptive-Email-Verification');
+
+    // Verify
+    const res = await request(app).get(`${BASE_URL}/auth/verify-email`).query({
+      token,
+    });
+
+    validateResponse(res, 'S-AUTH.PASSWORD_RESET_REQUIRED');
+
+    const csrfRes = await getCsrfToken(
+      res.body.data.passwordResetAccessToken as string
+    );
+
+    const password = genPassword();
+
+    // Reset Password
+    const resetPassword = await request(app)
+      .post(`${BASE_URL}/account/reset-password`)
+      .set('Authorization', `Bearer ${res.body.data.passwordResetAccessToken}`)
+      .set('X-CSRF-Token', csrfRes.csrfToken)
+      .set('Cookie', csrfRes.csrfCookie)
+      .send({
+        password,
+      });
+
+    validateResponse(resetPassword, 'S-ACCOUNT.PASSWORD_RESET_COMPLETED');
+
+    // Login
+    const resLogin = await loginUser({
+      email: user.email,
+      password,
+    });
+
+    validateResponse(resLogin, 'S-AUTH.LOGIN_SUCCESS');
+  });
+
+  it('Restoring Full Locked Account that does have TOTP', async () => {
+    const user = await createTestAccount();
+    const cookieHeader = `${user.refreshTokenCookie}; ${user.csrfCookie}`;
+
+    // Setup 2FA
+    const res = await request(app)
+      .post(`${BASE_URL}/tfa/setup`)
+      .set('Authorization', `Bearer ${user.accessToken}`)
+      .set('Cookie', cookieHeader)
+      .set('X-CSRF-Token', user.csrfToken);
+
+    validateResponse(res, 'S-TFA.SETUP_INITIATED');
+
+    const secret = res.body.data.manualEntryCode as string;
+    const totpToken = authenticator.generate(secret);
+
+    // Enable 2FA
+    const res_2 = await request(app)
+      .post(`${BASE_URL}/tfa/enable`)
+      .set('Authorization', `Bearer ${user.accessToken}`)
+      .set('Cookie', cookieHeader)
+      .set('X-CSRF-Token', user.csrfToken)
+      .send({
+        token: totpToken,
+      });
+
+    validateResponse(res_2, 'S-TFA.SETUP_COMPLETED');
+
+    // Trigger Temp Lock
+    for (let i = 0; i < 5; i++) {
+      await loginUser({
+        email: user.email,
+        password: makeRegisterBody().password,
+      });
+    }
+
+    // Expire Temp Lock
+    await prisma.user.update({
+      where: { email: user.email },
+      data: { statusChangeTime: subMinutes(new Date(), 20) },
+    });
+
+    // Trigger Full Lock
+    const resLocked = await loginUser({
+      email: user.email,
+      password: makeRegisterBody().password,
+    });
+
+    validateResponse(resLocked, 'E-AUTH.FULL_VERIFICATION_REQUIRED');
+
+    const resVerify = await request(app)
+      .post(`${BASE_URL}/auth/verify-email`)
+      .set('X-CSRF-Token', user.csrfToken)
+      .set('Cookie', user.csrfCookie)
+      .send({
+        email: user.email,
+        totp: authenticator.generate(secret),
+      });
+
+    validateResponse(resVerify, 'S-AUTH.PASSWORD_RESET_REQUIRED');
+
+    const password = genPassword();
+
+    const csrfRes_2 = await getCsrfToken(
+      resVerify.body.data.passwordResetAccessToken as string
+    );
+
+    const resetPassword = await request(app)
+      .post(`${BASE_URL}/account/reset-password`)
+      .set(
+        'Authorization',
+        `Bearer ${resVerify.body.data.passwordResetAccessToken}`
+      )
+      .set('X-CSRF-Token', csrfRes_2.csrfToken)
+      .set('Cookie', csrfRes_2.csrfCookie)
+      .send({
+        password,
+      });
+
+    validateResponse(resetPassword, 'S-ACCOUNT.PASSWORD_RESET_COMPLETED');
+
+    // Login with new password
+    const resLogin = await loginUser({
+      email: user.email,
+      password,
+    });
+
+    validateResponse(resLogin, 'S-AUTH.LOGIN_TFA_REQUIRED');
+
+    // Verify 2FA to complete login
+    const verify2Fa = await request(app)
+      .post(`${BASE_URL}/auth/verify-2fa`)
+      .set('Cookie', csrfRes_2.csrfCookie)
+      .set('X-CSRF-Token', csrfRes_2.csrfToken)
+      .send({
+        challengeToken: resLogin.body.data.challengeToken as string,
+        tfaCode: authenticator.generate(secret),
+      });
+
+    validateResponse(verify2Fa, 'S-AUTH.TFA_VERIFIED');
+  });
+
+  it('should allow login after waiting out the temporary lock duration', async () => {
+    const user = await createTestAccount();
+
+    // Trigger Temp Lock
+    for (let i = 0; i < 5; i++) {
+      await loginUser({
+        email: user.email,
+        password: makeRegisterBody().password,
+      });
+    }
+
+    const resLocked = await loginUser({
+      email: user.email,
+      password: makeRegisterBody().password,
+    });
+
+    validateResponse(resLocked, 'E-AUTH.TEMPORARY_LOCK');
+
+    // Expire Temp Lock
+    await prisma.user.update({
+      where: { email: user.email },
+      data: { statusChangeTime: subMinutes(new Date(), 20) },
+    });
+
+    // Login Successfully
+    const resSuccess = await loginUser({
+      email: user.email,
+      password: user.password,
+    });
+
+    validateResponse(resSuccess, 'S-AUTH.LOGIN_SUCCESS');
   });
 });

@@ -37,8 +37,10 @@ vi.mock('@/shared/utils/verification-token', () => ({
 
 vi.mock('@/shared/utils/crypto', () => ({
   decrypt: vi.fn(),
+  encrypt: vi.fn(),
   generateRefreshToken: vi.fn(),
   hmacHash: vi.fn(),
+  generateRecoveryCodes: vi.fn(),
 }));
 
 vi.mock('@/modules/tfa/tfa.util', () => ({
@@ -124,6 +126,9 @@ const buildUser = (overrides: Partial<PrismaUser> = {}): PrismaUser => {
     status: 'ACTIVE',
     failedLoginAttempts: 0,
     lastFailedLoginAt: null,
+    statusChangeTime: null,
+    failedLoginTry: 0,
+    passwordResetAccessToken: null,
   };
   return { ...base, ...overrides };
 };
@@ -138,9 +143,9 @@ const buildSession = (overrides: Partial<Session> = {}): Session => {
     previousTokenConsumed: false,
     previousTokenGraceUntil: null,
     rotationCounter: 0,
-    issued_at: now,
+    issuedAt: now,
     expires: new Date(now.getTime() + 60_000),
-    last_used_at: now,
+    lastUsedAt: now,
     ipAddress: '127.0.0.1',
     userAgent: null,
     createdAt: now,
@@ -294,6 +299,9 @@ describe('AuthService Unit Tests', () => {
         authenticator: null,
         sessions: [],
         verificationToken: [],
+        statusChangeTime: null,
+        failedLoginTry: 0,
+        passwordResetAccessToken: null,
       };
 
       vi.spyOn(mockUserRepository, 'findFullUser').mockResolvedValue(
@@ -590,8 +598,8 @@ describe('AuthService Unit Tests', () => {
         previousTokenGraceUntil: freshSession.previousTokenGraceUntil,
         rotationCounter: oldSession.rotationCounter + 1,
         expires: freshSession.expires,
-        issued_at: freshSession.issued_at,
-        last_used_at: freshSession.last_used_at,
+        issuedAt: freshSession.issuedAt,
+        lastUsedAt: freshSession.lastUsedAt,
         createdAt: freshSession.createdAt,
         updatedAt: freshSession.updatedAt,
         ipAddress: freshSession.ipAddress,

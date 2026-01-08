@@ -1,7 +1,6 @@
 const ErrorCodes = {
   /**
    * GENERAL ERRORS
-   * Generic errors that can occur across different parts of the application
    */
   GENERAL: {
     BAD_REQUEST: {
@@ -48,16 +47,8 @@ const ErrorCodes = {
 
   /**
    * AUTHENTICATION ERRORS
-   * Errors related to user authentication and authorization
    */
   AUTH: {
-    ACCOUNT_LOCKED: {
-      code: 'ACCOUNT_LOCKED',
-      statusCode: 423,
-      message:
-        'This account has been locked due to too many failed login attempts. Please contact support.',
-    },
-
     SESSION_ID_REQUIRED: {
       code: 'SESSION_ID_REQUIRED',
       statusCode: 400,
@@ -115,7 +106,6 @@ const ErrorCodes = {
       message:
         'Access token is missing. A refresh token is present, please refresh your session.',
     },
-
     INVALID_OTP: {
       code: 'INVALID_OTP',
       statusCode: 401,
@@ -149,11 +139,40 @@ const ErrorCodes = {
       message:
         'If an account with that email exists, a password reset link has been sent.',
     },
+    TEMPORARY_LOCK: {
+      code: 'TEMPORARY_LOCK',
+      statusCode: 423,
+      message:
+        'Your account has been temporarily locked due to multiple failed login attempts. ' +
+        'If you have 2FA enabled, you can use it to regain access immediately. ' +
+        'Otherwise, please wait 10 minutes before trying again.',
+    },
+
+    FULL_VERIFICATION_REQUIRED: {
+      code: 'FULL_VERIFICATION_REQUIRED',
+      statusCode: 423,
+      message: `
+    Your account has been locked due to multiple failed login attempts or suspicious activity.
+    To regain access, please click the confirmation link we sent to your email,
+    or if you have 2FA enabled, use your TOTP code.
+  `,
+    },
+    PASSWORD_RESET_REQUIRED: {
+      code: 'PASSWORD_RESET_REQUIRED',
+      statusCode: 403,
+      message:
+        'Password reset is required to continue. Please reset your password to regain full account access.',
+    },
+    ACCOUNT_LOCK_STATUS_CHECK: {
+      code: 'ACCOUNT_LOCK_STATUS_CHECK',
+      statusCode: 200,
+      message:
+        'If your account had been locked, a verification link would have been sent to your registered email.',
+    },
   },
 
   /**
    * USER MANAGEMENT ERRORS
-   * Errors related to user account operations
    */
   USER: {
     USER_NOT_FOUND: {
@@ -190,7 +209,6 @@ const ErrorCodes = {
 
   /**
    * VALIDATION ERRORS
-   * Errors related to data validation and format checking
    */
   VALIDATION: {
     INVALID_CSRF_TOKEN: {
@@ -228,7 +246,6 @@ const ErrorCodes = {
 
   /**
    * SUBSCRIPTION & BILLING ERRORS
-   * Errors related to billing and subscription management
    */
   BILLING: {
     INSUFFICIENT_SUBSCRIPTION: {
@@ -250,6 +267,11 @@ const ErrorCodes = {
       code: 'CHECKOUT_SESSION_FAILED',
       statusCode: 500,
       message: 'Failed to create a Stripe Checkout session.',
+    },
+    CANNOT_CHECKOUT_FREE_PLAN: {
+      code: 'CANNOT_CHECKOUT_FREE_PLAN',
+      statusCode: 400,
+      message: 'Checkout sessions cannot be created for free plans.',
     },
   },
 };

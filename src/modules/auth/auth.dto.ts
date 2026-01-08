@@ -37,6 +37,19 @@ import { firstOrPrimitive } from '@/shared/utils/dto.util';
  *         token:
  *           type: string
  *           description: Email verification token from the confirmation email.
+ *     VerifyEmailBody:
+ *       type: object
+ *       required:
+ *         - email
+ *         - totp
+ *       properties:
+ *         email:
+ *           type: string
+ *           format: email
+ *           description: User's email address
+ *         totp:
+ *           type: string
+ *           description: Time-based one-time password from authenticator
  *     LoginInput:
  *       type: object
  *       required:
@@ -73,6 +86,10 @@ import { firstOrPrimitive } from '@/shared/utils/dto.util';
  *           type: string
  *           format: email
  *           description: Email address requesting another verification link.
+ *         type:
+ *           type: string
+ *           enum: [emailVerification, AdaptiveEmailVerification]
+ *           description: Type of verification email to resend.
  *     ErrorResponse:
  *       type: object
  *       required:
@@ -86,16 +103,6 @@ import { firstOrPrimitive } from '@/shared/utils/dto.util';
  *           type: string
  *           description: Stable error code that maps to internal error catalog.
  */
-
-/*
-### Password Policy:
-  - Minimum length 12
-  - At least three of these four categories required
-  - Lowercase letters a through z
-  - Uppercase letters A through Z
-  - Numbers 0 through 9
-  - Special symbols e g !@#$%^&*()
-*/
 
 const registerUserSchema = z.object({
   body: z.object({
@@ -131,18 +138,33 @@ registry.register(
   })
 );
 
-const verifyEmailSchema = z.object({
+const verifyEmailGetSchema = z.object({
   query: z.object({
-    token: z.preprocess(
-      (v) => firstOrPrimitive(v, 'string'),
-      z.string().min(1, { message: 'Token is required' })
-    ),
+    token: z.preprocess((v) => firstOrPrimitive(v, 'string'), z.string()),
   }),
 });
+
+const verifyEmailPostSchema = z.object({
+  body: z.object({
+    email: z.preprocess(
+      (v) => firstOrPrimitive(v, 'string'),
+      z.email({ message: 'Invalid email address' })
+    ),
+    totp: z.string(),
+  }),
+});
+
 registry.register(
   'VerifyEmailQuery',
-  verifyEmailSchema.shape.query.openapi({
+  verifyEmailGetSchema.shape.query.openapi({
     description: 'Token query parameter used to confirm email ownership.',
+  })
+);
+
+registry.register(
+  'VerifyEmailBody',
+  verifyEmailPostSchema.shape.body.openapi({
+    description: 'Email and TOTP for locked account verification.',
   })
 );
 
@@ -161,7 +183,8 @@ const loginSchema = z.object({
 registry.register(
   'LoginInput',
   loginSchema.shape.body.openapi({
-    description: 'Credentials used to authenticate an existing user.',
+    description:
+      'Credentials used to authenticate an existing user. Includes optional adaptive verification for locked accounts.',
   })
 );
 
@@ -194,8 +217,10 @@ const resendEmailSchema = z.object({
       (v) => firstOrPrimitive(v, 'string'),
       z.email({ message: 'Invalid email address' })
     ),
+    type: z.enum(['emailVerification', 'AdaptiveEmailVerification']),
   }),
 });
+
 registry.register(
   'ResendVerificationInput',
   resendEmailSchema.shape.body.openapi({
@@ -205,7 +230,8 @@ registry.register(
 
 export type resendEmailInputType = z.infer<typeof resendEmailSchema>;
 export type RegisterUserInputType = z.infer<typeof registerUserSchema>;
-export type VerifyEmailInputType = z.infer<typeof verifyEmailSchema>;
+export type VerifyEmailGetType = z.infer<typeof verifyEmailGetSchema>;
+export type VerifyEmailPostType = z.infer<typeof verifyEmailPostSchema>;
 export type LoginInputType = z.infer<typeof loginSchema>;
 export type verify2faType = z.infer<typeof verify2fa>;
 
@@ -214,5 +240,6 @@ export {
   registerUserSchema,
   resendEmailSchema,
   verify2fa,
-  verifyEmailSchema,
+  verifyEmailGetSchema,
+  verifyEmailPostSchema,
 };

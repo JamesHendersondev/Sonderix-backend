@@ -30,7 +30,7 @@ const getPublicKey = (): string => {
   return cachedPublicKey;
 };
 
-type TokenType = 'normal' | 'temporary';
+type TokenType = 'normal' | 'temporary' | 'passwordReset';
 
 export interface AccessTokenPayload {
   iss: string; // issuer
@@ -59,8 +59,19 @@ const signAccessToken = (
     token_type: type,
   };
 
-  const expiresIn: SignOptions['expiresIn'] =
-    type === 'temporary' ? 180 : env.ACCESS_TOKEN_TTL;
+  let expiresIn: SignOptions['expiresIn'];
+  switch (type) {
+    case 'temporary':
+      expiresIn = 180;
+      break;
+    case 'passwordReset':
+      expiresIn = 600;
+      break;
+    case 'normal':
+    default:
+      expiresIn = env.ACCESS_TOKEN_TTL;
+      break;
+  }
 
   const privateKey = getPrivateKey();
 
@@ -107,7 +118,7 @@ const verifyAccessToken = (token: string) => {
       isOperational: false,
       originalError: original,
       isUnExpectedError: true,
-      operation: 'verifying JWT token ',
+      operation: 'verifying JWT token',
       code: ErrorCodes.GENERAL.UNEXPECTED_ERROR.code,
     });
   }

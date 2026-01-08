@@ -3,11 +3,11 @@ import { Prisma } from '@prisma/client';
 import { isBefore } from 'date-fns';
 import { singleton } from 'tsyringe';
 
-import { env } from '@/config/env';
 import { cacheRepository } from '@/modules/auth/auth.cache';
 import type { VerificationEmailInput } from '@/modules/auth/auth.types';
 import type { SanitizedUserType } from '@/modules/types/response.type';
 import ErrorCodes from '@/shared/constants/error-codes';
+import { TOKEN_EXPIRATION } from '@/shared/constants/expiration';
 import AppError from '@/shared/utils/api-error';
 import type { PrismaTransactionClient } from '@/shared/utils/base-repository';
 import { BaseRepository } from '@/shared/utils/base-repository';
@@ -219,7 +219,6 @@ class UserRepository extends BaseRepository {
       });
 
       if (!sessionId) {
-        // If we're already in a transaction, execute operations directly
         if (tx) {
           await db.user.update({
             where: {
@@ -236,7 +235,6 @@ class UserRepository extends BaseRepository {
             },
           });
         } else {
-          // Otherwise, create a new transaction
           await this.prisma.$transaction([
             this.prisma.user.update({
               where: {
@@ -267,7 +265,6 @@ class UserRepository extends BaseRepository {
           .filter((session) => session.id !== sessionId)
           .map((session: Session) => session.id);
 
-        // If we're already in a transaction, execute operations directly
         if (tx) {
           await db.user.update({
             where: {
@@ -286,7 +283,6 @@ class UserRepository extends BaseRepository {
             },
           });
         } else {
-          // Otherwise, create a new transaction
           await this.prisma.$transaction([
             this.prisma.user.update({
               where: {
@@ -325,10 +321,22 @@ class UserRepository extends BaseRepository {
         data.userID = user.id;
       }
 
-      const expires =
-        data.purpose === 'EMAIL_VERIFICATION'
-          ? new Date(Date.now() + 1000 * 60 * 60 * 24)
-          : new Date(Date.now() + 1000 * 60 * 60);
+      let expires: Date;
+      switch (data.purpose) {
+        case 'EMAIL_VERIFICATION':
+          expires = new Date(Date.now() + TOKEN_EXPIRATION.EMAIL_VERIFICATION);
+          break;
+        case 'EMAIL_CHANGE_VERIFICATION':
+          expires = new Date(Date.now() + TOKEN_EXPIRATION.EMAIL_CHANGE);
+          break;
+        case 'ADAPTIVE_OTP':
+          expires = new Date(Date.now() + TOKEN_EXPIRATION.ADAPTIVE_OTP);
+          break;
+        case 'PASSWORD_RESET':
+        default:
+          expires = new Date(Date.now() + TOKEN_EXPIRATION.PASSWORD_RESET);
+          break;
+      }
 
       await this.prisma.user.update({
         where: { id: data.userID },
@@ -353,6 +361,7 @@ class UserRepository extends BaseRepository {
     userId: string;
     purpose: VerificationTokenPurpose;
     unconfirmedEmail?: string | null;
+    user: User;
   }> {
     return this.execute('Find and Delete Verification Token', async () => {
       const db = tx || this.prisma;
@@ -404,6 +413,7 @@ class UserRepository extends BaseRepository {
         userId: verificationToken.identifier,
         purpose: verificationToken.purpose,
         unconfirmedEmail: verificationToken.user.unconfirmedEmail,
+        user: verificationToken.user,
       };
     });
   }
@@ -498,42 +508,50 @@ class UserRepository extends BaseRepository {
     });
   }
 
-  async incrementFailedAttempts(userId: string): Promise<void> {
-    return this.execute('Updating Login attempts', async () => {
-      await this.prisma.$transaction(async (tx) => {
-        const user = await tx.user.update({
-          where: { id: userId },
-          data: {
-            failedLoginAttempts: {
-              increment: 1,
-            },
-            lastFailedLoginAt: new Date(Date.now()),
-          },
-          select: { failedLoginAttempts: true },
-        });
-        if (user.failedLoginAttempts >= env.USER_MAX_LOGIN_COUNT) {
-          await tx.user.update({
-            where: { id: userId },
-            data: {
-              status: 'LOCKED',
-            },
-          });
-        }
-      });
-    });
-  }
-
-  async resetFailedAttempts(userId: string): Promise<void> {
+  async updatePasswordResetAccessToken(
+    userId: string,
+    accessToken: string
+  ): Promise<void> {
     return this.execute(
-      'Resets failedLoginAttempts to 0 and clears lastFailedLoginAt',
+      'Updating user Password Reset Access Token',
       async () => {
         await this.prisma.user.update({
           where: { id: userId },
-          data: {
-            failedLoginAttempts: 0,
-            lastFailedLoginAt: null,
-          },
-          select: { failedLoginAttempts: true },
+          data: { passwordResetAccessToken: accessToken },
+        });
+      }
+    );
+  }
+
+  async findAndDeletePasswordResetAccessToken(
+    accessToken: string,
+    tx?: PrismaTransactionClient
+  ): Promise<User> {
+    return this.execute(
+      'find and delete password Reset Access Token',
+      async () => {
+        const db = tx || this.prisma;
+        const token = await db.user.findFirstOrThrow({
+          where: { passwordResetAccessToken: accessToken },
+        });
+
+        if (token) {
+          await db.user.update({
+            where: {
+              id: token.id,
+            },
+            data: {
+              passwordResetAccessToken: null,
+            },
+          });
+          return token;
+        }
+        throw new AppError({
+          message: ErrorCodes.AUTH.INVALID_VERIFICATION_TOKEN.message,
+          statusCode: ErrorCodes.AUTH.INVALID_VERIFICATION_TOKEN.statusCode,
+          isOperational: true,
+          isUnExpectedError: false,
+          code: ErrorCodes.AUTH.INVALID_VERIFICATION_TOKEN.code,
         });
       }
     );

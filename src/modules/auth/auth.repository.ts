@@ -1,9 +1,10 @@
-import type { Prisma, Session } from '@prisma/client';
+import type { Prisma, Session, UserStatus } from '@prisma/client';
 import { min } from 'date-fns';
-import { singleton } from 'tsyringe';
+import { inject, singleton } from 'tsyringe';
 
 import { env } from '@/config/env';
 import { cacheRepository } from '@/modules/auth/auth.cache';
+import { UserRepository } from '@/modules/users/users.repository';
 import type { PrismaTransactionClient } from '@/shared/utils/base-repository';
 import { BaseRepository } from '@/shared/utils/base-repository';
 
@@ -17,7 +18,9 @@ type UpdateSession = {
 };
 @singleton()
 class AuthRepository extends BaseRepository {
-  public constructor() {
+  constructor(
+    @inject(UserRepository) private readonly userRepository: UserRepository
+  ) {
     super();
   }
 
@@ -147,7 +150,7 @@ class AuthRepository extends BaseRepository {
           userId,
         },
         orderBy: {
-          last_used_at: 'desc',
+          lastUsedAt: 'desc',
         },
       });
     });
@@ -166,6 +169,104 @@ class AuthRepository extends BaseRepository {
       });
     });
     await cacheRepository.clearSessionCache(sessionId);
+  }
+
+  async incrementFailedAttempts(userId: string): Promise<{
+    failedLoginAttempts: number;
+    failedLoginTry: number;
+    statusChangeTime: Date | null;
+  } | null> {
+    return this.execute('Updating Login attempts', async () => {
+      return await this.prisma.$transaction(async (tx) => {
+        const currentTime = new Date();
+
+        const user = await tx.user.update({
+          where: { id: userId },
+          data: {
+            failedLoginAttempts: {
+              increment: 1,
+            },
+            lastFailedLoginAt: currentTime,
+          },
+          select: {
+            failedLoginAttempts: true,
+            failedLoginTry: true,
+            statusChangeTime: true,
+          },
+        });
+
+        if (user.failedLoginAttempts >= env.USER_MAX_LOGIN_COUNT) {
+          const lockedUser = await tx.user.update({
+            where: { id: userId },
+            data: {
+              status: 'TEMP_LOCKED',
+              statusChangeTime: currentTime,
+              failedLoginTry: {
+                increment: 1,
+              },
+            },
+            select: {
+              failedLoginTry: true,
+              statusChangeTime: true,
+            },
+          });
+
+          return {
+            failedLoginAttempts: user.failedLoginAttempts,
+            failedLoginTry: lockedUser.failedLoginTry,
+            statusChangeTime: lockedUser.statusChangeTime,
+          };
+        }
+
+        return {
+          failedLoginAttempts: user.failedLoginAttempts,
+          failedLoginTry: user.failedLoginTry,
+          statusChangeTime: user.statusChangeTime,
+        };
+      });
+    });
+  }
+
+  async lockUserAccount(userId: string, status: UserStatus): Promise<void> {
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: {
+        status: status,
+      },
+    });
+  }
+
+  async resetFailedAttempts(
+    userId: string,
+    unlockAccount: boolean = false
+  ): Promise<void> {
+    return this.execute(
+      'Resets failedLoginAttempts and optionally unlocks account',
+      async () => {
+        if (unlockAccount) {
+          await this.prisma.user.update({
+            where: { id: userId },
+            data: {
+              failedLoginAttempts: 0,
+              lastFailedLoginAt: null,
+              failedLoginTry: 0,
+              status: 'ACTIVE',
+              statusChangeTime: new Date(),
+            },
+          });
+        } else {
+          await this.prisma.user.update({
+            where: { id: userId },
+            data: {
+              failedLoginAttempts: 0,
+              lastFailedLoginAt: null,
+              status: 'ACTIVE',
+              statusChangeTime: new Date(),
+            },
+          });
+        }
+      }
+    );
   }
 }
 

@@ -260,6 +260,9 @@ class BillingService extends BaseService {
     const planId = this.getPlanPriceId(plan);
 
     if (!planId) {
+      if (plan === Plan.STARTER) {
+        this.error('E-BILLING.CANNOT_CHECKOUT_FREE_PLAN');
+      }
       this.error('E-GENERAL.BAD_REQUEST');
     }
 

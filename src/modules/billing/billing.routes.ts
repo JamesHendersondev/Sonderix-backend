@@ -42,7 +42,7 @@ const billingController = container.resolve(BillingController);
  *                   format: uri
  *                   description: Stripe hosted checkout URL.
  *       '400':
- *         description: Request failed validation.
+ *         description: Request failed validation or attempted to checkout a free plan.
  *         content:
  *           application/json:
  *             schema:
