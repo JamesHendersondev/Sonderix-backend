@@ -376,6 +376,7 @@ router.post(
  *             schema:
  *               $ref: '#/components/schemas/ErrorResponse'
  */
+
 router.post(
   '/resend-verification',
   rateLimiterMiddleware('auth'),

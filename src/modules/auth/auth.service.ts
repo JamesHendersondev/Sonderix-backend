@@ -272,7 +272,7 @@ class AuthService extends BaseService {
     });
   }
 
-  async resendVerificationEmail(email: string): Promise<void> {
+  async resendVerificationEmail(email: string, reqID: string): Promise<void> {
     const user = await this.userGuardService.requireUser({ email: email });
 
     if (user.emailVerified) {
@@ -293,6 +293,35 @@ class AuthService extends BaseService {
       email: user.email,
       name: user.name,
       token: token,
+      _meta: { requestId: reqID },
+    });
+  }
+
+  async resendAdaptiveVerificationEmail(
+    email: string,
+    reqID: string
+  ): Promise<void> {
+    const user = await this.userGuardService.requireUser({ email });
+
+    if (user.status !== 'LOCKED') {
+      this.error('E-AUTH.ACCOUNT_LOCK_STATUS_CHECK');
+    }
+
+    const token = tokenUtils.generateToken();
+    const hashedToken = tokenUtils.hashToken(token);
+
+    await this.userRepository.createVerificationToken({
+      userID: user.id,
+      email: user.email,
+      token: hashedToken,
+      purpose: 'ADAPTIVE_OTP',
+    });
+
+    await emailQueue.add('Adaptive-Email-Verification', {
+      email: user.email,
+      name: user.name,
+      token: token,
+      _meta: { requestId: reqID },
     });
   }
 

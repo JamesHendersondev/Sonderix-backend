@@ -183,9 +183,18 @@ class AuthController extends BaseController {
     next
   ) => {
     try {
-      const { email } = req.body;
-      await this.authService.resendVerificationEmail(email);
-      this.response(res, 'S-AUTH.EMAIL_VERIFICATION_RESENT');
+      const { type, email } = req.body;
+      if (type === 'emailVerification') {
+        await this.authService.resendVerificationEmail(email, req.id as string);
+        this.response(res, 'S-AUTH.EMAIL_VERIFICATION_RESENT');
+      }
+      if (type === 'AdaptiveEmailVerification') {
+        await this.authService.resendAdaptiveVerificationEmail(
+          email,
+          req.id as string
+        );
+        this.response(res, 'S-AUTH.ACCOUNT_LOCK_STATUS_CHECK');
+      }
     } catch (error) {
       next(error);
     }

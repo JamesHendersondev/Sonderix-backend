@@ -164,6 +164,12 @@ const successCodes = {
       message: 'All other active user sessions were revoked successfully.',
       statusCode: 200,
     },
+    ACCOUNT_LOCK_STATUS_CHECK: {
+      code: 'ACCOUNT_LOCK_STATUS_CHECK',
+      statusCode: 200,
+      message:
+        'If your account had been locked, a verification link would have been sent to your registered email.',
+    },
   },
 
   // =================================

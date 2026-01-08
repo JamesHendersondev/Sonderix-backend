@@ -163,6 +163,12 @@ const ErrorCodes = {
       message:
         'Password reset is required to continue. Please reset your password to regain full account access.',
     },
+    ACCOUNT_LOCK_STATUS_CHECK: {
+      code: 'ACCOUNT_LOCK_STATUS_CHECK',
+      statusCode: 200,
+      message:
+        'If your account had been locked, a verification link would have been sent to your registered email.',
+    },
   },
 
   /**
