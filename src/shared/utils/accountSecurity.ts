@@ -36,8 +36,9 @@ const accountSecurity = (
     adaptiveVerification?: AdaptiveVerification
   ): Promise<SecurityCheckResult> => {
     if (
-      (user.status === 'LOCKED' || user.status === 'TEMP_LOCKED') &&
-      adaptiveVerification?.totp
+      user.status === 'LOCKED' &&
+      adaptiveVerification &&
+      adaptiveVerification.totp
     ) {
       const authenticator = await tfaRepository.findAuthenticatorByUserId(
         user.id

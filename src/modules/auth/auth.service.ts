@@ -265,6 +265,14 @@ class AuthService extends BaseService {
           tx
         );
 
+      console.log(
+        '\x1b[1;32m' + '='.repeat(process.stdout.columns || 80) + '\x1b[0m'
+      );
+      console.log(userId, purpose, unconfirmedEmail, user);
+      console.log(
+        '\x1b[1;31m' + '-'.repeat(process.stdout.columns || 80) + '\x1b[0m'
+      );
+
       if (purpose === 'EMAIL_CHANGE_VERIFICATION') {
         if (!unconfirmedEmail) {
           this.error('E-USER.NEW_EMAIL_NOT_FOUND');
@@ -277,38 +285,39 @@ class AuthService extends BaseService {
         await this.userRepository.updateVerificationState(userId, tx);
       }
 
-      if (purpose === 'ADAPTIVE_OTP') {
-        if (user.status === 'LOCKED') {
-          await this.authRepository.resetFailedAttempts(user.id, true);
+      if (
+        purpose === 'ADAPTIVE_OTP' &&
+        (user.status == 'LOCKED' || user.status === 'TEMP_LOCKED')
+      ) {
+        await this.authRepository.resetFailedAttempts(user.id, true);
 
-          const refreshToken = cryptoModel.generateRefreshToken();
-          const hashedRefreshToken = cryptoModel.hmacHash(refreshToken);
+        const refreshToken = cryptoModel.generateRefreshToken();
+        const hashedRefreshToken = cryptoModel.hmacHash(refreshToken);
 
-          const session = await this.authRepository.createSession(
-            user.id,
-            hashedRefreshToken,
-            {
-              address: ip,
-              country: getCountryFromIp(ip),
-            }
-          );
+        const session = await this.authRepository.createSession(
+          user.id,
+          hashedRefreshToken,
+          {
+            address: ip,
+            country: getCountryFromIp(ip),
+          }
+        );
 
-          const passwordResetToken = jwtUtils.signAccessToken(
-            session.id,
-            user.role,
-            'passwordReset'
-          );
+        const passwordResetToken = jwtUtils.signAccessToken(
+          session.id,
+          user.role,
+          'passwordReset'
+        );
 
-          await this.userRepository.updatePasswordResetAccessToken(
-            user.id,
-            passwordResetToken
-          );
+        await this.userRepository.updatePasswordResetAccessToken(
+          user.id,
+          passwordResetToken
+        );
 
-          return {
-            passwordResetAccessToken: passwordResetToken,
-            userIdentifier: user.email,
-          };
-        }
+        return {
+          passwordResetAccessToken: passwordResetToken,
+          userIdentifier: user.email,
+        };
       }
       return {
         passwordResetAccessToken: null,
