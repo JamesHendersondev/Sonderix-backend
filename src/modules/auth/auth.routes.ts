@@ -115,8 +115,66 @@ router.post(
 router.get(
   '/verify-email',
   rateLimiterMiddleware('global'),
-  validate(validateSchema.verifyEmailSchema),
-  authController.verifyEmail.bind(authController)
+  validate(validateSchema.verifyEmailGetSchema),
+  authController.verifyEmailGet.bind(authController)
+);
+
+/**
+ * @openapi
+ * /auth/verify-email:
+ *   post:
+ *     tags:
+ *       - Auth
+ *     summary: Verify email with TOTP for locked accounts
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - email
+ *               - totp
+ *             properties:
+ *               email:
+ *                 type: string
+ *                 format: email
+ *                 description: User's email address
+ *               totp:
+ *                 type: string
+ *                 description: Time-based one-time password from authenticator
+ *     responses:
+ *       '200':
+ *         description: Email verified successfully with password reset required.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 passwordResetRequired:
+ *                   type: boolean
+ *                 passwordResetAccessToken:
+ *                   type: string
+ *                 userIdentifier:
+ *                   type: string
+ *       '400':
+ *         description: Invalid request body.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ *       '401':
+ *         description: Invalid TOTP or authenticator not found.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ */
+router.post(
+  '/verify-email',
+  rateLimiterMiddleware('global'),
+  validate(validateSchema.verifyEmailPostSchema),
+  authController.verifyEmailPost.bind(authController)
 );
 
 /**

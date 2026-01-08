@@ -248,7 +248,7 @@ class AuthService extends BaseService {
     await cacheRepository.clearSessionCache(session.id);
   }
 
-  async verifyEmail(
+  async verifyEmailWithToken(
     token: string,
     ip: string
   ): Promise<{
@@ -311,6 +311,7 @@ class AuthService extends BaseService {
           userIdentifier: user.email,
         };
       }
+
       return {
         passwordResetAccessToken: null,
         userIdentifier: null,
@@ -318,6 +319,87 @@ class AuthService extends BaseService {
     });
   }
 
+  async verifyEmailWithTotp(
+    email: string,
+    totp: string,
+    ip: string
+  ): Promise<{
+    passwordResetAccessToken: string | null;
+    userIdentifier: string | null;
+  }> {
+    const user = await this.userGuardService.requireUser({ email });
+
+    if (user.status !== 'LOCKED' && user.status !== 'TEMP_LOCKED') {
+      throw new AppError({
+        message: 'User account is not locked',
+        statusCode: 400,
+        isOperational: true,
+        code: 'USER_NOT_LOCKED',
+      });
+    }
+
+    const authenticator = await this.tfaRepository.findAuthenticatorByUserId(
+      user.id
+    );
+
+    if (
+      !authenticator ||
+      !authenticator.active ||
+      !authenticator.encryptedTotpSecret
+    ) {
+      throw new AppError({
+        message: ErrorCodes.AUTH.AUTHENTICATOR_NOT_FOUND.message,
+        statusCode: ErrorCodes.AUTH.AUTHENTICATOR_NOT_FOUND.statusCode,
+        isOperational: true,
+        code: ErrorCodes.AUTH.AUTHENTICATOR_NOT_FOUND.code,
+      });
+    }
+
+    const decryptedSecret = cryptoModel.decrypt(
+      authenticator.encryptedTotpSecret
+    );
+
+    const isValidTotp = verifyTotpToken(totp, decryptedSecret);
+
+    if (!isValidTotp) {
+      throw new AppError({
+        message: ErrorCodes.AUTH.INVALID_OTP.message,
+        statusCode: ErrorCodes.AUTH.INVALID_OTP.statusCode,
+        isOperational: true,
+        code: ErrorCodes.AUTH.INVALID_OTP.code,
+      });
+    }
+
+    await this.authRepository.resetFailedAttempts(user.id, true);
+
+    const refreshToken = cryptoModel.generateRefreshToken();
+    const hashedRefreshToken = cryptoModel.hmacHash(refreshToken);
+
+    const session = await this.authRepository.createSession(
+      user.id,
+      hashedRefreshToken,
+      {
+        address: ip,
+        country: getCountryFromIp(ip),
+      }
+    );
+
+    const passwordResetToken = jwtUtils.signAccessToken(
+      session.id,
+      user.role,
+      'passwordReset'
+    );
+
+    await this.userRepository.updatePasswordResetAccessToken(
+      user.id,
+      passwordResetToken
+    );
+
+    return {
+      passwordResetAccessToken: passwordResetToken,
+      userIdentifier: user.email,
+    };
+  }
   async resendVerificationEmail(email: string, reqID: string): Promise<void> {
     const user = await this.userGuardService.requireUser({ email: email });
 

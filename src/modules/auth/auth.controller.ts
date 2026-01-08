@@ -7,7 +7,8 @@ import type {
   RegisterUserInputType,
   resendEmailInputType,
   verify2faType,
-  VerifyEmailInputType,
+  VerifyEmailGetType,
+  VerifyEmailPostType,
 } from '@/modules/auth/auth.dto';
 import { AuthService } from '@/modules/auth/auth.service';
 import type {
@@ -51,7 +52,7 @@ class AuthController extends BaseController {
     }
   };
 
-  public verifyEmail: TypedRequestHandler<VerifyEmailInputType> = async (
+  public verifyEmailGet: TypedRequestHandler<VerifyEmailGetType> = async (
     req,
     res,
     next
@@ -59,8 +60,39 @@ class AuthController extends BaseController {
     try {
       const { token } = req.query;
 
-      const results = await this.authService.verifyEmail(
+      const results = await this.authService.verifyEmailWithToken(
         token,
+        req.ip as string
+      );
+
+      if (results.passwordResetAccessToken && results.userIdentifier) {
+        const responseData = {
+          passwordResetRequired: true,
+          passwordResetAccessToken: results.passwordResetAccessToken,
+          userIdentifier: results.userIdentifier,
+        };
+
+        this.response(res, 'S-AUTH.PASSWORD_RESET_REQUIRED', responseData);
+        return;
+      }
+
+      this.response(res, 'S-AUTH.EMAIL_VERIFIED');
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  public verifyEmailPost: TypedRequestHandler<VerifyEmailPostType> = async (
+    req,
+    res,
+    next
+  ) => {
+    try {
+      const { totp, email } = req.body;
+
+      const results = await this.authService.verifyEmailWithTotp(
+        email,
+        totp,
         req.ip as string
       );
 
