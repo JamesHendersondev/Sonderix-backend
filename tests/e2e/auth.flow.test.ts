@@ -10,7 +10,10 @@ import app from '@/app';
 
 const BASE_URL = env.TEST_DEFAULT_BASE_PATH;
 
+import { subMinutes } from 'date-fns';
+
 import { env } from '@/config/env';
+import prisma from '@/lib/prisma';
 
 import createTestAccount, {
   genPassword,
@@ -468,60 +471,87 @@ describe('Session', () => {
     validateResponse(verify2Fa, 'S-AUTH.TFA_VERIFIED');
   });
 });
+
 describe('validating Account security system', () => {
-  it('Checking And Validating Account Locking and', async () => {
+  it('Checking And Validating Account Locking', async () => {
     const user = await createTestAccount();
 
     let recentResponse: Response = {} as Response;
 
-    for (let i = 0; i <= 4; i++) {
+    // Run 4 times. Max login is 5.
+    // Attempts 1, 2, 3, 4 are failures but not locked yet.
+    for (let i = 0; i < 4; i++) {
       const res = await loginUser({
         email: user.email,
         password: makeRegisterBody().password,
       });
-
       recentResponse = res;
     }
 
-    validateResponse(recentResponse, 'E-AUTH.TEMPORARY_LOCK');
+    // Attempt 5 triggers the lock.
+    const resLocked = await loginUser({
+      email: user.email,
+      password: makeRegisterBody().password,
+    });
+
+    validateResponse(recentResponse, 'E-AUTH.INVALID_PASSWORD');
+    validateResponse(resLocked, 'E-AUTH.TEMPORARY_LOCK');
   });
 
   it('should return a account full Locked Error', async () => {
     const user = await createTestAccount();
 
-    let recentResponse: Response = {} as Response;
-
-    for (let i = 0; i <= 8; i++) {
-      const res = await loginUser({
+    // Trigger Temp Lock (5 failures)
+    for (let i = 0; i < 5; i++) {
+      await loginUser({
         email: user.email,
         password: makeRegisterBody().password,
       });
-
-      recentResponse = res;
     }
 
-    validateResponse(recentResponse, 'E-AUTH.FULL_VERIFICATION_REQUIRED');
+    // Fast-forward time to expire the temporary lock
+    await prisma.user.update({
+      where: { email: user.email },
+      data: { statusChangeTime: subMinutes(new Date(), 20) },
+    });
+
+    // Next failure triggers Full Lock (failedLoginTry increments to 2)
+    const res = await loginUser({
+      email: user.email,
+      password: makeRegisterBody().password,
+    });
+
+    validateResponse(res, 'E-AUTH.FULL_VERIFICATION_REQUIRED');
   });
 
   it('Restoring Full Locked Account that does not have TOTP with resending Token', async () => {
-    // get the account Locked
     const user = await createTestAccount();
 
-    let recentResponse: Response = {} as Response;
-
-    for (let i = 0; i <= 8; i++) {
-      const res = await loginUser({
+    // Trigger Temp Lock
+    for (let i = 0; i < 5; i++) {
+      await loginUser({
         email: user.email,
         password: makeRegisterBody().password,
       });
-
-      recentResponse = res;
     }
 
-    validateResponse(recentResponse, 'E-AUTH.FULL_VERIFICATION_REQUIRED');
+    // Expire Temp Lock
+    await prisma.user.update({
+      where: { email: user.email },
+      data: { statusChangeTime: subMinutes(new Date(), 20) },
+    });
+
+    // Trigger Full Lock
+    const resLocked = await loginUser({
+      email: user.email,
+      password: makeRegisterBody().password,
+    });
+
+    validateResponse(resLocked, 'E-AUTH.FULL_VERIFICATION_REQUIRED');
 
     const oldToken = await getToken(user.email, 'Adaptive-Email-Verification');
 
+    // Resend Verification
     const resendToken = await request(app)
       .post(`${BASE_URL}/auth/resend-verification`)
       .set('X-CSRF-Token', user.csrfToken)
@@ -539,14 +569,12 @@ describe('validating Account security system', () => {
       throw new Error('Both Tokens are Same.');
     }
 
-    // from the sent Email verify the account
+    // Verify Email
     const res = await request(app).get(`${BASE_URL}/auth/verify-email`).query({
       token,
     });
 
     validateResponse(res, 'S-AUTH.PASSWORD_RESET_REQUIRED');
-
-    // from now the server will force user to reset the password. next reset the password from given temp JWT token.
 
     const csrfRes = await getCsrfToken(
       res.body.data.passwordResetAccessToken as string
@@ -554,6 +582,7 @@ describe('validating Account security system', () => {
 
     const password = genPassword();
 
+    // Reset Password
     const resetPassword = await request(app)
       .post(`${BASE_URL}/account/reset-password`)
       .set('Authorization', `Bearer ${res.body.data.passwordResetAccessToken}`)
@@ -565,8 +594,7 @@ describe('validating Account security system', () => {
 
     validateResponse(resetPassword, 'S-ACCOUNT.PASSWORD_RESET_COMPLETED');
 
-    // now try to login with new password
-
+    // Login with new password
     const resLogin = await loginUser({
       email: user.email,
       password,
@@ -576,32 +604,38 @@ describe('validating Account security system', () => {
   });
 
   it('Restoring Full Locked Account that does not have TOTP', async () => {
-    // get the account Locked
     const user = await createTestAccount();
 
-    let recentResponse: Response = {} as Response;
-
-    for (let i = 0; i <= 8; i++) {
-      const res = await loginUser({
+    // Trigger Temp Lock
+    for (let i = 0; i < 5; i++) {
+      await loginUser({
         email: user.email,
         password: makeRegisterBody().password,
       });
-
-      recentResponse = res;
     }
 
-    validateResponse(recentResponse, 'E-AUTH.FULL_VERIFICATION_REQUIRED');
+    // Expire Temp Lock
+    await prisma.user.update({
+      where: { email: user.email },
+      data: { statusChangeTime: subMinutes(new Date(), 20) },
+    });
+
+    // Trigger Full Lock
+    const resLocked = await loginUser({
+      email: user.email,
+      password: makeRegisterBody().password,
+    });
+
+    validateResponse(resLocked, 'E-AUTH.FULL_VERIFICATION_REQUIRED');
 
     const token = await getToken(user.email, 'Adaptive-Email-Verification');
 
-    // from the sent Email verify the account
+    // Verify
     const res = await request(app).get(`${BASE_URL}/auth/verify-email`).query({
       token,
     });
 
     validateResponse(res, 'S-AUTH.PASSWORD_RESET_REQUIRED');
-
-    // from now the server will force user to reset the password. next reset the password from given temp JWT token.
 
     const csrfRes = await getCsrfToken(
       res.body.data.passwordResetAccessToken as string
@@ -609,6 +643,7 @@ describe('validating Account security system', () => {
 
     const password = genPassword();
 
+    // Reset Password
     const resetPassword = await request(app)
       .post(`${BASE_URL}/account/reset-password`)
       .set('Authorization', `Bearer ${res.body.data.passwordResetAccessToken}`)
@@ -620,8 +655,7 @@ describe('validating Account security system', () => {
 
     validateResponse(resetPassword, 'S-ACCOUNT.PASSWORD_RESET_COMPLETED');
 
-    // now try to login with new password
-
+    // Login
     const resLogin = await loginUser({
       email: user.email,
       password,
@@ -632,10 +666,9 @@ describe('validating Account security system', () => {
 
   it('Restoring Full Locked Account that does have TOTP', async () => {
     const user = await createTestAccount();
-
     const cookieHeader = `${user.refreshTokenCookie}; ${user.csrfCookie}`;
 
-    // init the 2fa
+    // Setup 2FA
     const res = await request(app)
       .post(`${BASE_URL}/tfa/setup`)
       .set('Authorization', `Bearer ${user.accessToken}`)
@@ -647,7 +680,7 @@ describe('validating Account security system', () => {
     const secret = res.body.data.manualEntryCode as string;
     const totpToken = authenticator.generate(secret);
 
-    // enable the 2fa
+    // Enable 2FA
     const res_2 = await request(app)
       .post(`${BASE_URL}/tfa/enable`)
       .set('Authorization', `Bearer ${user.accessToken}`)
@@ -659,46 +692,38 @@ describe('validating Account security system', () => {
 
     validateResponse(res_2, 'S-TFA.SETUP_COMPLETED');
 
-    // verify that 2fa is enabled
-
-    const res_3 = await loginUser({
-      email: user.email,
-      password: user.password,
-    });
-
-    validateResponse(res_3, 'S-AUTH.LOGIN_TFA_REQUIRED');
-
-    // get the account Locked
-    let recentResponse: Response = {} as Response;
-
-    for (let i = 0; i <= 8; i++) {
-      const res = await loginUser({
+    // Trigger Temp Lock
+    for (let i = 0; i < 5; i++) {
+      await loginUser({
         email: user.email,
         password: makeRegisterBody().password,
       });
-
-      recentResponse = res;
     }
 
-    validateResponse(recentResponse, 'E-AUTH.FULL_VERIFICATION_REQUIRED');
+    // Expire Temp Lock
+    await prisma.user.update({
+      where: { email: user.email },
+      data: { statusChangeTime: subMinutes(new Date(), 20) },
+    });
 
-    const csrfRes = await getCsrfToken(
-      res_3.body.data.challengeToken as string
-    );
+    // Trigger Full Lock
+    const resLocked = await loginUser({
+      email: user.email,
+      password: makeRegisterBody().password,
+    });
 
-    // verify the account via TOTP
+    validateResponse(resLocked, 'E-AUTH.FULL_VERIFICATION_REQUIRED');
+
     const resVerify = await request(app)
       .post(`${BASE_URL}/auth/verify-email`)
-      .set('X-CSRF-Token', csrfRes.csrfToken)
-      .set('Cookie', csrfRes.csrfCookie)
+      .set('X-CSRF-Token', user.csrfToken)
+      .set('Cookie', user.csrfCookie)
       .send({
         email: user.email,
         totp: authenticator.generate(secret),
       });
 
     validateResponse(resVerify, 'S-AUTH.PASSWORD_RESET_REQUIRED');
-
-    // from now the server will force user to reset the password. next reset the password from given temp JWT token.
 
     const password = genPassword();
 
@@ -720,8 +745,7 @@ describe('validating Account security system', () => {
 
     validateResponse(resetPassword, 'S-ACCOUNT.PASSWORD_RESET_COMPLETED');
 
-    // now try to login with new password.
-
+    // Login with new password
     const resLogin = await loginUser({
       email: user.email,
       password,
@@ -729,8 +753,7 @@ describe('validating Account security system', () => {
 
     validateResponse(resLogin, 'S-AUTH.LOGIN_TFA_REQUIRED');
 
-    // verify 2FA
-
+    // Verify 2FA to complete login
     const verify2Fa = await request(app)
       .post(`${BASE_URL}/auth/verify-2fa`)
       .set('Cookie', csrfRes_2.csrfCookie)
@@ -741,5 +764,38 @@ describe('validating Account security system', () => {
       });
 
     validateResponse(verify2Fa, 'S-AUTH.TFA_VERIFIED');
+  });
+
+  it('should allow login after waiting out the temporary lock duration', async () => {
+    const user = await createTestAccount();
+
+    // Trigger Temp Lock
+    for (let i = 0; i < 5; i++) {
+      await loginUser({
+        email: user.email,
+        password: makeRegisterBody().password,
+      });
+    }
+
+    const resLocked = await loginUser({
+      email: user.email,
+      password: makeRegisterBody().password,
+    });
+
+    validateResponse(resLocked, 'E-AUTH.TEMPORARY_LOCK');
+
+    // Expire Temp Lock
+    await prisma.user.update({
+      where: { email: user.email },
+      data: { statusChangeTime: subMinutes(new Date(), 20) },
+    });
+
+    // Login Successfully
+    const resSuccess = await loginUser({
+      email: user.email,
+      password: user.password,
+    });
+
+    validateResponse(resSuccess, 'S-AUTH.LOGIN_SUCCESS');
   });
 });
