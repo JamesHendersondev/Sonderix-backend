@@ -1,7 +1,6 @@
 const ErrorCodes = {
   /**
    * GENERAL ERRORS
-   * Generic errors that can occur across different parts of the application
    */
   GENERAL: {
     BAD_REQUEST: {
@@ -48,7 +47,6 @@ const ErrorCodes = {
 
   /**
    * AUTHENTICATION ERRORS
-   * Errors related to user authentication and authorization
    */
   AUTH: {
     SESSION_ID_REQUIRED: {
@@ -175,7 +173,6 @@ const ErrorCodes = {
 
   /**
    * USER MANAGEMENT ERRORS
-   * Errors related to user account operations
    */
   USER: {
     USER_NOT_FOUND: {
@@ -212,7 +209,6 @@ const ErrorCodes = {
 
   /**
    * VALIDATION ERRORS
-   * Errors related to data validation and format checking
    */
   VALIDATION: {
     INVALID_CSRF_TOKEN: {
@@ -250,7 +246,6 @@ const ErrorCodes = {
 
   /**
    * SUBSCRIPTION & BILLING ERRORS
-   * Errors related to billing and subscription management
    */
   BILLING: {
     INSUFFICIENT_SUBSCRIPTION: {
@@ -272,6 +267,11 @@ const ErrorCodes = {
       code: 'CHECKOUT_SESSION_FAILED',
       statusCode: 500,
       message: 'Failed to create a Stripe Checkout session.',
+    },
+    CANNOT_CHECKOUT_FREE_PLAN: {
+      code: 'CANNOT_CHECKOUT_FREE_PLAN',
+      statusCode: 400,
+      message: 'Checkout sessions cannot be created for free plans.',
     },
   },
 };

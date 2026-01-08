@@ -1,5 +1,5 @@
 import type { Session } from '@prisma/client';
-import { addSeconds, isAfter, isBefore } from 'date-fns';
+import { addSeconds, differenceInMinutes, isAfter, isBefore } from 'date-fns';
 import { inject, injectable } from 'tsyringe';
 import { UAParser } from 'ua-parser-js';
 
@@ -17,6 +17,7 @@ import type {
 import { UserGuardService } from '@/modules/users/user-guard.service';
 import { UserRepository } from '@/modules/users/users.repository';
 import ErrorCodes from '@/shared/constants/error-codes';
+import { TOKEN_EXPIRATION } from '@/shared/constants/expiration';
 import accountSecurity from '@/shared/utils/accountSecurity';
 import AppError from '@/shared/utils/api-error';
 import { BaseService } from '@/shared/utils/base-service';
@@ -67,7 +68,9 @@ class AuthService extends BaseService {
 
     const token = tokenUtils.generateToken();
     const hashedToken = tokenUtils.hashToken(token);
-    const verificationExpires = new Date(Date.now() + 1000 * 60 * 60 * 24);
+    const verificationExpires = new Date(
+      Date.now() + TOKEN_EXPIRATION.EMAIL_VERIFICATION
+    );
 
     const user = await this.userRepository.createUserWithVerificationToken({
       name: data.name,
@@ -110,6 +113,22 @@ class AuthService extends BaseService {
           userIdentifier: null,
         },
       };
+    }
+
+    if (user.status === 'TEMP_LOCKED' && user.statusChangeTime) {
+      const minutesSinceLock = differenceInMinutes(
+        new Date(),
+        user.statusChangeTime
+      );
+
+      if (minutesSinceLock <= 10) {
+        throw new AppError({
+          message: ErrorCodes.AUTH.TEMPORARY_LOCK.message,
+          statusCode: ErrorCodes.AUTH.TEMPORARY_LOCK.statusCode,
+          isOperational: true,
+          code: ErrorCodes.AUTH.TEMPORARY_LOCK.code,
+        });
+      }
     }
 
     if (!user.emailVerified) {
@@ -524,8 +543,6 @@ class AuthService extends BaseService {
       }
       const original = err instanceof Error ? err : new Error(String(err));
 
-      // BaseService.error doesn't typically accept originalError,
-      // so we use AppError explicitly for unexpected wrappers to preserve stack traces
       throw new AppError({
         message: ErrorCodes.GENERAL.UNEXPECTED_ERROR.message,
         statusCode: ErrorCodes.GENERAL.UNEXPECTED_ERROR.statusCode,
@@ -642,7 +659,6 @@ class AuthService extends BaseService {
       this.error('E-AUTH.REFRESH_TOKEN_NOT_FOUND');
     }
 
-    // Should not reach here based on logic, but for TS safety
     return this.error('E-AUTH.REFRESH_TOKEN_NOT_FOUND');
   }
 

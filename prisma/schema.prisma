@@ -70,9 +70,9 @@ model Session {
   previousTokenConsumed   Boolean   @default(false) @map("prev_token_consumed")
   previousTokenGraceUntil DateTime? @map("prev_token_grace_until")
   rotationCounter         Int       @default(0) @map("rotation_counter")
-  issued_at               DateTime  @default(now())
+  issuedAt                DateTime  @default(now()) @map("issued_at")
+  lastUsedAt              DateTime  @default(now()) @map("last_used_at")
   expires                 DateTime
-  last_used_at            DateTime  @default(now())
   ipAddress               String
   userAgent               String?
   createdAt               DateTime  @default(now())

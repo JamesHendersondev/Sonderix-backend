@@ -45,7 +45,7 @@ const GenerateSignedUploadSchema = z.object({
 
 const SessionDataSchema = z.object({
   id: z.string(),
-  ipAddress: z.string().nullable(),
+  ipAddress: z.string(),
   device: z.string().nullable(),
   lastUsedAt: z.coerce.date(),
   isCurrent: z.boolean(),

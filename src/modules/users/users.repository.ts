@@ -7,6 +7,7 @@ import { cacheRepository } from '@/modules/auth/auth.cache';
 import type { VerificationEmailInput } from '@/modules/auth/auth.types';
 import type { SanitizedUserType } from '@/modules/types/response.type';
 import ErrorCodes from '@/shared/constants/error-codes';
+import { TOKEN_EXPIRATION } from '@/shared/constants/expiration';
 import AppError from '@/shared/utils/api-error';
 import type { PrismaTransactionClient } from '@/shared/utils/base-repository';
 import { BaseRepository } from '@/shared/utils/base-repository';
@@ -320,10 +321,22 @@ class UserRepository extends BaseRepository {
         data.userID = user.id;
       }
 
-      const expires =
-        data.purpose === 'EMAIL_VERIFICATION'
-          ? new Date(Date.now() + 1000 * 60 * 60 * 24)
-          : new Date(Date.now() + 1000 * 60 * 60);
+      let expires: Date;
+      switch (data.purpose) {
+        case 'EMAIL_VERIFICATION':
+          expires = new Date(Date.now() + TOKEN_EXPIRATION.EMAIL_VERIFICATION);
+          break;
+        case 'EMAIL_CHANGE_VERIFICATION':
+          expires = new Date(Date.now() + TOKEN_EXPIRATION.EMAIL_CHANGE);
+          break;
+        case 'ADAPTIVE_OTP':
+          expires = new Date(Date.now() + TOKEN_EXPIRATION.ADAPTIVE_OTP);
+          break;
+        case 'PASSWORD_RESET':
+        default:
+          expires = new Date(Date.now() + TOKEN_EXPIRATION.PASSWORD_RESET);
+          break;
+      }
 
       await this.prisma.user.update({
         where: { id: data.userID },
@@ -528,7 +541,7 @@ class UserRepository extends BaseRepository {
               id: token.id,
             },
             data: {
-              passwordResetAccessToken: '',
+              passwordResetAccessToken: null,
             },
           });
           return token;
