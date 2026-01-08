@@ -1,6 +1,7 @@
 import { faker } from '@faker-js/faker';
 import jwt from 'jsonwebtoken';
 import { authenticator } from 'otplib';
+import type { Response } from 'supertest';
 import request from 'supertest';
 import getToken from 'tests/utils/emailQueue.utils';
 import { describe, expect, it } from 'vitest';
@@ -461,5 +462,23 @@ describe('Session', () => {
       });
 
     validateResponse(verify2Fa, 'S-AUTH.TFA_VERIFIED');
+  });
+});
+describe('validating Account security system', () => {
+  it('Checking And Validating Account Locking and', async () => {
+    const user = await createTestAccount();
+
+    let recentResponse: Response = {} as Response;
+
+    for (let i = 0; i <= 4; i++) {
+      const res = await loginUser({
+        email: user.email,
+        password: makeRegisterBody().password,
+      });
+
+      recentResponse = res;
+    }
+
+    validateResponse(recentResponse, 'E-AUTH.TEMPORARY_LOCK');
   });
 });
