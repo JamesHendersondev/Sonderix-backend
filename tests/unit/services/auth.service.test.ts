@@ -124,6 +124,9 @@ const buildUser = (overrides: Partial<PrismaUser> = {}): PrismaUser => {
     status: 'ACTIVE',
     failedLoginAttempts: 0,
     lastFailedLoginAt: null,
+    statusChangeTime: null,
+    failedLoginTry: 0,
+    passwordResetAccessToken: null,
   };
   return { ...base, ...overrides };
 };
@@ -279,21 +282,24 @@ describe('AuthService Unit Tests', () => {
         id: 'existing-id',
         name: 'Existing User',
         email: input.email,
+        avatarUrl: null,
         hashedPassword: 'existing-hash',
+        unconfirmedEmail: null,
         emailVerified: null,
         role: 'MEMBER',
         createdAt: now,
         updatedAt: now,
         stripeCustomerId: null,
-        avatarUrl: null,
-        unconfirmedEmail: null,
         status: 'ACTIVE',
+        statusChangeTime: now,
         failedLoginAttempts: 0,
+        failedLoginTry: 0,
         lastFailedLoginAt: null,
-        subscription: null,
-        authenticator: null,
+        passwordResetAccessToken: null,
         sessions: [],
+        authenticator: null,
         verificationToken: [],
+        subscription: null,
       };
 
       vi.spyOn(mockUserRepository, 'findFullUser').mockResolvedValue(

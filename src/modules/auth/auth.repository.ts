@@ -4,10 +4,9 @@ import { inject, singleton } from 'tsyringe';
 
 import { env } from '@/config/env';
 import { cacheRepository } from '@/modules/auth/auth.cache';
+import { UserRepository } from '@/modules/users/users.repository';
 import type { PrismaTransactionClient } from '@/shared/utils/base-repository';
 import { BaseRepository } from '@/shared/utils/base-repository';
-
-import { UserRepository } from '../users/users.repository';
 
 type UpdateSession = {
   sessionId: string;

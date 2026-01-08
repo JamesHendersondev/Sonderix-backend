@@ -5,12 +5,11 @@ import emailQueue from '@/lib/queue';
 import type { AuthRepository } from '@/modules/auth/auth.repository';
 import type { TfaRepository } from '@/modules/tfa/tfa.repository';
 import type { UserRepository } from '@/modules/users/users.repository';
+import ErrorCodes from '@/shared/constants/error-codes';
+import AppError from '@/shared/utils/api-error';
 import getCountryFromIp from '@/shared/utils/geoip.util';
 import * as passwordUtils from '@/shared/utils/password';
 import * as tokenUtils from '@/shared/utils/verification-token';
-
-import ErrorCodes from '../constants/error-codes';
-import AppError from './api-error';
 
 interface SecurityCheckResult {
   needPasswordReset: boolean;
