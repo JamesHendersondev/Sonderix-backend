@@ -481,4 +481,21 @@ describe('validating Account security system', () => {
 
     validateResponse(recentResponse, 'E-AUTH.TEMPORARY_LOCK');
   });
+
+  it('should return a account full Locked Error', async () => {
+    const user = await createTestAccount();
+
+    let recentResponse: Response = {} as Response;
+
+    for (let i = 0; i <= 8; i++) {
+      const res = await loginUser({
+        email: user.email,
+        password: makeRegisterBody().password,
+      });
+
+      recentResponse = res;
+    }
+
+    validateResponse(recentResponse, 'E-AUTH.FULL_VERIFICATION_REQUIRED');
+  });
 });
