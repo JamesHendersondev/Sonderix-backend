@@ -184,11 +184,6 @@ const loginSchema = z.object({
       (v) => firstOrPrimitive(v, 'string'),
       z.string().min(1, { message: 'Password is required' })
     ),
-    adaptiveVerification: z
-      .object({
-        totp: z.string().optional(),
-      })
-      .optional(),
   }),
 });
 registry.register(

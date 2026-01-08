@@ -153,8 +153,11 @@ const ErrorCodes = {
     FULL_VERIFICATION_REQUIRED: {
       code: 'FULL_VERIFICATION_REQUIRED',
       statusCode: 423,
-      message:
-        'Your account has been fully locked due to repeated failed login attempts, including recovery attempts. Manual verification is required to regain access.',
+      message: `
+    Your account has been locked due to multiple failed login attempts or suspicious activity.
+    To regain access, please click the confirmation link we sent to your email,
+    or if you have 2FA enabled, use your TOTP code.
+  `,
     },
     PASSWORD_RESET_REQUIRED: {
       code: 'PASSWORD_RESET_REQUIRED',

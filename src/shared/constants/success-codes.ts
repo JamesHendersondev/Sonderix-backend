@@ -83,11 +83,14 @@ const successCodes = {
         },
       },
     },
-    LOGIN_ADAPTIVE_REQUIRED: {
-      code: 'LOGIN_ADAPTIVE_CHALLENGE_ISSUED',
-      message:
-        'Password verified. For your security, we detected a suspicious login attempt. Please complete the second step of Adaptive Authentication by entering the 6-digit code sent to your email address.',
-      statusCode: 200,
+    FULL_VERIFICATION_REQUIRED: {
+      code: 'FULL_VERIFICATION_REQUIRED',
+      message: `
+    Your account has been locked due to multiple failed login attempts or suspicious activity.
+    To regain access, please click the confirmation link we sent to your email,
+    or if you have 2FA enabled, use your TOTP code.
+  `,
+      statusCode: 423,
       sendFields: {
         data: {
           adaptiveOtpRequired:

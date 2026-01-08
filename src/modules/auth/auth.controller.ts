@@ -119,23 +119,22 @@ class AuthController extends BaseController {
     next
   ) => {
     try {
-      const { email, password, adaptiveVerification } = req.body;
+      const { email, password } = req.body;
+
       const loginResult = await this.authService.loginUser(
         email,
         password,
         req.ip as string,
-        req.id as string,
-        adaptiveVerification
+        req.id as string
       );
 
       if (loginResult.ADAPTIVE_LOGIN) {
         const responseData = {
           adaptiveOtpRequired: true,
           userIdentifier: loginResult.ADAPTIVE_LOGIN.userIdentifier,
-          adaptiveAccessToken: loginResult.ADAPTIVE_LOGIN.adaptiveAccessToken,
         };
 
-        this.response(res, 'S-AUTH.LOGIN_ADAPTIVE_REQUIRED', responseData);
+        this.response(res, 'S-AUTH.FULL_VERIFICATION_REQUIRED', responseData);
         return;
       }
 

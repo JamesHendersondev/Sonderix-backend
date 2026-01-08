@@ -30,7 +30,7 @@ const getPublicKey = (): string => {
   return cachedPublicKey;
 };
 
-type TokenType = 'normal' | 'temporary' | 'passwordReset' | 'adaptiveValidate';
+type TokenType = 'normal' | 'temporary' | 'passwordReset';
 
 export interface AccessTokenPayload {
   iss: string; // issuer
@@ -66,9 +66,6 @@ const signAccessToken = (
       break;
     case 'passwordReset':
       expiresIn = 600;
-      break;
-    case 'adaptiveValidate':
-      expiresIn = 300;
       break;
     case 'normal':
     default:

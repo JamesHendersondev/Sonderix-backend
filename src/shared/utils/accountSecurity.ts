@@ -4,19 +4,13 @@ import { differenceInMinutes } from 'date-fns';
 import emailQueue from '@/lib/queue';
 import type { AuthRepository } from '@/modules/auth/auth.repository';
 import type { TfaRepository } from '@/modules/tfa/tfa.repository';
-import { verifyTotpToken } from '@/modules/tfa/tfa.util';
 import type { UserRepository } from '@/modules/users/users.repository';
-import * as cryptoModel from '@/shared/utils/crypto';
 import getCountryFromIp from '@/shared/utils/geoip.util';
 import * as passwordUtils from '@/shared/utils/password';
 import * as tokenUtils from '@/shared/utils/verification-token';
 
 import ErrorCodes from '../constants/error-codes';
 import AppError from './api-error';
-
-export interface AdaptiveVerification {
-  totp?: string;
-}
 
 interface SecurityCheckResult {
   needPasswordReset: boolean;
@@ -32,53 +26,8 @@ const accountSecurity = (
     user: User,
     ip: string,
     password: string,
-    reqID: string,
-    adaptiveVerification?: AdaptiveVerification
+    reqID: string
   ): Promise<SecurityCheckResult> => {
-    if (
-      user.status === 'LOCKED' &&
-      adaptiveVerification &&
-      adaptiveVerification.totp
-    ) {
-      const authenticator = await tfaRepository.findAuthenticatorByUserId(
-        user.id
-      );
-
-      if (
-        !authenticator ||
-        !authenticator.active ||
-        !authenticator.encryptedTotpSecret
-      ) {
-        throw new AppError({
-          message: ErrorCodes.AUTH.AUTHENTICATOR_NOT_FOUND.message,
-          statusCode: ErrorCodes.AUTH.AUTHENTICATOR_NOT_FOUND.statusCode,
-          isOperational: true,
-          code: ErrorCodes.AUTH.AUTHENTICATOR_NOT_FOUND.code,
-        });
-      }
-
-      const decryptedSecret = cryptoModel.decrypt(
-        authenticator.encryptedTotpSecret
-      );
-
-      const isValidTotp = verifyTotpToken(
-        adaptiveVerification.totp,
-        decryptedSecret
-      );
-
-      if (!isValidTotp) {
-        throw new AppError({
-          message: ErrorCodes.AUTH.INVALID_OTP.message,
-          statusCode: ErrorCodes.AUTH.INVALID_OTP.statusCode,
-          isOperational: true,
-          code: ErrorCodes.AUTH.INVALID_OTP.code,
-        });
-      }
-
-      await authRepository.resetFailedAttempts(user.id, true);
-      return { needPasswordReset: true, isCountryMismatch: false };
-    }
-
     const isValidPassword = await passwordUtils.comparePassword(
       password,
       user.hashedPassword
@@ -88,10 +37,10 @@ const accountSecurity = (
       const currentTime = new Date();
       const lockInfo = await authRepository.incrementFailedAttempts(user.id);
 
-      if (lockInfo) {
+      if (lockInfo && lockInfo.statusChangeTime) {
         const minutesSinceLock = differenceInMinutes(
           currentTime,
-          new Date(lockInfo.time)
+          lockInfo.statusChangeTime
         );
 
         if (minutesSinceLock <= 10 && lockInfo.failedLoginTry === 1) {
@@ -104,6 +53,7 @@ const accountSecurity = (
         }
 
         if (minutesSinceLock > 10 && lockInfo.failedLoginTry === 1) {
+          await authRepository.lockUserAccount(user.id, 'TEMP_LOCKED');
           await authRepository.resetFailedAttempts(user.id, false);
         }
 
@@ -124,6 +74,8 @@ const accountSecurity = (
             token: token,
             _meta: { requestId: reqID },
           });
+
+          await authRepository.lockUserAccount(user.id, 'LOCKED');
 
           throw new AppError({
             message: ErrorCodes.AUTH.FULL_VERIFICATION_REQUIRED.message,

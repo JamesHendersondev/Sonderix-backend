@@ -17,9 +17,7 @@ import type {
 import { UserGuardService } from '@/modules/users/user-guard.service';
 import { UserRepository } from '@/modules/users/users.repository';
 import ErrorCodes from '@/shared/constants/error-codes';
-import accountSecurity, {
-  AdaptiveVerification,
-} from '@/shared/utils/accountSecurity';
+import accountSecurity from '@/shared/utils/accountSecurity';
 import AppError from '@/shared/utils/api-error';
 import { BaseService } from '@/shared/utils/base-service';
 import * as cryptoModel from '@/shared/utils/crypto';
@@ -43,7 +41,6 @@ interface LoginSuccessResult {
   } | null;
   ADAPTIVE_LOGIN: {
     userIdentifier: string;
-    adaptiveAccessToken: string;
   } | null;
 }
 
@@ -97,10 +94,23 @@ class AuthService extends BaseService {
     email: string,
     password: string,
     ip: string,
-    reqID: string,
-    adaptiveVerification?: AdaptiveVerification
+    reqID: string
   ): Promise<LoginSuccessResult> {
     const user = await this.userGuardService.requireUser({ email });
+
+    if (user.status === 'LOCKED') {
+      return {
+        TFA_NOT_Required: null,
+        TFA_Required: null,
+        ADAPTIVE_LOGIN: {
+          userIdentifier: user.email,
+        },
+        RESET_PASSWORD: {
+          passwordResetAccessToken: null,
+          userIdentifier: null,
+        },
+      };
+    }
 
     if (!user.emailVerified) {
       throw new AppError({
@@ -117,13 +127,7 @@ class AuthService extends BaseService {
       this.tfaRepository
     );
 
-    const result = await checkSecurity(
-      user,
-      ip,
-      password,
-      reqID,
-      adaptiveVerification
-    );
+    const result = await checkSecurity(user, ip, password, reqID);
 
     const authenticator = await this.tfaRepository.findAuthenticatorByUserId(
       user.id
@@ -160,18 +164,11 @@ class AuthService extends BaseService {
         _meta: { requestId: reqID },
       });
 
-      const adaptiveToken = jwtUtils.signAccessToken(
-        session.id,
-        user.role,
-        'adaptiveValidate'
-      );
-
       return {
         TFA_NOT_Required: null,
         TFA_Required: null,
         ADAPTIVE_LOGIN: {
           userIdentifier: user.email,
-          adaptiveAccessToken: adaptiveToken,
         },
         RESET_PASSWORD: {
           passwordResetAccessToken: null,

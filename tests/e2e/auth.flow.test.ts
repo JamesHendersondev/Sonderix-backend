@@ -206,6 +206,7 @@ describe('Resend Verification | POST /auth/resend-verification', () => {
       .post(`${BASE_URL}/auth/resend-verification`)
       .send({
         email: body.email,
+        type: 'emailVerification',
       });
 
     validateResponse(res_2, 'S-AUTH.EMAIL_VERIFICATION_RESENT');
@@ -241,6 +242,7 @@ describe('Resend Verification | POST /auth/resend-verification', () => {
       .post(`${BASE_URL}/auth/resend-verification`)
       .send({
         email: body.email,
+        type: 'emailVerification',
       });
 
     validateResponse(resendEmail, 'E-AUTH.EMAIL_ALREADY_VERIFIED');
@@ -251,6 +253,7 @@ describe('Resend Verification | POST /auth/resend-verification', () => {
       .post(`${BASE_URL}/auth/resend-verification`)
       .send({
         email: faker.internet.email(),
+        type: 'emailVerification',
       });
 
     validateResponse(res, 'E-USER.USER_NOT_FOUND');
