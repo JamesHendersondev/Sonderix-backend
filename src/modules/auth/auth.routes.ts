@@ -317,13 +317,19 @@ router.post(
  *             schema:
  *               $ref: '#/components/schemas/ErrorResponse'
  *       '403':
- *         description: Email address has not been verified or account is locked.
+ *         description: Email address has not been verified.
  *         content:
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/ErrorResponse'
  *       '404':
  *         description: User with the supplied email was not found.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ *       '423':
+ *         description: Account is temporarily or permanently locked due to failed attempts.
  *         content:
  *           application/json:
  *             schema:
@@ -596,12 +602,12 @@ router.post(
  *                       - id
  *                       - lastUsedAt
  *                       - isCurrent
+ *                       - ipAddress
  *                     properties:
  *                       id:
  *                         type: string
  *                       ipAddress:
  *                         type: string
- *                         nullable: true
  *                       device:
  *                         type: string
  *                         nullable: true

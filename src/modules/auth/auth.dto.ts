@@ -86,6 +86,10 @@ import { firstOrPrimitive } from '@/shared/utils/dto.util';
  *           type: string
  *           format: email
  *           description: Email address requesting another verification link.
+ *         type:
+ *           type: string
+ *           enum: [emailVerification, AdaptiveEmailVerification]
+ *           description: Type of verification email to resend.
  *     ErrorResponse:
  *       type: object
  *       required:
@@ -99,16 +103,6 @@ import { firstOrPrimitive } from '@/shared/utils/dto.util';
  *           type: string
  *           description: Stable error code that maps to internal error catalog.
  */
-
-/*
-### Password Policy:
-  - Minimum length 12
-  - At least three of these four categories required
-  - Lowercase letters a through z
-  - Uppercase letters A through Z
-  - Numbers 0 through 9
-  - Special symbols e g !@#$%^&*()
-*/
 
 const registerUserSchema = z.object({
   body: z.object({

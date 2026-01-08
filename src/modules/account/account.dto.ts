@@ -35,16 +35,6 @@ import { firstOrPrimitive } from '@/shared/utils/dto.util';
  *             lowercase, uppercase, numbers, and special characters.
  */
 
-/*
-### Password Policy:
-  - Minimum length 12
-  - At least three of these four categories required
-  - Lowercase letters a through z
-  - Uppercase letters A through Z
-  - Numbers 0 through 9
-  - Special symbols e g !@#$%^&*()
-*/
-
 export const passwordRegex =
   /^(?=.{12,}$)(?:(?=.*\p{Ll})(?=.*\p{Lu})(?=.*\p{N})|(?=.*\p{Ll})(?=.*\p{Lu})(?=.*[\p{P}\p{S}])|(?=.*\p{Ll})(?=.*\p{N})(?=.*[\p{P}\p{S}])|(?=.*\p{Lu})(?=.*\p{N})(?=.*[\p{P}\p{S}])).+$/u;
 
