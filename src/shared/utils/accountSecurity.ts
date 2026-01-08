@@ -40,15 +40,6 @@ const accountSecurity = (
       (user.status === 'LOCKED' || user.status === 'TEMP_LOCKED') &&
       adaptiveVerification?.totp
     ) {
-      if (!user.emailVerified) {
-        throw new AppError({
-          message: ErrorCodes.AUTH.EMAIL_NOT_VERIFIED.message,
-          statusCode: ErrorCodes.AUTH.EMAIL_NOT_VERIFIED.statusCode,
-          isOperational: true,
-          code: ErrorCodes.AUTH.EMAIL_NOT_VERIFIED.code,
-        });
-      }
-
       const authenticator = await tfaRepository.findAuthenticatorByUserId(
         user.id
       );

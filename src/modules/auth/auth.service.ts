@@ -102,6 +102,15 @@ class AuthService extends BaseService {
   ): Promise<LoginSuccessResult> {
     const user = await this.userGuardService.requireUser({ email });
 
+    if (!user.emailVerified) {
+      throw new AppError({
+        message: ErrorCodes.AUTH.EMAIL_NOT_VERIFIED.message,
+        statusCode: ErrorCodes.AUTH.EMAIL_NOT_VERIFIED.statusCode,
+        isOperational: true,
+        code: ErrorCodes.AUTH.EMAIL_NOT_VERIFIED.code,
+      });
+    }
+
     const checkSecurity = accountSecurity(
       this.authRepository,
       this.userRepository,

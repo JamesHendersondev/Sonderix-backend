@@ -51,6 +51,14 @@ describe('Test Suite for Password Reset | account.forgotPassword, account.resetP
         password: newPassword,
       });
 
+    console.log(
+      '\x1b[1;32m' + '='.repeat(process.stdout.columns || 80) + '\x1b[0m'
+    );
+    console.log(resResetPassword.body);
+    console.log(
+      '\x1b[1;31m' + '-'.repeat(process.stdout.columns || 80) + '\x1b[0m'
+    );
+
     validateResponse(resResetPassword, 'S-ACCOUNT.PASSWORD_RESET_COMPLETED');
 
     //---------------

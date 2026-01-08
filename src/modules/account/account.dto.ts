@@ -85,11 +85,12 @@ const PasswordResetSchema = z
       .object({
         authorization: z.string().optional(),
       })
-      .catchall(z.unknown()),
+      .catchall(z.unknown())
+      .optional(),
   })
   .refine(
     (data) => {
-      const hasAuthHeader = !!data.headers.authorization;
+      const hasAuthHeader = !!data.headers?.authorization;
       const hasToken = !!data.body.token;
       return hasAuthHeader || hasToken;
     },

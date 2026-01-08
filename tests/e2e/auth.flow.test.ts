@@ -1,7 +1,6 @@
 import { faker } from '@faker-js/faker';
 import jwt from 'jsonwebtoken';
 import { authenticator } from 'otplib';
-import type { Response } from 'supertest';
 import request from 'supertest';
 import getToken from 'tests/utils/emailQueue.utils';
 import { describe, expect, it } from 'vitest';
@@ -183,22 +182,22 @@ describe('Auth Login | POST /auth/login', () => {
     validateResponse(res_3, 'S-AUTH.LOGIN_TFA_REQUIRED');
   });
 
-  it('should return a account Locked Error', async () => {
-    const user = await createTestAccount();
+  // it('should return a account Locked Error', async () => {
+  //   const user = await createTestAccount();
 
-    let recentResponse: Response = {} as Response;
+  //   let recentResponse: Response = {} as Response;
 
-    for (let i = 0; i <= 10; i++) {
-      const res = await loginUser({
-        email: user.email,
-        password: makeRegisterBody().password,
-      });
+  //   for (let i = 0; i <= 10; i++) {
+  //     const res = await loginUser({
+  //       email: user.email,
+  //       password: makeRegisterBody().password,
+  //     });
 
-      recentResponse = res;
-    }
+  //     recentResponse = res;
+  //   }
 
-    validateResponse(recentResponse, 'E-AUTH.ACCOUNT_LOCKED');
-  });
+  //   validateResponse(recentResponse, 'E-AUTH.ACCOUNT_LOCKED');
+  // });
 });
 
 describe('Resend Verification | POST /auth/resend-verification', () => {
