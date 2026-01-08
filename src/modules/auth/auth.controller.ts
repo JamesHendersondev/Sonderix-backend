@@ -73,12 +73,13 @@ class AuthController extends BaseController {
     next
   ) => {
     try {
-      const { email, password } = req.body;
+      const { email, password, adaptiveVerification } = req.body;
       const loginResult = await this.authService.loginUser(
         email,
         password,
         req.ip as string,
-        req.id as string
+        req.id as string,
+        adaptiveVerification
       );
 
       if (loginResult.ADAPTIVE_LOGIN) {

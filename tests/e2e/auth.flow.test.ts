@@ -181,23 +181,6 @@ describe('Auth Login | POST /auth/login', () => {
 
     validateResponse(res_3, 'S-AUTH.LOGIN_TFA_REQUIRED');
   });
-
-  // it('should return a account Locked Error', async () => {
-  //   const user = await createTestAccount();
-
-  //   let recentResponse: Response = {} as Response;
-
-  //   for (let i = 0; i <= 10; i++) {
-  //     const res = await loginUser({
-  //       email: user.email,
-  //       password: makeRegisterBody().password,
-  //     });
-
-  //     recentResponse = res;
-  //   }
-
-  //   validateResponse(recentResponse, 'E-AUTH.ACCOUNT_LOCKED');
-  // });
 });
 
 describe('Resend Verification | POST /auth/resend-verification', () => {
