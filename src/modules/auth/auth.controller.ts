@@ -59,7 +59,21 @@ class AuthController extends BaseController {
     try {
       const { token } = req.query;
 
-      await this.authService.verifyEmail(token);
+      const results = await this.authService.verifyEmail(
+        token,
+        req.ip as string
+      );
+
+      if (results.passwordResetAccessToken && results.userIdentifier) {
+        const responseData = {
+          passwordResetRequired: true,
+          passwordResetAccessToken: results.passwordResetAccessToken,
+          userIdentifier: results.userIdentifier,
+        };
+
+        this.response(res, 'S-AUTH.PASSWORD_RESET_REQUIRED', responseData);
+        return;
+      }
 
       this.response(res, 'S-AUTH.EMAIL_VERIFIED');
     } catch (error) {

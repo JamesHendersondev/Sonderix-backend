@@ -248,13 +248,20 @@ class AuthService extends BaseService {
     await cacheRepository.clearSessionCache(session.id);
   }
 
-  async verifyEmail(token: string): Promise<void> {
+  async verifyEmail(
+    token: string,
+    ip: string
+  ): Promise<{
+    passwordResetAccessToken: string | null;
+    userIdentifier: string | null;
+  }> {
     const hashedToken = tokenUtils.hashToken(token);
-    await prisma.$transaction(async (tx) => {
-      const { userId, purpose, unconfirmedEmail } =
+
+    return await prisma.$transaction(async (tx) => {
+      const { userId, purpose, unconfirmedEmail, user } =
         await this.userRepository.findAndDeleteToken(
           hashedToken,
-          ['EMAIL_VERIFICATION', 'EMAIL_CHANGE_VERIFICATION'],
+          ['EMAIL_VERIFICATION', 'EMAIL_CHANGE_VERIFICATION', 'ADAPTIVE_OTP'],
           tx
         );
 
@@ -269,6 +276,44 @@ class AuthService extends BaseService {
       if (purpose === 'EMAIL_VERIFICATION') {
         await this.userRepository.updateVerificationState(userId, tx);
       }
+
+      if (purpose === 'ADAPTIVE_OTP') {
+        if (user.status === 'LOCKED') {
+          await this.authRepository.resetFailedAttempts(user.id, true);
+
+          const refreshToken = cryptoModel.generateRefreshToken();
+          const hashedRefreshToken = cryptoModel.hmacHash(refreshToken);
+
+          const session = await this.authRepository.createSession(
+            user.id,
+            hashedRefreshToken,
+            {
+              address: ip,
+              country: getCountryFromIp(ip),
+            }
+          );
+
+          const passwordResetToken = jwtUtils.signAccessToken(
+            session.id,
+            user.role,
+            'passwordReset'
+          );
+
+          await this.userRepository.updatePasswordResetAccessToken(
+            user.id,
+            passwordResetToken
+          );
+
+          return {
+            passwordResetAccessToken: passwordResetToken,
+            userIdentifier: user.email,
+          };
+        }
+      }
+      return {
+        passwordResetAccessToken: null,
+        userIdentifier: null,
+      };
     });
   }
 

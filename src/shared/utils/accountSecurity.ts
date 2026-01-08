@@ -16,7 +16,6 @@ import AppError from './api-error';
 
 export interface AdaptiveVerification {
   totp?: string;
-  otp?: string;
 }
 
 interface SecurityCheckResult {
@@ -74,19 +73,6 @@ const accountSecurity = (
           code: ErrorCodes.AUTH.INVALID_OTP.code,
         });
       }
-
-      await authRepository.resetFailedAttempts(user.id, true);
-      return { needPasswordReset: true, isCountryMismatch: false };
-    }
-
-    if (
-      (user.status === 'LOCKED' || user.status === 'TEMP_LOCKED') &&
-      adaptiveVerification?.otp
-    ) {
-      await userRepository.findAndDeleteToken(
-        tokenUtils.hashToken(adaptiveVerification.otp),
-        ['ADAPTIVE_OTP']
-      );
 
       await authRepository.resetFailedAttempts(user.id, true);
       return { needPasswordReset: true, isCountryMismatch: false };

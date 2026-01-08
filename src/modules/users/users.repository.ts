@@ -348,6 +348,7 @@ class UserRepository extends BaseRepository {
     userId: string;
     purpose: VerificationTokenPurpose;
     unconfirmedEmail?: string | null;
+    user: User;
   }> {
     return this.execute('Find and Delete Verification Token', async () => {
       const db = tx || this.prisma;
@@ -399,6 +400,7 @@ class UserRepository extends BaseRepository {
         userId: verificationToken.identifier,
         purpose: verificationToken.purpose,
         unconfirmedEmail: verificationToken.user.unconfirmedEmail,
+        user: verificationToken.user,
       };
     });
   }

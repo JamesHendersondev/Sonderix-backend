@@ -213,11 +213,7 @@ const resendEmailSchema = z.object({
       (v) => firstOrPrimitive(v, 'string'),
       z.email({ message: 'Invalid email address' })
     ),
-    type: z.enum([
-      'emailVerification',
-      'passwordReset',
-      'AdaptiveEmailVerification',
-    ]),
+    type: z.enum(['emailVerification', 'AdaptiveEmailVerification']),
   }),
 });
 
