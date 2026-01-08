@@ -2,7 +2,7 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   test: {
-    testTimeout: 300000,
+    testTimeout: 30000,
     globals: true,
     environment: 'node',
     pool: 'threads',
