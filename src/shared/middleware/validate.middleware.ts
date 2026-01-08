@@ -13,10 +13,12 @@ const validate = (schema: ZodObject) => {
         body: req.body as unknown,
         query: req.query,
         params: req.params,
+        headers: req.headers,
       })) as {
         body?: unknown;
         query?: ParsedQs;
         params?: Record<string, string>;
+        headers?: Record<string, string | string[] | undefined>;
       };
 
       if (validated.body !== undefined) {
