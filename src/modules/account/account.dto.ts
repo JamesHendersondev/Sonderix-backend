@@ -19,12 +19,14 @@ import { firstOrPrimitive } from '@/shared/utils/dto.util';
  *     ResetPasswordInput:
  *       type: object
  *       required:
- *         - token
  *         - password
  *       properties:
  *         token:
  *           type: string
- *           description: Password reset token issued via email.
+ *           nullable: true
+ *           description: >
+ *             Email verification token (for forgot password flow).
+ *             Set to null or omit when using passwordReset JWT token in Authorization header.
  *         password:
  *           type: string
  *           minLength: 12
@@ -61,31 +63,50 @@ registry.register(
   })
 );
 
-const PasswordResetSchema = z.object({
-  body: z.object({
-    token: z.preprocess(
-      (v) => firstOrPrimitive(v, 'string'),
-      z.string().min(1)
-    ),
-    password: z.preprocess(
-      (v) => firstOrPrimitive(v, 'string'),
-      z
-        .string()
-        .min(12, { message: 'Password must be at least 12 characters' })
-        .regex(passwordRegex, {
-          message:
-            'Password must include characters from at least three of these categories: lowercase letters, uppercase letters, numbers, special characters',
-        })
-    ),
-  }),
-});
+const PasswordResetSchema = z
+  .object({
+    body: z.object({
+      token: z.preprocess(
+        (v) => firstOrPrimitive(v, 'string'),
+        z.string().min(1).optional()
+      ),
+      password: z.preprocess(
+        (v) => firstOrPrimitive(v, 'string'),
+        z
+          .string()
+          .min(12, { message: 'Password must be at least 12 characters' })
+          .regex(passwordRegex, {
+            message:
+              'Password must include characters from at least three of these categories: lowercase letters, uppercase letters, numbers, special characters',
+          })
+      ),
+    }),
+    headers: z
+      .object({
+        authorization: z.string().optional(),
+      })
+      .catchall(z.unknown()),
+  })
+  .refine(
+    (data) => {
+      const hasAuthHeader = !!data.headers.authorization;
+      const hasToken = !!data.body.token;
+      return hasAuthHeader || hasToken;
+    },
+    {
+      message: 'Either Authorization header or token in body must be provided',
+      path: ['body', 'token'],
+    }
+  );
+
 registry.register(
   'ResetPasswordInput',
   PasswordResetSchema.shape.body.openapi({
     description:
-      'Token and password values required to complete a password reset.',
+      'Token and password values required to complete a password reset. Token can be null when using JWT in Authorization header.',
   })
 );
+
 export type forgotPasswordInputType = z.infer<typeof forgotPasswordSchema>;
 export type PasswordResetInputType = z.infer<typeof PasswordResetSchema>;
 export { forgotPasswordSchema, PasswordResetSchema };
