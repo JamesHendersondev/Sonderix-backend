@@ -1,4 +1,4 @@
-import type { Prisma as prismaTypes } from '@prisma/client';
+import type { Prisma, User } from '@prisma/client';
 import { singleton } from 'tsyringe';
 
 import type {
@@ -13,10 +13,8 @@ class AdminRepository extends BaseRepository {
     super();
   }
 
-  private buildUserWhereClause(
-    query: QueryOptions
-  ): prismaTypes.UserWhereInput {
-    const where: prismaTypes.UserWhereInput = {};
+  private buildUserWhereClause(query: QueryOptions): Prisma.UserWhereInput {
+    const where: Prisma.UserWhereInput = {};
 
     if (query.role) {
       where.role = query.role;
@@ -45,7 +43,7 @@ class AdminRepository extends BaseRepository {
 
       const orderBy = {
         [orderByField]: orderByDirection,
-      } as prismaTypes.UserOrderByWithRelationInput;
+      } as Prisma.UserOrderByWithRelationInput;
 
       const skip = (page - 1) * limit;
 
@@ -65,6 +63,38 @@ class AdminRepository extends BaseRepository {
         page,
         limit,
       };
+    });
+  }
+
+  async findUserById(userId: string): Promise<User | null> {
+    return this.execute('Find User By ID', async () => {
+      return this.prisma.user.findUnique({
+        where: { id: userId },
+        include: {
+          subscription: true,
+          authenticator: true,
+        },
+      });
+    });
+  }
+
+  async countAdmins(): Promise<number> {
+    return this.execute('Count Admins', async () => {
+      return this.prisma.user.count({
+        where: { role: 'ADMIN' },
+      });
+    });
+  }
+
+  async updateUser(
+    userId: string,
+    data: Prisma.UserUpdateInput
+  ): Promise<User> {
+    return this.execute('Update User', async () => {
+      return this.prisma.user.update({
+        where: { id: userId },
+        data,
+      });
     });
   }
 }
