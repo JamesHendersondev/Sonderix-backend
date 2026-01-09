@@ -1,4 +1,4 @@
-import { Role } from '@prisma/client';
+import { Role, UserStatus } from '@prisma/client';
 import { z } from 'zod';
 
 import { registry } from '@/lib/openapi-registry';
@@ -45,6 +45,22 @@ import { firstOrPrimitive } from '@/shared/utils/dto.util';
  *             - desc
  *           default: desc
  *           description: Sorting direction.
+ *     AdminUpdateUserBody:
+ *       type: object
+ *       description: Payload for administrative update of a user account.
+ *       properties:
+ *         name:
+ *           type: string
+ *           minLength: 2
+ *           description: Update display name.
+ *         role:
+ *           type: string
+ *           enum: [ADMIN, MEMBER]
+ *           description: Promote or demote the user.
+ *         status:
+ *           type: string
+ *           enum: [ACTIVE, LOCKED, TEMP_LOCKED, DISABLED]
+ *           description: Change the account status.
  */
 
 const userQuerySchema = z.object({
@@ -88,6 +104,49 @@ registry.register(
   })
 );
 
-export type UserQueryInput = z.infer<typeof userQuerySchema>;
+const getUserParamsSchema = z.object({
+  params: z.object({
+    userId: z.string().min(1),
+  }),
+});
 
-export { userQuerySchema };
+const updateUserSchema = z.object({
+  params: z.object({
+    userId: z.string().min(1),
+  }),
+  body: z
+    .object({
+      name: z.preprocess(
+        (v) => firstOrPrimitive(v, 'string'),
+        z
+          .string()
+          .min(2, { message: 'Name must be at least 2 characters' })
+          .optional()
+      ),
+      role: z.preprocess(
+        (v) => firstOrPrimitive(v, 'string'),
+        z.enum(Role).optional()
+      ),
+      status: z.preprocess(
+        (v) => firstOrPrimitive(v, 'string'),
+        z.enum(UserStatus).optional()
+      ),
+    })
+    .refine((data) => Object.keys(data).length > 0, {
+      message: 'At least one field must be provided for update.',
+    }),
+});
+
+registry.register(
+  'AdminUpdateUserBody',
+  updateUserSchema.shape.body.openapi({
+    description:
+      'Fields to update on the user account. At least one field is required.',
+  })
+);
+
+export type UserQueryInput = z.infer<typeof userQuerySchema>;
+export type GetUserParamsInput = z.infer<typeof getUserParamsSchema>;
+export type UpdateUserInput = z.infer<typeof updateUserSchema>;
+
+export { getUserParamsSchema, updateUserSchema, userQuerySchema };

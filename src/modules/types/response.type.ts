@@ -5,6 +5,12 @@ import { z } from 'zod';
 // ============================================================================
 
 const RoleSchema = z.enum(['ADMIN', 'MEMBER']);
+const UserStatusSchema = z.enum([
+  'ACTIVE',
+  'LOCKED',
+  'TEMP_LOCKED',
+  'DISABLED',
+]);
 
 const UserSchema = z.object({
   id: z.string(),
@@ -18,6 +24,10 @@ const UserSchema = z.object({
   createdAt: z.coerce.date(),
   updatedAt: z.coerce.date(),
   stripeCustomerId: z.string().nullable(),
+});
+
+const AdminUserSchema = UserSchema.omit({
+  hashedPassword: true,
 });
 
 const SanitizedUserSchema = z.object({
@@ -160,3 +170,7 @@ export const ListUsersResponseDataSchema = z.object({
 export type ListUsersResponseDataType = z.infer<
   typeof ListUsersResponseDataSchema
 >;
+
+export const AdminUserResponseDataSchema = z.object({
+  user: AdminUserSchema,
+});

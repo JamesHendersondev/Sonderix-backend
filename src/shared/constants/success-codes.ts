@@ -34,6 +34,22 @@ const successCodes = {
         },
       },
     },
+    USER_FETCHED: {
+      code: 'USER_DETAILS_RETRIEVED',
+      message: 'User details retrieved successfully.',
+      statusCode: 200,
+      sendFields: {
+        user: 'The user object.',
+      },
+    },
+    USER_UPDATED: {
+      code: 'USER_UPDATED_SUCCESSFULLY',
+      message: 'User account updated successfully.',
+      statusCode: 200,
+      sendFields: {
+        user: 'The updated user object.',
+      },
+    },
   },
 
   // =================================
