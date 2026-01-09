@@ -63,6 +63,51 @@ class AdminController extends BaseController {
       next(error);
     }
   };
+
+  public unlockUser: TypedRequestHandler<GetUserParamsInput> = async (
+    req,
+    res,
+    next
+  ) => {
+    try {
+      const { userId } = req.params;
+      await this.adminService.unlockUser(userId);
+
+      this.response(res, 'S-ADMIN.USER_UNLOCKED');
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  public forceVerifyUser: TypedRequestHandler<GetUserParamsInput> = async (
+    req,
+    res,
+    next
+  ) => {
+    try {
+      const { userId } = req.params;
+      await this.adminService.forceVerifyEmail(userId);
+
+      this.response(res, 'S-ADMIN.USER_VERIFIED');
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  public deleteUser: TypedRequestHandler<GetUserParamsInput> = async (
+    req,
+    res,
+    next
+  ) => {
+    try {
+      const { userId } = req.params;
+      await this.adminService.deleteUser(userId);
+
+      this.response(res, 'S-ADMIN.USER_DELETED');
+    } catch (error) {
+      next(error);
+    }
+  };
 }
 
 export { AdminController };

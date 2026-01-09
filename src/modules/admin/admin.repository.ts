@@ -97,6 +97,47 @@ class AdminRepository extends BaseRepository {
       });
     });
   }
+
+  async unlockUser(userId: string): Promise<void> {
+    return this.execute('Unlock User', async () => {
+      await this.prisma.user.update({
+        where: { id: userId },
+        data: {
+          status: 'ACTIVE',
+          failedLoginAttempts: 0,
+          failedLoginTry: 0,
+          lastFailedLoginAt: null,
+          statusChangeTime: new Date(),
+        },
+      });
+    });
+  }
+
+  async verifyUser(userId: string): Promise<void> {
+    return this.execute('Verify User', async () => {
+      await this.prisma.user.update({
+        where: { id: userId },
+        data: {
+          emailVerified: new Date(),
+          unconfirmedEmail: null,
+        },
+      });
+    });
+  }
+
+  async deleteUserCascade(userId: string): Promise<void> {
+    return this.execute('Delete User Cascade', async () => {
+      await this.prisma.$transaction(async (tx) => {
+        await tx.session.deleteMany({ where: { userId } });
+        await tx.verificationToken.deleteMany({
+          where: { identifier: userId },
+        });
+        await tx.authenticator.deleteMany({ where: { userId } });
+        await tx.subscription.deleteMany({ where: { userId } });
+        await tx.user.delete({ where: { id: userId } });
+      });
+    });
+  }
 }
 
 export { AdminRepository };

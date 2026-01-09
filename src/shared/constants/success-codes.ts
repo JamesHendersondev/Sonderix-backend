@@ -50,6 +50,21 @@ const successCodes = {
         user: 'The updated user object.',
       },
     },
+    USER_UNLOCKED: {
+      code: 'USER_UNLOCKED_SUCCESSFULLY',
+      message: 'User account has been unlocked and login attempts reset.',
+      statusCode: 200,
+    },
+    USER_VERIFIED: {
+      code: 'USER_VERIFIED_SUCCESSFULLY',
+      message: 'User email has been manually marked as verified.',
+      statusCode: 200,
+    },
+    USER_DELETED: {
+      code: 'USER_DELETED_SUCCESSFULLY',
+      message: 'User and all associated data have been permanently deleted.',
+      statusCode: 200,
+    },
   },
 
   // =================================

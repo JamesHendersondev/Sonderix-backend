@@ -268,4 +268,133 @@ router.patch(
   adminController.updateUser.bind(adminController)
 );
 
+/**
+ * @openapi
+ * /admin/users/{userId}/unlock:
+ *   post:
+ *     tags:
+ *       - Admin
+ *     summary: Unlock a locked user account
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: userId
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       '200':
+ *         description: User unlocked successfully.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *       '404':
+ *         description: User not found.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ */
+router.post(
+  '/users/:userId/unlock',
+  authMiddleware,
+  rateLimiterMiddleware('sensitive'),
+  authorizationMiddleware(['ADMIN']),
+  validate(getUserParamsSchema),
+  adminController.unlockUser.bind(adminController)
+);
+
+/**
+ * @openapi
+ * /admin/users/{userId}/force-verify:
+ *   post:
+ *     tags:
+ *       - Admin
+ *     summary: Manually verify a user's email address
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: userId
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       '200':
+ *         description: User verified successfully.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *       '404':
+ *         description: User not found.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ */
+router.post(
+  '/users/:userId/force-verify',
+  authMiddleware,
+  rateLimiterMiddleware('sensitive'),
+  authorizationMiddleware(['ADMIN']),
+  validate(getUserParamsSchema),
+  adminController.forceVerifyUser.bind(adminController)
+);
+
+/**
+ * @openapi
+ * /admin/users/{userId}:
+ *   delete:
+ *     tags:
+ *       - Admin
+ *     summary: Permanently delete a user and all associated data
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: userId
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       '200':
+ *         description: User deleted successfully.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *       '403':
+ *         description: Cannot delete the last administrator.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ *       '404':
+ *         description: User not found.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ */
+router.delete(
+  '/users/:userId',
+  authMiddleware,
+  rateLimiterMiddleware('sensitive'),
+  authorizationMiddleware(['ADMIN']),
+  validate(getUserParamsSchema),
+  adminController.deleteUser.bind(adminController)
+);
+
 export default router;
