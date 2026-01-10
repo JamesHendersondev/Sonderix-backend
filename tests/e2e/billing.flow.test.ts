@@ -262,4 +262,130 @@ describe('Test Suite for Billing Endpoints', () => {
       expect(processWebhookSpy).not.toHaveBeenCalled();
     });
   });
+
+  describe('Stripe Webhook Database Side-Effects', () => {
+    // We want to test the REAL BillingService here, so we restore the prototype mock
+    // that was set in the previous describe block's beforeEach
+    beforeEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it('Subscription Cancellation: Webhook should update DB status to CANCELED', async () => {
+      const agent = await createTestAccount();
+      const user = await userGuardService.requireUser({ email: agent.email });
+      const subscriptionId = `sub_test_cancel_${randomUUID()}`;
+
+      await prisma.subscription.create({
+        data: {
+          userId: user.id,
+          plan: Plan.PRO,
+          status: SubscriptionStatus.ACTIVE,
+          stripeSubscriptionId: subscriptionId,
+          currentPeriodEnd: new Date(Date.now() + 100000),
+        },
+      });
+
+      const mockEvent = {
+        id: `evt_${randomUUID()}`,
+        object: 'event',
+        type: 'customer.subscription.deleted',
+        data: {
+          object: {
+            id: subscriptionId,
+            object: 'subscription',
+            customer: 'cus_test_123',
+            status: 'canceled',
+            items: {
+              data: [
+                {
+                  price: { lookup_key: 'pro_plan' },
+                  current_period_end: Math.floor(Date.now() / 1000),
+                },
+              ],
+            },
+          },
+        },
+      };
+
+      constructEventSpy.mockReturnValue(mockEvent);
+
+      const res = await request(app)
+        .post(`${BASE_URL}/billing/stripe`)
+        .set('stripe-signature', 'valid_signature')
+        .set('Content-Type', 'application/json')
+        .send({ id: mockEvent.id });
+
+      validateResponse(res, 'S-BILLING.WEBHOOK_RECEIVED');
+
+      const updatedSub = await prisma.subscription.findUnique({
+        where: { stripeSubscriptionId: subscriptionId },
+      });
+
+      expect(updatedSub).not.toBeNull();
+      expect(updatedSub?.status).toBe(SubscriptionStatus.CANCELED);
+      expect(updatedSub?.plan).toBe(Plan.STARTER);
+    });
+
+    it('Webhook Idempotency: Duplicate events should be handled gracefully', async () => {
+      const agent = await createTestAccount();
+      const user = await userGuardService.requireUser({ email: agent.email });
+      const subscriptionId = `sub_test_idempotency_${randomUUID()}`;
+
+      await prisma.subscription.create({
+        data: {
+          userId: user.id,
+          plan: Plan.ENTERPRISE,
+          status: SubscriptionStatus.ACTIVE,
+          stripeSubscriptionId: subscriptionId,
+          currentPeriodEnd: new Date(Date.now() + 100000),
+        },
+      });
+
+      const mockEvent = {
+        id: `evt_${randomUUID()}`,
+        object: 'event',
+        type: 'customer.subscription.deleted',
+        data: {
+          object: {
+            id: subscriptionId,
+            object: 'subscription',
+            customer: 'cus_test_123',
+            status: 'canceled',
+            items: {
+              data: [
+                {
+                  price: { lookup_key: 'enterprise_plan' },
+                  current_period_end: Math.floor(Date.now() / 1000),
+                },
+              ],
+            },
+          },
+        },
+      };
+
+      constructEventSpy.mockReturnValue(mockEvent);
+
+      const res1 = await request(app)
+        .post(`${BASE_URL}/billing/stripe`)
+        .set('stripe-signature', 'valid_signature')
+        .set('Content-Type', 'application/json')
+        .send({});
+
+      validateResponse(res1, 'S-BILLING.WEBHOOK_RECEIVED');
+
+      const res2 = await request(app)
+        .post(`${BASE_URL}/billing/stripe`)
+        .set('stripe-signature', 'valid_signature')
+        .set('Content-Type', 'application/json')
+        .send({});
+
+      validateResponse(res2, 'S-BILLING.WEBHOOK_RECEIVED');
+
+      const updatedSub = await prisma.subscription.findUnique({
+        where: { stripeSubscriptionId: subscriptionId },
+      });
+
+      expect(updatedSub?.status).toBe(SubscriptionStatus.CANCELED);
+    });
+  });
 });
