@@ -123,4 +123,26 @@ describe('Auth Security & Edge Cases', () => {
 
     expect(rateLimited).toBe(true);
   });
+  it('Zombie Token Access: Deleted user cannot access API', async () => {
+    const user = await createTestAccount();
+    const accessToken = user.accessToken;
+
+    const dbUser = await prisma.user.findUniqueOrThrow({
+      where: { email: user.email },
+    });
+
+    await prisma.session.deleteMany({ where: { userId: dbUser.id } });
+    await prisma.authenticator.deleteMany({ where: { userId: dbUser.id } });
+    await prisma.subscription.deleteMany({ where: { userId: dbUser.id } });
+    await prisma.verificationToken.deleteMany({
+      where: { identifier: dbUser.id },
+    });
+    await prisma.user.delete({ where: { id: dbUser.id } });
+
+    const res = await request(app)
+      .get(`${BASE_URL}/users/me`)
+      .set('Authorization', `Bearer ${accessToken}`);
+
+    expect([401, 404]).toContain(res.status);
+  });
 });
