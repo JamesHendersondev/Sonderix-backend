@@ -1,10 +1,12 @@
 import 'reflect-metadata';
+import '@/config/passport';
 
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import type { NextFunction, Request, Response } from 'express';
 import express from 'express';
 import helmet from 'helmet';
+import passport from 'passport';
 import swaggerUi from 'swagger-ui-express';
 import { container } from 'tsyringe';
 
@@ -42,6 +44,7 @@ app.use(cookieParser());
 app.use(csrfProtection);
 app.use(helmet());
 app.use(cors({ origin, credentials: true }));
+app.use(passport.initialize());
 
 app.post(
   `${env.DEFAULT_BASE_PATH}/billing/stripe`,
