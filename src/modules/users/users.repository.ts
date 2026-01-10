@@ -15,7 +15,7 @@ import { BaseRepository } from '@/shared/utils/base-repository';
 type CreateUser = {
   name?: string;
   email: string;
-  hashedPassword: string;
+  hashedPassword?: string;
 };
 
 type CreateUserWithVerificationTokenInput = CreateUser & {

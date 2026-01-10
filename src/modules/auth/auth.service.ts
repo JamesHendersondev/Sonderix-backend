@@ -140,6 +140,15 @@ class AuthService extends BaseService {
       });
     }
 
+    if (!user.hashedPassword) {
+      throw new AppError({
+        message: ErrorCodes.AUTH.PASSWORD_NOT_SET.message,
+        statusCode: ErrorCodes.AUTH.PASSWORD_NOT_SET.statusCode,
+        isOperational: true,
+        code: ErrorCodes.AUTH.PASSWORD_NOT_SET.code,
+      });
+    }
+
     const checkSecurity = accountSecurity(
       this.authRepository,
       this.userRepository,
