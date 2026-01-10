@@ -134,6 +134,10 @@ class UserService extends BaseService {
     try {
       const user = await this.userGuardService.requireUser({ userId });
 
+      if (!user.hashedPassword) {
+        this.error('E-AUTH.INVALID_PASSWORD');
+      }
+
       const isValidPassword = await passwordUtils.comparePassword(
         currentPassword,
         user.hashedPassword
@@ -174,6 +178,10 @@ class UserService extends BaseService {
   ): Promise<void> {
     try {
       const user = await this.userGuardService.requireUser({ userId });
+
+      if (!user.hashedPassword) {
+        this.error('E-AUTH.INVALID_PASSWORD');
+      }
 
       const isValidPassword = await passwordUtils.comparePassword(
         currentPassword,

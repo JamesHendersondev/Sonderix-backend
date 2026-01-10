@@ -27,6 +27,15 @@ const accountSecurity = (
     password: string,
     reqID: string
   ): Promise<SecurityCheckResult> => {
+    if (!user.hashedPassword) {
+      throw new AppError({
+        message: ErrorCodes.AUTH.INVALID_PASSWORD.message,
+        statusCode: ErrorCodes.AUTH.INVALID_PASSWORD.statusCode,
+        isOperational: true,
+        code: ErrorCodes.AUTH.INVALID_PASSWORD.code,
+      });
+    }
+
     const isValidPassword = await passwordUtils.comparePassword(
       password,
       user.hashedPassword
