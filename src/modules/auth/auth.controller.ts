@@ -442,7 +442,12 @@ class AuthController extends BaseController {
         maxAge,
       });
 
-      res.redirect(`${env.FRONTEND_URL}/auth/callback?token=${accessToken}`);
+      // Fix: Ensure no double slashes in redirect URL
+      const frontendUrl = env.FRONTEND_URL.endsWith('/')
+        ? env.FRONTEND_URL.slice(0, -1)
+        : env.FRONTEND_URL;
+
+      res.redirect(`${frontendUrl}/auth/callback?token=${accessToken}`);
     } catch (error) {
       next(error);
     }
