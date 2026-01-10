@@ -5,6 +5,8 @@ import { UAParser } from 'ua-parser-js';
 
 import prisma from '@/lib/prisma';
 import emailQueue from '@/lib/queue';
+import { AuditService } from '@/modules/audit/audit.service';
+import { AuditAction } from '@/modules/audit/audit.types';
 import { cacheRepository } from '@/modules/auth/auth.cache';
 import { AuthRepository } from '@/modules/auth/auth.repository';
 import type {
@@ -55,7 +57,8 @@ class AuthService extends BaseService {
     @inject(TfaRepository) private readonly tfaRepository: TfaRepository,
     @inject(UserGuardService)
     private readonly userGuardService: UserGuardService,
-    @inject(UserRepository) private readonly userRepository: UserRepository
+    @inject(UserRepository) private readonly userRepository: UserRepository,
+    @inject(AuditService) private readonly auditService: AuditService
   ) {
     super();
   }
@@ -91,6 +94,12 @@ class AuthService extends BaseService {
       name: user.name,
       token: token,
       _meta: { requestId: reqID },
+    });
+
+    await this.auditService.log({
+      action: AuditAction.AUTH_REGISTER,
+      actorId: user.id,
+      requestId: reqID,
     });
 
     return user;
@@ -232,6 +241,13 @@ class AuthService extends BaseService {
     }
 
     if (!hasActiveTfa) {
+      await this.auditService.log({
+        action: AuditAction.AUTH_LOGIN,
+        actorId: user.id,
+        actorIp: ip,
+        requestId: reqID,
+      });
+
       const accessToken = jwtUtils.signAccessToken(session.id, user.role);
       return {
         TFA_NOT_Required: {
@@ -267,6 +283,7 @@ class AuthService extends BaseService {
     };
   }
 
+  // ... rest of the methods
   async loginOut(userId: string, sessionId: string): Promise<void> {
     const session = await this.authRepository.findSessionBySessionId(sessionId);
     if (!session || session.userId !== userId) {
@@ -539,6 +556,12 @@ class AuthService extends BaseService {
         }
       );
 
+      await this.auditService.log({
+        action: AuditAction.AUTH_LOGIN,
+        actorId: oldSession.userId,
+        actorIp: ip,
+      });
+
       const accessToken = jwtUtils.signAccessToken(
         session.id,
         oldSession.user.role
@@ -795,6 +818,12 @@ class AuthService extends BaseService {
       }
     );
 
+    await this.auditService.log({
+      action: AuditAction.AUTH_LOGIN,
+      actorId: user.id,
+      actorIp: ip,
+    });
+
     const accessToken = jwtUtils.signAccessToken(session.id, user.role);
 
     return {
@@ -841,6 +870,13 @@ class AuthService extends BaseService {
           this.error('E-USER.USER_NOT_FOUND');
         }
         user = fullNewUser;
+
+        await this.auditService.log({
+          action: AuditAction.AUTH_REGISTER,
+          actorId: user.id,
+          actorIp: ip,
+          details: { provider },
+        });
       }
 
       await this.authRepository.createAccount({
@@ -873,6 +909,13 @@ class AuthService extends BaseService {
       }
     );
 
+    await this.auditService.log({
+      action: AuditAction.AUTH_LOGIN,
+      actorId: user.id,
+      actorIp: ip,
+      details: { provider },
+    });
+
     const accessToken = jwtUtils.signAccessToken(session.id, user.role);
 
     return {
@@ -892,6 +935,15 @@ class AuthService extends BaseService {
       });
 
       user = await this.userRepository.findFullUser({ userId: newUser.id });
+
+      if (user) {
+        await this.auditService.log({
+          action: AuditAction.AUTH_REGISTER,
+          actorId: user.id,
+          requestId: reqID,
+          details: { method: 'magic-link' },
+        });
+      }
     }
 
     if (!user) {
@@ -950,6 +1002,13 @@ class AuthService extends BaseService {
         country,
       }
     );
+
+    await this.auditService.log({
+      action: AuditAction.AUTH_LOGIN,
+      actorId: user.id,
+      actorIp: ip,
+      details: { method: 'magic-link' },
+    });
 
     const accessToken = jwtUtils.signAccessToken(session.id, user.role);
 

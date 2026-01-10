@@ -5,6 +5,8 @@ import { AccountService } from '@/modules/account/account.service';
 import { AdminController } from '@/modules/admin/admin.controller';
 import { AdminRepository } from '@/modules/admin/admin.repository';
 import { AdminService } from '@/modules/admin/admin.service';
+import { AuditRepository } from '@/modules/audit/audit.repository';
+import { AuditService } from '@/modules/audit/audit.service';
 import { AuthController } from '@/modules/auth/auth.controller';
 import { AuthRepository } from '@/modules/auth/auth.repository';
 import { AuthService } from '@/modules/auth/auth.service';
@@ -20,6 +22,10 @@ import { UserGuardService } from '@/modules/users/user-guard.service';
 import { UsersController } from '@/modules/users/users.controller';
 import { UserRepository } from '@/modules/users/users.repository';
 import { UserService } from '@/modules/users/users.service';
+
+// Audit Module
+container.registerSingleton(AuditRepository);
+container.registerSingleton(AuditService);
 
 // Auth Module
 container.registerSingleton(AuthRepository);
