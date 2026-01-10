@@ -122,4 +122,38 @@ describe('AuthService - Social Login', () => {
     });
     expect(result.accessToken).toBe('mock-access');
   });
+  it('should create new user and link account if user does not exist', async () => {
+    vi.mocked(mockAuthRepository.findUserByProvider).mockResolvedValue(null);
+    vi.mocked(mockUserRepository.findFullUser)
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(mockUser as unknown as FullUser);
+
+    vi.mocked(mockUserRepository.createUser).mockResolvedValue({
+      id: 'user-123',
+      email: 'social@example.com',
+      name: null,
+      role: 'MEMBER',
+      emailVerified: null,
+      avatarUrl: null,
+    });
+
+    const result = await authService.handleSocialLogin(
+      'google',
+      profile,
+      '127.0.0.1'
+    );
+
+    expect(mockUserRepository.createUser).toHaveBeenCalledWith({
+      email: profile.email,
+      name: profile.name,
+      emailVerified: expect.any(Date) as Date,
+    });
+    expect(mockAuthRepository.createAccount).toHaveBeenCalledWith({
+      userId: mockUser.id,
+      provider: 'google',
+      type: 'oauth',
+      providerAccountId: profile.providerAccountId,
+    });
+    expect(result.accessToken).toBe('mock-access');
+  });
 });
