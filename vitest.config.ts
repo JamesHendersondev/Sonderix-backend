@@ -6,32 +6,27 @@ export default defineConfig({
     globals: true,
     environment: 'node',
 
-    pool: 'forks',
-    isolate: false,
-    maxWorkers: 1,
-    fileParallelism: false,
+    pool: 'threads',
+    poolOptions: {
+      threads: {
+        singleThread: true,
+        maxThreads: 1,
+        minThreads: 1,
+      },
+    },
 
     sequence: {
       concurrent: false,
       shuffle: false,
-      hooks: 'stack',
     },
 
     include: ['tests/**/*.test.ts'],
-    exclude: ['**/node_modules/**', '**/dist/**', '**/coverage/**'],
     globalSetup: ['./tests/setup.ts'],
     setupFiles: ['./tests/setup-env.ts', './tests/teardown.ts'],
-    reporters: ['default'],
-    outputFile: {
-      json: './test-results.json',
-    },
-    retry: 0,
-    bail: process.env.CI ? 1 : 0,
+
     coverage: {
       provider: 'v8',
-      enabled: false,
-      reporter: ['text'],
-      reportsDirectory: './coverage',
+      reporter: ['text', 'json', 'html'],
       include: ['src/**/*.ts'],
       exclude: [
         'src/index.ts',
@@ -41,24 +36,22 @@ export default defineConfig({
         'src/@types/**',
         '**/*.dto.ts',
         '**/*.types.ts',
-        '**/*.interface.ts',
-        '**/types/**',
       ],
+      all: true,
     },
-    ui: false,
-    watch: false,
-    passWithNoTests: false,
-    snapshotFormat: {
-      printBasicPrototype: false,
+
+    ui: true,
+    api: {
+      port: 3110,
+      host: 'localhost',
+      strictPort: true,
     },
+    open: false,
   },
   resolve: {
     alias: {
       '@': new URL('./src', import.meta.url).pathname,
-      tests: new URL('./tests', import.meta.url).pathname,
+      '@test': new URL('./src', import.meta.url).pathname,
     },
-  },
-  build: {
-    sourcemap: false,
   },
 });
