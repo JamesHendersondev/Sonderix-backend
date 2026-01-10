@@ -3,6 +3,8 @@ import { authenticator } from 'otplib';
 import ErrorCodes from '@/shared/constants/error-codes';
 import AppError from '@/shared/utils/api-error';
 
+authenticator.options = { window: 1 };
+
 const generateTotpSecret = () => {
   try {
     return authenticator.generateSecret();

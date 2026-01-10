@@ -46,8 +46,11 @@ describe('auth repository integration', () => {
     expect(dbUser).not.toBeNull();
     expect(dbUser.email).toBe(email);
     expect(dbUser.hashedPassword).not.toBe(plainPassword);
-    expect(await comparePassword(plainPassword, dbUser.hashedPassword)).toBe(
-      true
-    );
+    expect(dbUser.hashedPassword).not.toBeNull();
+    if (dbUser.hashedPassword) {
+      expect(await comparePassword(plainPassword, dbUser.hashedPassword)).toBe(
+        true
+      );
+    }
   });
 });

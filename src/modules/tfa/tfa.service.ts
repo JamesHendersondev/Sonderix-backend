@@ -88,6 +88,10 @@ class TfaService extends BaseService {
   async disableTfa(userId: string, password: string): Promise<void> {
     const user = await this.userGuardService.requireUser({ userId });
 
+    if (!user.hashedPassword) {
+      this.error('E-AUTH.INVALID_PASSWORD');
+    }
+
     const isValidPassword = await comparePassword(
       password,
       user.hashedPassword

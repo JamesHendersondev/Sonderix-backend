@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Log in to Sonderix</title>
+    <style>
+      body {
+        font-family: Helvetica, Arial, sans-serif;
+        margin: 0;
+        padding: 20px;
+        background-color: #f4f4f4;
+      }
+      .container {
+        max-width: 600px;
+        margin: 0 auto;
+        background-color: #ffffff;
+        padding: 40px;
+        border-radius: 10px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+      }
+      .button {
+        display: inline-block;
+        padding: 15px 25px;
+        background-color: #4f46e5;
+        color: #ffffff;
+        text-decoration: none;
+        border-radius: 5px;
+        font-weight: bold;
+        margin-top: 20px;
+      }
+      .footer {
+        margin-top: 30px;
+        font-size: 12px;
+        color: #888888;
+        text-align: center;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>Log in to Sonderix</h1>
+      <p>
+        Click the button below to log in securely. This link will expire in 15
+        minutes.
+      </p>
+      <a href="{{magicLink}}" class="button">Log In</a>
+      <p style="margin-top: 20px; font-size: 14px; color: #666">
+        If the button doesn't work, copy and paste this link:<br />
+        <a href="{{magicLink}}" style="color: #4f46e5">{{magicLink}}</a>
+      </p>
+      <div class="footer">
+        <p>&copy; {{currentYear}} Sonderix. All rights reserved.</p>
+        <p>
+          Need help? Contact
+          <a href="mailto:{{supportEmail}}">{{supportEmail}}</a>
+        </p>
+      </div>
+    </div>
+  </body>
+</html>

@@ -65,8 +65,9 @@ class BillingController extends BaseController {
   public createCheckoutSession: TypedRequestHandler<createCheckoutSessionSchemaType> =
     async (req, res, next) => {
       try {
+        const user = req.user as { userId: string };
         const url = await this.billingService.createCheckoutSession(
-          req.user.userId,
+          user.userId,
           req.body.plan
         );
 

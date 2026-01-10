@@ -92,6 +92,25 @@ const buildAdaptiveVerificationEmail = async ({
   };
 };
 
+const buildMagicLinkEmail = async ({
+  email,
+  token,
+}: EmailJobData): Promise<SendMailOptions> => {
+  const magicLink = `${env.FRONTEND_URL}/auth/magic-login?token=${token}`;
+
+  return {
+    from: env.SMTP_FROM,
+    to: email,
+    subject: 'Log in to Sonderix',
+    text: `Click here to log in: ${magicLink}`,
+    html: await renderEmailTemplate('magic-link-email', {
+      magicLink,
+      supportEmail: SUPPORT_EMAIL,
+      currentYear: new Date().getFullYear().toString(),
+    }),
+  };
+};
+
 const composeMail = async (
   job: Job<EmailJobData>
 ): Promise<SendMailOptions | null> => {
@@ -102,6 +121,8 @@ const composeMail = async (
       return buildPasswordResetEmail(job.data);
     case 'Adaptive-Email-Verification':
       return buildAdaptiveVerificationEmail(job.data);
+    case 'send-magic-link':
+      return buildMagicLinkEmail(job.data);
     default:
       return null;
   }

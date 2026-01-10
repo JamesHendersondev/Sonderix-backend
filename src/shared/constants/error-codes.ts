@@ -75,6 +75,12 @@ const ErrorCodes = {
       statusCode: 401,
       message: 'The password provided is incorrect.',
     },
+    PASSWORD_NOT_SET: {
+      code: 'PASSWORD_NOT_SET',
+      statusCode: 400,
+      message:
+        'This account does not have a password set. Please sign in with your identity provider.',
+    },
     INVALID_TOKEN: {
       code: 'INVALID_TOKEN',
       statusCode: 401,

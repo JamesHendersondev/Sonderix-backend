@@ -20,9 +20,8 @@ class TfaController extends BaseController {
     next
   ) => {
     try {
-      const userid = req.user.userId;
-
-      const response = await this.tfaService.initiateTfaSetup(userid);
+      const user = req.user as { userId: string };
+      const response = await this.tfaService.initiateTfaSetup(user.userId);
 
       this.response(res, 'S-TFA.SETUP_INITIATED', {
         qrCodeURL: response.qrCodeURL,
@@ -39,10 +38,10 @@ class TfaController extends BaseController {
     next
   ) => {
     try {
-      const userid = req.user.userId;
+      const user = req.user as { userId: string };
       const { token } = req.body;
 
-      const recoveryCodes = await this.tfaService.enableTfa(userid, token);
+      const recoveryCodes = await this.tfaService.enableTfa(user.userId, token);
 
       this.response(res, 'S-TFA.SETUP_COMPLETED', {
         recoveryCodes: recoveryCodes.recoveryCodes,
@@ -58,10 +57,10 @@ class TfaController extends BaseController {
     next
   ) => {
     try {
-      const userId = req.user.userId;
+      const user = req.user as { userId: string };
       const { password } = req.body;
 
-      await this.tfaService.disableTfa(userId, password);
+      await this.tfaService.disableTfa(user.userId, password);
 
       this.response(res, 'S-TFA.DISABLED');
     } catch (error) {

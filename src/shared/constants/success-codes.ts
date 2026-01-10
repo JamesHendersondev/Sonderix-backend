@@ -204,6 +204,11 @@ const successCodes = {
       message:
         'If your account had been locked, a verification link would have been sent to your registered email.',
     },
+    MAGIC_LINK_SENT: {
+      code: 'MAGIC_LINK_SENT',
+      message: 'If an account exists, a magic login link has been sent.',
+      statusCode: 200,
+    },
   },
 
   // =================================

@@ -1,6 +1,9 @@
+import type { RequestHandler } from 'express';
 import express from 'express';
+import passport from 'passport';
 import { container } from 'tsyringe';
 
+import { env } from '@/config/env';
 import { AuthController } from '@/modules/auth/auth.controller';
 import * as validateSchema from '@/modules/auth/auth.dto';
 import authMiddleware from '@/shared/middleware/auth.middleware';
@@ -41,7 +44,7 @@ const authController = container.resolve(AuthController);
  *                   required:
  *                     - email
  *                     - role
- *                     - isemailVerified
+ *                     - isEmailVerified
  *                   properties:
  *                     email:
  *                       type: string
@@ -51,7 +54,7 @@ const authController = container.resolve(AuthController);
  *                       nullable: true
  *                     role:
  *                       type: string
- *                     isemailVerified:
+ *                     isEmailVerified:
  *                       type: boolean
  *       '400':
  *         description: Request failed validation.
@@ -722,6 +725,133 @@ router.post(
   rateLimiterMiddleware('auth'),
   validate(validateSchema.verifyRecoveryCodeSchema),
   authController.verifyRecoveryCode.bind(authController)
+);
+
+/**
+ * @openapi
+ * /auth/google:
+ *   get:
+ *     tags:
+ *       - Auth
+ *     summary: Initiate Google OAuth login
+ *     description: Redirects the user to Google's consent screen.
+ *     responses:
+ *       '302':
+ *         description: Redirect to Google.
+ */
+router.get(
+  '/google',
+  rateLimiterMiddleware('auth'),
+  passport.authenticate('google', {
+    session: false,
+    scope: ['profile', 'email'],
+  }) as RequestHandler
+);
+
+/**
+ * @openapi
+ * /auth/google/callback:
+ *   get:
+ *     tags:
+ *       - Auth
+ *     summary: Handle Google OAuth callback
+ *     description: Processes the redirect from Google, creates/links the user, and redirects to the frontend with tokens.
+ *     responses:
+ *       '302':
+ *         description: Redirect to frontend with access token in URL and refresh token in cookie.
+ */
+router.get(
+  '/google/callback',
+  rateLimiterMiddleware('auth'),
+  passport.authenticate('google', {
+    session: false,
+    failureRedirect: `${env.FRONTEND_URL}/login?error=oauth_failed`,
+  }) as RequestHandler,
+  authController.googleCallback.bind(authController)
+);
+
+/**
+ * @openapi
+ * /auth/magic-login:
+ *   post:
+ *     tags:
+ *       - Auth
+ *     summary: Request a magic login link
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/MagicLoginRequestInput'
+ *     responses:
+ *       '200':
+ *         description: Magic link sent if account exists.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *       '400':
+ *         description: Validation error.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ */
+router.post(
+  '/magic-login',
+  rateLimiterMiddleware('auth'),
+  validate(validateSchema.magicLoginRequestSchema),
+  authController.requestMagicLink.bind(authController)
+);
+
+/**
+ * @openapi
+ * /auth/verify-magic-token:
+ *   post:
+ *     tags:
+ *       - Auth
+ *     summary: Verify magic link token and login
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/VerifyMagicLinkInput'
+ *     responses:
+ *       '200':
+ *         description: Login successful.
+ *         headers:
+ *           Set-Cookie:
+ *             description: Refresh token cookie is issued.
+ *             schema:
+ *               type: string
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               required:
+ *                 - message
+ *                 - accessToken
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                 accessToken:
+ *                   type: string
+ *       '401':
+ *         description: Invalid or expired token.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ */
+router.post(
+  '/verify-magic-token',
+  rateLimiterMiddleware('auth'),
+  validate(validateSchema.verifyMagicLinkSchema),
+  authController.verifyMagicLink.bind(authController)
 );
 
 export default router;

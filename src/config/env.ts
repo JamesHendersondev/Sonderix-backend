@@ -14,6 +14,12 @@ if (isTestEnv) {
   process.env.STRIPE_PRO_PLAN_PRICE_ID ??= 'price_pro_test_placeholder';
   process.env.STRIPE_ENTERPRISE_PLAN_PRICE_ID ??=
     'price_enterprise_test_placeholder';
+
+  // Google Placeholders for testing
+  process.env.GOOGLE_CLIENT_ID ??= 'google_client_id_placeholder';
+  process.env.GOOGLE_CLIENT_SECRET ??= 'google_client_secret_placeholder';
+  process.env.GOOGLE_CALLBACK_URL ??=
+    'http://localhost:3000/api/v1/auth/google/callback';
 }
 
 const envSchema = z.object({
@@ -119,6 +125,17 @@ const envSchema = z.object({
   }),
   CLOUDINARY_API_SECRET: z.string().min(1, {
     message: 'CLOUDINARY_API_SECRET must be provided',
+  }),
+
+  // Google OAuth
+  GOOGLE_CLIENT_ID: z.string().min(1, {
+    message: 'GOOGLE_CLIENT_ID must be provided',
+  }),
+  GOOGLE_CLIENT_SECRET: z.string().min(1, {
+    message: 'GOOGLE_CLIENT_SECRET must be provided',
+  }),
+  GOOGLE_CALLBACK_URL: z.url({
+    message: 'GOOGLE_CALLBACK_URL must be a valid URL',
   }),
 
   // CORS

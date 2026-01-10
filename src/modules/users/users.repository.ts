@@ -15,7 +15,8 @@ import { BaseRepository } from '@/shared/utils/base-repository';
 type CreateUser = {
   name?: string;
   email: string;
-  hashedPassword: string;
+  hashedPassword?: string;
+  emailVerified?: Date | null;
 };
 
 type CreateUserWithVerificationTokenInput = CreateUser & {
@@ -135,6 +136,7 @@ class UserRepository extends BaseRepository {
             name: userData.name,
             email: userData.email,
             hashedPassword: userData.hashedPassword,
+            emailVerified: userData.emailVerified,
           },
         });
 
@@ -159,6 +161,7 @@ class UserRepository extends BaseRepository {
               name: data.name,
               email: data.email,
               hashedPassword: data.hashedPassword,
+              emailVerified: data.emailVerified,
             },
           });
 
@@ -179,6 +182,7 @@ class UserRepository extends BaseRepository {
                 name: data.name,
                 email: data.email,
                 hashedPassword: data.hashedPassword,
+                emailVerified: data.emailVerified,
               },
             });
 
@@ -331,6 +335,9 @@ class UserRepository extends BaseRepository {
           break;
         case 'ADAPTIVE_OTP':
           expires = new Date(Date.now() + TOKEN_EXPIRATION.ADAPTIVE_OTP);
+          break;
+        case 'MAGIC_LOGIN':
+          expires = new Date(Date.now() + TOKEN_EXPIRATION.MAGIC_LOGIN);
           break;
         case 'PASSWORD_RESET':
         default:

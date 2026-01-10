@@ -3,4 +3,5 @@ export const TOKEN_EXPIRATION = {
   EMAIL_CHANGE: 1000 * 60 * 60 * 24,
   PASSWORD_RESET: 1000 * 60 * 60,
   ADAPTIVE_OTP: 1000 * 60 * 15,
+  MAGIC_LOGIN: 1000 * 60 * 15,
 } as const;

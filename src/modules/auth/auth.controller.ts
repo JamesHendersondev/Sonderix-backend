@@ -1,14 +1,17 @@
 import type { NextFunction, Request, Response } from 'express';
+import type { Profile } from 'passport-google-oauth20';
 import { inject, injectable } from 'tsyringe';
 
 import { env } from '@/config/env';
 import type {
   LoginInputType,
+  MagicLoginRequestInputType,
   RegisterUserInputType,
   resendEmailInputType,
   verify2faType,
   VerifyEmailGetType,
   VerifyEmailPostType,
+  VerifyMagicLinkInputType,
   VerifyRecoveryCodeInputType,
 } from '@/modules/auth/auth.dto';
 import { AuthService } from '@/modules/auth/auth.service';
@@ -186,7 +189,8 @@ class AuthController extends BaseController {
 
   public logout = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      await this.authService.loginOut(req.user.userId, req.user.sessionID);
+      const user = req.user as { userId: string; sessionID: string };
+      await this.authService.loginOut(user.userId, user.sessionID);
 
       this.response(res, 'S-AUTH.LOGOUT_SUCCESS', undefined, {
         delRefreshToken: true,
@@ -312,7 +316,10 @@ class AuthController extends BaseController {
     next: NextFunction
   ) => {
     try {
-      const { userId, sessionID } = req.user;
+      const { userId, sessionID } = req.user as {
+        userId: string;
+        sessionID: string;
+      };
       const sessions = await this.authService.listUserSessions(
         userId,
         sessionID
@@ -329,7 +336,7 @@ class AuthController extends BaseController {
     next: NextFunction
   ) => {
     try {
-      const { userId } = req.user;
+      const { userId } = req.user as { userId: string };
       const { sessionId } = req.params;
 
       if (!sessionId || typeof sessionId !== 'string') {
@@ -353,7 +360,10 @@ class AuthController extends BaseController {
     next: NextFunction
   ) => {
     try {
-      const { userId, sessionID } = req.user;
+      const { userId, sessionID } = req.user as {
+        userId: string;
+        sessionID: string;
+      };
 
       await this.authService.revokeAllOtherSessions(userId, sessionID);
       this.response(res, 'S-AUTH.OTHER_SESSIONS_REVOKED');
@@ -373,6 +383,93 @@ class AuthController extends BaseController {
             recoveryCode,
             req.ip as string
           );
+
+        this.response(
+          res,
+          'S-AUTH.LOGIN_SUCCESS',
+          {
+            tfaRequired: false,
+            accessToken,
+          },
+          {
+            setRefreshToken: {
+              expires: refreshExpires,
+              token: refreshToken,
+            },
+          }
+        );
+      } catch (error) {
+        next(error);
+      }
+    };
+
+  public googleCallback = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ) => {
+    try {
+      const profile = req.user as Profile;
+
+      if (!profile || !profile.emails || !profile.emails[0]) {
+        throw new AppError({
+          message: 'Failed to retrieve user email from Google',
+          statusCode: 400,
+          code: 'OAUTH_EMAIL_MISSING',
+        });
+      }
+
+      const { accessToken, refreshToken, refreshExpires } =
+        await this.authService.handleSocialLogin(
+          'google',
+          {
+            email: profile.emails[0].value,
+            name: profile.displayName,
+            providerAccountId: profile.id,
+            picture: profile.photos?.[0]?.value,
+          },
+          req.ip as string
+        );
+
+      const expiresDate = new Date(refreshExpires);
+      const maxAge = Math.max(0, expiresDate.getTime() - Date.now());
+
+      res.cookie(env.COOKIE_REFRESH_NAME, refreshToken, {
+        httpOnly: true,
+        secure: env.COOKIE_SECURE,
+        sameSite: env.COOKIE_SAMESITE,
+        path: env.COOKIE_REFRESH_PATH,
+        maxAge,
+      });
+
+      // Fix: Ensure no double slashes in redirect URL
+      const frontendUrl = env.FRONTEND_URL.endsWith('/')
+        ? env.FRONTEND_URL.slice(0, -1)
+        : env.FRONTEND_URL;
+
+      res.redirect(`${frontendUrl}/auth/callback?token=${accessToken}`);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  public requestMagicLink: TypedRequestHandler<MagicLoginRequestInputType> =
+    async (req, res, next) => {
+      try {
+        const { email } = req.body;
+        await this.authService.requestMagicLink(email, req.id as string);
+        this.response(res, 'S-AUTH.MAGIC_LINK_SENT');
+      } catch (error) {
+        next(error);
+      }
+    };
+
+  public verifyMagicLink: TypedRequestHandler<VerifyMagicLinkInputType> =
+    async (req, res, next) => {
+      try {
+        const { token } = req.body;
+        const { accessToken, refreshToken, refreshExpires } =
+          await this.authService.verifyMagicLink(token, req.ip as string);
 
         this.response(
           res,

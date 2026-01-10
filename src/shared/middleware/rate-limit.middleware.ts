@@ -117,7 +117,8 @@ const rateLimiterMiddleware = (
       if (
         (limiterType === 'sensitive' || limiterType === 'identity') &&
         req.user &&
-        req.user.userId
+        'userId' in req.user &&
+        typeof req.user.userId === 'string'
       ) {
         key = `user:${req.user.userId}`;
       } else {
