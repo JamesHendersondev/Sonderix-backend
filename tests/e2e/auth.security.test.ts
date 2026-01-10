@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 import request from 'supertest';
 import createTestAccount, { loginUser } from 'tests/helpers/auth.helper';
 import validateResponse from 'tests/utils/responseValidate';
@@ -144,5 +146,32 @@ describe('Auth Security & Edge Cases', () => {
       .set('Authorization', `Bearer ${accessToken}`);
 
     expect([401, 404]).toContain(res.status);
+  });
+
+  it('User Agent Resilience: Handles null User-Agent gracefully', async () => {
+    const user = await createTestAccount();
+    const dbUser = await prisma.user.findUniqueOrThrow({
+      where: { email: user.email },
+    });
+
+    await prisma.session.create({
+      data: {
+        userId: dbUser.id,
+        tokenHash: `hash_${randomUUID()}`,
+        expires: new Date(Date.now() + 10000),
+        ipAddress: '127.0.0.1',
+        ipCountry: 'Unknown',
+        userAgent: null,
+      },
+    });
+
+    const res = await request(app)
+      .get(`${BASE_URL}/auth/sessions`)
+      .set('Authorization', `Bearer ${user.accessToken}`)
+      .set('Cookie', `${user.refreshTokenCookie}; ${user.csrfCookie}`)
+      .set('X-CSRF-Token', user.csrfToken);
+
+    validateResponse(res, 'S-AUTH.SESSIONS_LISTED');
+    expect(res.body.data.sessions.length).toBeGreaterThanOrEqual(2);
   });
 });
