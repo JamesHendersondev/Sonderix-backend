@@ -1,4 +1,4 @@
-import type { User, VerificationTokenPurpose } from '@prisma/client';
+import type { VerificationTokenPurpose } from '@prisma/client';
 
 export type RegisterUserData = {
   name?: string;
@@ -19,3 +19,24 @@ export type VerificationEmailInput =
       token: string;
       purpose: VerificationTokenPurpose;
     };
+
+export type SocialProfile = {
+  email: string;
+  name: string;
+  providerAccountId: string;
+  picture?: string;
+};
+
+export type CreateAccountInput = {
+  userId: string;
+  type: string;
+  provider: string;
+  providerAccountId: string;
+  refresh_token?: string;
+  access_token?: string;
+  expires_at?: number;
+  token_type?: string;
+  scope?: string;
+  id_token?: string;
+  session_state?: string;
+};
