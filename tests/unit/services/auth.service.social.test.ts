@@ -76,6 +76,8 @@ describe('AuthService - Social Login', () => {
     status: 'ACTIVE',
   } as User;
 
+  type FullUser = Awaited<ReturnType<UserRepository['findFullUser']>>;
+
   it('should log in an existing linked user', async () => {
     vi.mocked(mockAuthRepository.findUserByProvider).mockResolvedValue(
       mockUser
@@ -93,6 +95,31 @@ describe('AuthService - Social Login', () => {
     );
     expect(mockUserRepository.findFullUser).not.toHaveBeenCalled();
     expect(mockAuthRepository.createAccount).not.toHaveBeenCalled();
+    expect(result.accessToken).toBe('mock-access');
+  });
+
+  it('should link account if user exists by email but not provider', async () => {
+    vi.mocked(mockAuthRepository.findUserByProvider).mockResolvedValue(null);
+    vi.mocked(mockUserRepository.findFullUser).mockResolvedValue(
+      mockUser as unknown as FullUser
+    );
+
+    const result = await authService.handleSocialLogin(
+      'google',
+      profile,
+      '127.0.0.1'
+    );
+
+    expect(mockAuthRepository.findUserByProvider).toHaveBeenCalled();
+    expect(mockUserRepository.findFullUser).toHaveBeenCalledWith({
+      email: profile.email,
+    });
+    expect(mockAuthRepository.createAccount).toHaveBeenCalledWith({
+      userId: mockUser.id,
+      provider: 'google',
+      type: 'oauth',
+      providerAccountId: profile.providerAccountId,
+    });
     expect(result.accessToken).toBe('mock-access');
   });
 });
