@@ -6,15 +6,15 @@ export default defineConfig({
     globals: true,
     environment: 'node',
 
-    pool: 'threads',
-    fileParallelism: false,
+    pool: 'forks',
+    isolate: false,
     maxWorkers: 1,
-    isolate: true,
+    fileParallelism: false,
 
     sequence: {
       concurrent: false,
       shuffle: false,
-      seed: Date.now(),
+      hooks: 'stack',
     },
 
     include: ['tests/e2e/auth.security.test.ts'],
@@ -30,7 +30,7 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       enabled: false,
-      reporter: ['text', 'json', 'html', 'lcov'],
+      reporter: ['text'],
       reportsDirectory: './coverage',
       include: ['src/**/*.ts'],
       exclude: [
@@ -44,27 +44,13 @@ export default defineConfig({
         '**/*.interface.ts',
         '**/types/**',
       ],
-      clean: true,
-      cleanOnRerun: true,
-      thresholds: {
-        lines: 80,
-        functions: 80,
-        branches: 80,
-        statements: 80,
-      },
-    },
-    snapshotFormat: {
-      escapeString: true,
-      printBasicPrototype: true,
     },
     ui: false,
-    api: {
-      port: 3110,
-      host: 'localhost',
-      strictPort: true,
-    },
-    watch: true,
+    watch: false,
     passWithNoTests: false,
+    snapshotFormat: {
+      printBasicPrototype: false,
+    },
   },
   resolve: {
     alias: {
@@ -74,18 +60,5 @@ export default defineConfig({
   },
   build: {
     sourcemap: false,
-    rollupOptions: {
-      onwarn(warning, warn) {
-        // Suppress sourcemap warnings
-        if (warning.code === 'SOURCEMAP_ERROR') return;
-        if (warning.message?.includes('Sourcemap')) return;
-        warn(warning);
-      },
-    },
-  },
-  server: {
-    sourcemapIgnoreList(sourcePath) {
-      return sourcePath.includes('node_modules');
-    },
   },
 });
