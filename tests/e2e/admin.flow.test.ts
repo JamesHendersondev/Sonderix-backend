@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import app from '@/app';
 import { env } from '@/config/env';
 import prisma from '@/lib/prisma';
+import { hashPassword } from '@/shared/utils/password';
 
 const BASE_URL = env.TEST_DEFAULT_BASE_PATH;
 
@@ -223,5 +224,131 @@ describe('Admin Lifecycle & Management', () => {
       where: { id: adminRecord.id },
     });
     expect(checkRecord).not.toBeNull();
+  });
+});
+
+describe('Admin Advanced Querying', () => {
+  it('Pagination Enforcement', async () => {
+    await prisma.session.deleteMany();
+    await prisma.authenticator.deleteMany();
+    await prisma.subscription.deleteMany();
+    await prisma.verificationToken.deleteMany();
+    await prisma.user.deleteMany();
+
+    const admin = await createTestAccount('ADMIN');
+
+    const hashedPwd = await hashPassword('TestPass123!');
+    const usersData = Array.from({ length: 15 }, (_, i) => ({
+      email: `pagination${i}@test.com`,
+      hashedPassword: hashedPwd,
+      name: `User ${i}`,
+    }));
+
+    await prisma.user.createMany({ data: usersData });
+
+    const res = await request(app)
+      .get(`${BASE_URL}/admin/users`)
+      .query({ limit: 10, page: 2 })
+      .set('Authorization', `Bearer ${admin.accessToken}`)
+      .set('Cookie', admin.refreshTokenCookie);
+
+    validateResponse(res, 'S-ADMIN.USERS_LISTED');
+
+    expect(res.body.data.pagination.totalUsers).toBe(16);
+    expect(res.body.data.pagination.totalPages).toBe(2);
+    expect(res.body.data.data.length).toBe(6);
+  });
+
+  it('Search Filtering', async () => {
+    const admin = await createTestAccount('ADMIN');
+    const hashedPwd = await hashPassword('TestPass123!');
+
+    await prisma.user.create({
+      data: {
+        email: 'alice@wonderland.com',
+        name: 'Alice Liddell',
+        hashedPassword: hashedPwd,
+      },
+    });
+
+    await prisma.user.create({
+      data: {
+        email: 'bob@builder.com',
+        name: 'Bob Builder',
+        hashedPassword: hashedPwd,
+      },
+    });
+
+    const res = await request(app)
+      .get(`${BASE_URL}/admin/users`)
+      .query({ search: 'Alice' })
+      .set('Authorization', `Bearer ${admin.accessToken}`)
+      .set('Cookie', admin.refreshTokenCookie);
+
+    validateResponse(res, 'S-ADMIN.USERS_LISTED');
+
+    const data = res.body.data.data as { name: string | null }[];
+    const names = data.map((u) => u.name);
+    expect(names).toContain('Alice Liddell');
+    expect(names).not.toContain('Bob Builder');
+  });
+
+  it('Role Filtering', async () => {
+    const admin = await createTestAccount('ADMIN');
+
+    await createTestAccount('MEMBER');
+
+    const res = await request(app)
+      .get(`${BASE_URL}/admin/users`)
+      .query({ role: 'ADMIN' })
+      .set('Authorization', `Bearer ${admin.accessToken}`)
+      .set('Cookie', admin.refreshTokenCookie);
+
+    validateResponse(res, 'S-ADMIN.USERS_LISTED');
+
+    const data = res.body.data.data as { role: string }[];
+    const roles = data.map((u) => u.role);
+    expect(roles.every((r) => r === 'ADMIN')).toBe(true);
+    expect(roles.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('Sorting Logic', async () => {
+    await prisma.session.deleteMany();
+    await prisma.authenticator.deleteMany();
+    await prisma.subscription.deleteMany();
+    await prisma.verificationToken.deleteMany();
+    await prisma.user.deleteMany();
+
+    const admin = await createTestAccount('ADMIN');
+
+    await prisma.user.create({
+      data: {
+        email: 'old@user.com',
+        hashedPassword: 'pwd',
+        createdAt: new Date('2020-01-01'),
+      },
+    });
+
+    const res = await request(app)
+      .get(`${BASE_URL}/admin/users`)
+      .query({ sortBy: 'createdAt', sortOrder: 'desc' })
+      .set('Authorization', `Bearer ${admin.accessToken}`)
+      .set('Cookie', admin.refreshTokenCookie);
+
+    validateResponse(res, 'S-ADMIN.USERS_LISTED');
+
+    const users = res.body.data.data as { createdAt: string }[];
+    expect(users.length).toBeGreaterThanOrEqual(2);
+
+    const firstDate = new Date(users[0].createdAt).getTime();
+    const lastUser = users.at(-1);
+
+    if (!lastUser) {
+      throw new Error('User list unexpectedly empty');
+    }
+
+    const lastDate = new Date(lastUser.createdAt).getTime();
+
+    expect(firstDate).toBeGreaterThan(lastDate);
   });
 });
