@@ -1,5 +1,6 @@
 import request from 'supertest';
 import createTestAccount from 'tests/helpers/auth.helper';
+import validateResponse from 'tests/utils/responseValidate';
 import { describe, expect, it } from 'vitest';
 
 import app from '@/app';
@@ -37,5 +38,29 @@ describe('Auth Security & Edge Cases', () => {
     });
 
     expect(dbSession).not.toBeNull();
+  });
+
+  it('Session IDOR: User A cannot delete User B session', async () => {
+    const userA = await createTestAccount();
+    const userB = await createTestAccount();
+
+    const userBRecord = await prisma.user.findUniqueOrThrow({
+      where: { email: userB.email },
+      include: { sessions: true },
+    });
+    const userBSessionId = userBRecord.sessions[0].id;
+
+    const res = await request(app)
+      .delete(`${BASE_URL}/auth/sessions/${userBSessionId}`)
+      .set('Authorization', `Bearer ${userA.accessToken}`)
+      .set('Cookie', `${userA.refreshTokenCookie}; ${userA.csrfCookie}`)
+      .set('X-CSRF-Token', userA.csrfToken);
+
+    validateResponse(res, 'S-AUTH.SESSION_REVOKED');
+
+    const sessionCheck = await prisma.session.findUnique({
+      where: { id: userBSessionId },
+    });
+    expect(sessionCheck).not.toBeNull();
   });
 });
