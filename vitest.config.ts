@@ -11,7 +11,7 @@ export default defineConfig({
         singleThread: true,
       },
     },
-    include: ['tests/e2e/auth.security.test.ts'],
+    include: ['tests/e2e/billing.flow.test.ts'],
     globalSetup: ['./tests/setup.ts'],
     setupFiles: ['./tests/setup-env.ts', './tests/teardown.ts'],
     coverage: {
