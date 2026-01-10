@@ -145,3 +145,18 @@ model Subscription {
   status               SubscriptionStatus @default(ACTIVE)
   currentPeriodEnd     DateTime
 }
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  action    String
+  actorId   String?
+  actorIp   String?
+  targetId  String?
+  details   Json?
+  requestId String?
+
+  @@index([actorId])
+  @@index([targetId])
+  @@index([action])
+}
