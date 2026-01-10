@@ -28,6 +28,7 @@ enum VerificationTokenPurpose {
   EMAIL_CHANGE_VERIFICATION
   PASSWORD_RESET
   ADAPTIVE_OTP
+  MAGIC_LOGIN
 }
 
 enum UserStatus {
