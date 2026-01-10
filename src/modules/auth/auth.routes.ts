@@ -770,4 +770,88 @@ router.get(
   authController.googleCallback.bind(authController)
 );
 
+/**
+ * @openapi
+ * /auth/magic-login:
+ *   post:
+ *     tags:
+ *       - Auth
+ *     summary: Request a magic login link
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/MagicLoginRequestInput'
+ *     responses:
+ *       '200':
+ *         description: Magic link sent if account exists.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *       '400':
+ *         description: Validation error.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ */
+router.post(
+  '/magic-login',
+  rateLimiterMiddleware('auth'),
+  validate(validateSchema.magicLoginRequestSchema),
+  authController.requestMagicLink.bind(authController)
+);
+
+/**
+ * @openapi
+ * /auth/verify-magic-token:
+ *   post:
+ *     tags:
+ *       - Auth
+ *     summary: Verify magic link token and login
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/VerifyMagicLinkInput'
+ *     responses:
+ *       '200':
+ *         description: Login successful.
+ *         headers:
+ *           Set-Cookie:
+ *             description: Refresh token cookie is issued.
+ *             schema:
+ *               type: string
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               required:
+ *                 - message
+ *                 - accessToken
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                 accessToken:
+ *                   type: string
+ *       '401':
+ *         description: Invalid or expired token.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ */
+router.post(
+  '/verify-magic-token',
+  rateLimiterMiddleware('auth'),
+  validate(validateSchema.verifyMagicLinkSchema),
+  authController.verifyMagicLink.bind(authController)
+);
+
 export default router;

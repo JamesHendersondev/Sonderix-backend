@@ -5,11 +5,13 @@ import { inject, injectable } from 'tsyringe';
 import { env } from '@/config/env';
 import type {
   LoginInputType,
+  MagicLoginRequestInputType,
   RegisterUserInputType,
   resendEmailInputType,
   verify2faType,
   VerifyEmailGetType,
   VerifyEmailPostType,
+  VerifyMagicLinkInputType,
   VerifyRecoveryCodeInputType,
 } from '@/modules/auth/auth.dto';
 import { AuthService } from '@/modules/auth/auth.service';
@@ -445,6 +447,43 @@ class AuthController extends BaseController {
       next(error);
     }
   };
+
+  public requestMagicLink: TypedRequestHandler<MagicLoginRequestInputType> =
+    async (req, res, next) => {
+      try {
+        const { email } = req.body;
+        await this.authService.requestMagicLink(email, req.id as string);
+        this.response(res, 'S-AUTH.MAGIC_LINK_SENT');
+      } catch (error) {
+        next(error);
+      }
+    };
+
+  public verifyMagicLink: TypedRequestHandler<VerifyMagicLinkInputType> =
+    async (req, res, next) => {
+      try {
+        const { token } = req.body;
+        const { accessToken, refreshToken, refreshExpires } =
+          await this.authService.verifyMagicLink(token, req.ip as string);
+
+        this.response(
+          res,
+          'S-AUTH.LOGIN_SUCCESS',
+          {
+            tfaRequired: false,
+            accessToken,
+          },
+          {
+            setRefreshToken: {
+              expires: refreshExpires,
+              token: refreshToken,
+            },
+          }
+        );
+      } catch (error) {
+        next(error);
+      }
+    };
 }
 
 export { AuthController };
