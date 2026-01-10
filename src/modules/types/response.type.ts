@@ -17,7 +17,7 @@ const UserSchema = z.object({
   name: z.string().nullable(),
   email: z.email(),
   avatarUrl: z.string().nullable(),
-  hashedPassword: z.string(),
+  hashedPassword: z.string().nullable(),
   unconfirmedEmail: z.string().nullable(),
   emailVerified: z.coerce.date().nullable(),
   role: RoleSchema,

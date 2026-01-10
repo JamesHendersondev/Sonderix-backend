@@ -11,7 +11,8 @@ const billingRepository = container.resolve(BillingRepository);
 
 const checkSubscription = (allowedPlans: Plan[]) => {
   return async (req: Request, res: Response, next: NextFunction) => {
-    const userId = req.user?.userId;
+    const user = req.user as { userId: string } | undefined;
+    const userId = user?.userId;
 
     if (!userId) {
       throw new AppError({

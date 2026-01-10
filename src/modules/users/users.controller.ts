@@ -20,11 +20,10 @@ class UsersController extends BaseController {
 
   public getMe = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const userId = req.user.userId;
+      const user = req.user as { userId: string };
+      const userProfile = await this.userService.getUserProfile(user.userId);
 
-      const user = await this.userService.getUserProfile(userId);
-
-      this.response(res, 'S-USERS.PROFILE_FETCHED', { user });
+      this.response(res, 'S-USERS.PROFILE_FETCHED', { user: userProfile });
     } catch (err: unknown) {
       next(err);
     }
@@ -36,11 +35,11 @@ class UsersController extends BaseController {
     next
   ) => {
     try {
-      const userid = req.user.userId;
+      const user = req.user as { userId: string };
       const { name } = req.body;
 
       const updatedUser = await this.userService.updateUserProfile(
-        userid,
+        user.userId,
         name
       );
 
@@ -53,12 +52,12 @@ class UsersController extends BaseController {
   public getAvatarUploadUrl: TypedRequestHandler<GenerateAvatarUploadUrlSchemaType> =
     (req, res, next) => {
       try {
-        const userId = req.user.userId;
+        const user = req.user as { userId: string };
         const { contentType, fileSize } = req.body;
 
         const signedUploadParams =
           this.userService.generateAvatarUploadUrlService(
-            userId,
+            user.userId,
             contentType,
             fileSize
           );
@@ -74,11 +73,11 @@ class UsersController extends BaseController {
   public confirmAvatarUpload: TypedRequestHandler<ConfirmAvatarUploadSchemaType> =
     async (req, res, next) => {
       try {
-        const userId = req.user.userId;
+        const user = req.user as { userId: string };
         const uploadResult = req.body;
 
         const updatedUserProfile = await this.userService.confirmAvatarUpload(
-          userId,
+          user.userId,
           uploadResult
         );
 
@@ -96,12 +95,12 @@ class UsersController extends BaseController {
     next
   ) => {
     try {
-      const { sessionID, userId } = req.user;
+      const user = req.user as { userId: string; sessionID: string };
       const { currentPassword, newPassword } = req.body;
 
       await this.userService.updatePassword(
-        userId,
-        sessionID,
+        user.userId,
+        user.sessionID,
         currentPassword,
         newPassword
       );
@@ -115,11 +114,11 @@ class UsersController extends BaseController {
   public requestEmailChange: TypedRequestHandler<updateEmailSchemaSchemaType> =
     async (req, res, next) => {
       try {
-        const { userId } = req.user;
+        const user = req.user as { userId: string };
         const { currentPassword, newEmail } = req.body;
 
         await this.userService.requestEmailChange(
-          userId,
+          user.userId,
           newEmail,
           currentPassword
         );
