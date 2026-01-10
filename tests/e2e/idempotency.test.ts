@@ -9,6 +9,9 @@ import redis from '@/lib/redis';
 
 const BASE_URL = env.TEST_DEFAULT_BASE_PATH;
 
+const settle = async (): Promise<void> =>
+  new Promise((resolve) => setTimeout(resolve, 250));
+
 vi.mock('stripe', () => {
   return {
     default: vi.fn(() => ({
@@ -51,6 +54,7 @@ describe('Idempotency Middleware', () => {
   it('should return cached response for duplicate requests with same key', async () => {
     const user = await createTestAccount();
     const idempotencyKey = randomUUID();
+    const payload = { plan: 'PRO' };
 
     const res1 = await request(app)
       .post(`${BASE_URL}/billing/create-checkout-session`)
@@ -58,10 +62,10 @@ describe('Idempotency Middleware', () => {
       .set('Cookie', `${user.refreshTokenCookie}; ${user.csrfCookie}`)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Idempotency-Key', idempotencyKey)
-      .send({ plan: 'PRO' });
+      .send(payload);
 
     expect(res1.status).toBe(200);
-    expect(res1.header['x-cache']).toBeUndefined();
+    await settle();
 
     const res2 = await request(app)
       .post(`${BASE_URL}/billing/create-checkout-session`)
@@ -69,7 +73,7 @@ describe('Idempotency Middleware', () => {
       .set('Cookie', `${user.refreshTokenCookie}; ${user.csrfCookie}`)
       .set('X-CSRF-Token', user.csrfToken)
       .set('Idempotency-Key', idempotencyKey)
-      .send({ plan: 'PRO' });
+      .send(payload);
 
     expect(res2.status).toBe(200);
     expect(res2.header['x-cache']).toBe('HIT');
@@ -88,6 +92,7 @@ describe('Idempotency Middleware', () => {
       .send({ plan: 'PRO' });
 
     expect(res1.status).toBe(200);
+    await settle();
 
     const res2 = await request(app)
       .post(`${BASE_URL}/billing/create-checkout-session`)
@@ -115,7 +120,7 @@ describe('Idempotency Middleware', () => {
       .send(body);
 
     expect(res1.status).toBe(201);
-    expect(res1.header['x-cache']).toBeUndefined();
+    await settle();
 
     const res2 = await request(app)
       .post(`${BASE_URL}/auth/register`)

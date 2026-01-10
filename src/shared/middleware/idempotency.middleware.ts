@@ -16,10 +16,18 @@ const idempotencyMiddleware = async (
     return next();
   }
 
-  const user = req.user as { userId: string } | undefined;
-  const identifier = user?.userId || req.ip || 'unknown';
+  const path = req.originalUrl.split('?')[0];
 
-  const key = `idempotency:${identifier}:${req.path}:${idempotencyKey}`;
+  const user = req.user as { userId: string } | undefined;
+  let identifier = user?.userId;
+
+  if (!identifier) {
+    const rawIp = req.ip || req.socket.remoteAddress || 'unknown';
+    identifier =
+      rawIp === '::1' || rawIp === '::ffff:127.0.0.1' ? '127.0.0.1' : rawIp;
+  }
+
+  const key = `idempotency:${identifier}:${path}:${idempotencyKey}`;
 
   try {
     const cachedResponse = await redis.get(key);
@@ -35,25 +43,24 @@ const idempotencyMiddleware = async (
     }
   } catch (error) {
     logger.error({ error }, 'Redis error in idempotency middleware');
-
     return next();
   }
 
-  const originalJson = res.json;
+  const originalJson = res.json.bind(res);
 
-  res.json = function (body: unknown) {
-    if (res.statusCode < 500) {
+  res.json = (body: unknown) => {
+    if (res.statusCode >= 200 && res.statusCode < 500) {
       const cacheValue = JSON.stringify({
         status: res.statusCode,
         body,
       });
 
       redis.setex(key, IDEMPOTENCY_TTL, cacheValue).catch((err: unknown) => {
-        logger.error({ err }, 'Failed to cache idempotent response');
+        logger.error({ err, key }, 'Failed to cache idempotent response');
       });
     }
 
-    return originalJson.call(this, body);
+    return originalJson(body);
   };
 
   next();
