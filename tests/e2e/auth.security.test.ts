@@ -1,5 +1,5 @@
 import request from 'supertest';
-import createTestAccount from 'tests/helpers/auth.helper';
+import createTestAccount, { loginUser } from 'tests/helpers/auth.helper';
 import validateResponse from 'tests/utils/responseValidate';
 import { describe, expect, it } from 'vitest';
 
@@ -62,5 +62,51 @@ describe('Auth Security & Edge Cases', () => {
       where: { id: userBSessionId },
     });
     expect(sessionCheck).not.toBeNull();
+  });
+
+  it('TFA Rate Limiting: Brute force protection', async () => {
+    const user = await createTestAccount();
+    const cookieHeader = `${user.refreshTokenCookie}; ${user.csrfCookie}`;
+
+    const setupRes = await request(app)
+      .post(`${BASE_URL}/tfa/setup`)
+      .set('Authorization', `Bearer ${user.accessToken}`)
+      .set('Cookie', cookieHeader)
+      .set('X-CSRF-Token', user.csrfToken);
+
+    const secret = setupRes.body.data.manualEntryCode as string;
+    const { authenticator } = await import('otplib');
+    const token = authenticator.generate(secret);
+
+    await request(app)
+      .post(`${BASE_URL}/tfa/enable`)
+      .set('Authorization', `Bearer ${user.accessToken}`)
+      .set('Cookie', cookieHeader)
+      .set('X-CSRF-Token', user.csrfToken)
+      .send({ token });
+
+    const loginRes = await loginUser({
+      email: user.email,
+      password: user.password,
+    });
+    const challengeToken = loginRes.body.data.challengeToken as string;
+
+    let rateLimited = false;
+    for (let i = 0; i < 20; i++) {
+      const res = await request(app)
+        .post(`${BASE_URL}/auth/verify-2fa`)
+        .set('Cookie', cookieHeader)
+        .send({
+          challengeToken,
+          tfaCode: '000000',
+        });
+
+      if (res.status === 429) {
+        rateLimited = true;
+        break;
+      }
+    }
+
+    expect(rateLimited).toBe(true);
   });
 });
