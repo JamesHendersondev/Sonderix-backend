@@ -7,6 +7,7 @@ import { env } from '@/config/env';
 import { AuthController } from '@/modules/auth/auth.controller';
 import * as validateSchema from '@/modules/auth/auth.dto';
 import authMiddleware from '@/shared/middleware/auth.middleware';
+import idempotencyMiddleware from '@/shared/middleware/idempotency.middleware';
 import rateLimiterMiddleware from '@/shared/middleware/rate-limit.middleware';
 import validate from '@/shared/middleware/validate.middleware';
 
@@ -852,6 +853,29 @@ router.post(
   rateLimiterMiddleware('auth'),
   validate(validateSchema.verifyMagicLinkSchema),
   authController.verifyMagicLink.bind(authController)
+);
+
+/**
+ * @openapi
+ * /auth/register:
+ *   post:
+ *     tags:
+ *       - Auth
+ *     summary: Register a new user account
+ *     parameters:
+ *       - in: header
+ *         name: Idempotency-Key
+ *         schema:
+ *           type: string
+ *         description: Unique key to prevent duplicate registrations on retry.
+ *     requestBody:
+ */
+router.post(
+  '/register',
+  rateLimiterMiddleware('auth'),
+  idempotencyMiddleware,
+  validate(validateSchema.registerUserSchema),
+  authController.register.bind(authController)
 );
 
 export default router;

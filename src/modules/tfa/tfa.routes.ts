@@ -4,6 +4,7 @@ import { container } from 'tsyringe';
 import { TfaController } from '@/modules/tfa/tfa.controller';
 import { disableTfaSchema, enableTfaSchema } from '@/modules/tfa/tfa.dto';
 import authMiddleware from '@/shared/middleware/auth.middleware';
+import idempotencyMiddleware from '@/shared/middleware/idempotency.middleware';
 import rateLimiterMiddleware from '@/shared/middleware/rate-limit.middleware';
 import validate from '@/shared/middleware/validate.middleware';
 
@@ -178,6 +179,32 @@ router.post(
   rateLimiterMiddleware('sensitive'),
   validate(disableTfaSchema),
   tfaController.disableTfa.bind(tfaController)
+);
+
+/**
+ * @openapi
+ * /tfa/enable:
+ *   post:
+ *     tags:
+ *       - Two Factor Authentication
+ *     summary: Verify the TOTP code and enable two-factor authentication
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: header
+ *         name: Idempotency-Key
+ *         schema:
+ *           type: string
+ *         description: Unique key to prevent re-processing.
+ *     requestBody:
+ */
+router.post(
+  '/enable',
+  authMiddleware,
+  rateLimiterMiddleware('sensitive'),
+  idempotencyMiddleware,
+  validate(enableTfaSchema),
+  tfaController.enableTfa.bind(tfaController)
 );
 
 export default router;

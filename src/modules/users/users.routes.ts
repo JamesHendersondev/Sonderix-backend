@@ -10,6 +10,7 @@ import {
   updateUserSchema,
 } from '@/modules/users/users.dto';
 import authMiddleware from '@/shared/middleware/auth.middleware';
+import idempotencyMiddleware from '@/shared/middleware/idempotency.middleware';
 import rateLimiterMiddleware from '@/shared/middleware/rate-limit.middleware';
 import validate from '@/shared/middleware/validate.middleware';
 
@@ -403,6 +404,33 @@ router.post(
   '/me/email',
   authMiddleware,
   rateLimiterMiddleware('sensitive'),
+  validate(updateEmailSchema),
+  usersController.requestEmailChange.bind(usersController)
+);
+
+/**
+ * @openapi
+ * /users/me/email:
+ *   post:
+ *     tags:
+ *       - Users
+ *     summary: Change User Email Address
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: header
+ *         name: Idempotency-Key
+ *         schema:
+ *           type: string
+ *         description: Unique key to prevent duplicate email change requests.
+ *     requestBody:
+ */
+
+router.post(
+  '/me/email',
+  authMiddleware,
+  rateLimiterMiddleware('sensitive'),
+  idempotencyMiddleware,
   validate(updateEmailSchema),
   usersController.requestEmailChange.bind(usersController)
 );

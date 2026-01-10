@@ -74,6 +74,7 @@ vi.mock('@/lib/queue', () => ({
 // -----------------------------------------------------------------------------
 
 import emailQueue from '@/lib/queue';
+import type { AuditService } from '@/modules/audit/audit.service';
 import type { AuthRepository } from '@/modules/auth/auth.repository';
 import { AuthService } from '@/modules/auth/auth.service';
 import type { TfaRepository } from '@/modules/tfa/tfa.repository';
@@ -201,6 +202,10 @@ describe('AuthService Unit Tests', () => {
     requireUser: vi.fn(),
   } as unknown as UserGuardService;
 
+  const mockAuditService = {
+    log: vi.fn(),
+  } as unknown as AuditService;
+
   beforeEach(() => {
     vi.clearAllMocks();
 
@@ -208,7 +213,8 @@ describe('AuthService Unit Tests', () => {
       mockAuthRepository,
       mockTfaRepository,
       mockUserGuardService,
-      mockUserRepository
+      mockUserRepository,
+      mockAuditService
     );
 
     mockedGetCountryFromIp.mockReturnValue('Unknown');
