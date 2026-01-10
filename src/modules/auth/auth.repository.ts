@@ -1,9 +1,16 @@
-import type { Prisma, Session, UserStatus } from '@prisma/client';
+import type {
+  Account,
+  Prisma,
+  Session,
+  User,
+  UserStatus,
+} from '@prisma/client';
 import { min } from 'date-fns';
 import { inject, singleton } from 'tsyringe';
 
 import { env } from '@/config/env';
 import { cacheRepository } from '@/modules/auth/auth.cache';
+import type { CreateAccountInput } from '@/modules/auth/auth.types';
 import { UserRepository } from '@/modules/users/users.repository';
 import type { PrismaTransactionClient } from '@/shared/utils/base-repository';
 import { BaseRepository } from '@/shared/utils/base-repository';
@@ -267,6 +274,44 @@ class AuthRepository extends BaseRepository {
         }
       }
     );
+  }
+
+  async findUserByProvider(
+    provider: string,
+    providerAccountId: string
+  ): Promise<User | null> {
+    return this.execute('Find User by Provider', async () => {
+      return await this.prisma.user.findFirst({
+        where: {
+          accounts: {
+            some: {
+              provider,
+              providerAccountId,
+            },
+          },
+        },
+      });
+    });
+  }
+
+  async createAccount(data: CreateAccountInput): Promise<Account> {
+    return this.execute('Create Account', async () => {
+      return await this.prisma.account.create({
+        data: {
+          userId: data.userId,
+          type: data.type,
+          provider: data.provider,
+          providerAccountId: data.providerAccountId,
+          refresh_token: data.refresh_token,
+          access_token: data.access_token,
+          expires_at: data.expires_at,
+          token_type: data.token_type,
+          scope: data.scope,
+          id_token: data.id_token,
+          session_state: data.session_state,
+        },
+      });
+    });
   }
 }
 

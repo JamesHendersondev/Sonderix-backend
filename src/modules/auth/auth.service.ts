@@ -7,7 +7,10 @@ import prisma from '@/lib/prisma';
 import emailQueue from '@/lib/queue';
 import { cacheRepository } from '@/modules/auth/auth.cache';
 import { AuthRepository } from '@/modules/auth/auth.repository';
-import type { RegisterUserData } from '@/modules/auth/auth.types';
+import type {
+  RegisterUserData,
+  SocialProfile,
+} from '@/modules/auth/auth.types';
 import { TfaRepository } from '@/modules/tfa/tfa.repository';
 import { verifyTotpToken } from '@/modules/tfa/tfa.util';
 import type {
@@ -778,6 +781,84 @@ class AuthService extends BaseService {
     );
 
     await this.tfaRepository.updateRecoveryCodes(user.id, updatedCodes);
+
+    const refreshToken = cryptoModel.generateRefreshToken();
+    const hashedRefreshToken = cryptoModel.hmacHash(refreshToken);
+    const country = getCountryFromIp(ip);
+
+    const session = await this.authRepository.createSession(
+      user.id,
+      hashedRefreshToken,
+      {
+        address: ip,
+        country,
+      }
+    );
+
+    const accessToken = jwtUtils.signAccessToken(session.id, user.role);
+
+    return {
+      accessToken,
+      refreshToken,
+      refreshExpires: session.expires,
+    };
+  }
+
+  async handleSocialLogin(
+    provider: string,
+    profile: SocialProfile,
+    ip: string
+  ): Promise<{
+    accessToken: string;
+    refreshToken: string;
+    refreshExpires: Date;
+  }> {
+    let user = await this.authRepository.findUserByProvider(
+      provider,
+      profile.providerAccountId
+    );
+
+    if (!user) {
+      const existingUser = await this.userRepository.findFullUser({
+        email: profile.email,
+      });
+
+      if (existingUser) {
+        user = existingUser;
+      } else {
+        const newUser = await this.userRepository.createUser({
+          email: profile.email,
+          name: profile.name,
+          emailVerified: new Date(),
+        });
+
+        // We need the full user object for subsequent operations
+        const fullNewUser = await this.userRepository.findFullUser({
+          userId: newUser.id,
+        });
+
+        if (!fullNewUser) {
+          this.error('E-USER.USER_NOT_FOUND');
+        }
+        user = fullNewUser;
+      }
+
+      await this.authRepository.createAccount({
+        userId: user.id,
+        provider,
+        type: 'oauth',
+        providerAccountId: profile.providerAccountId,
+      });
+    }
+
+    if (user.status === 'LOCKED' || user.status === 'DISABLED') {
+      throw new AppError({
+        message: ErrorCodes.GENERAL.FORBIDDEN.message,
+        statusCode: ErrorCodes.GENERAL.FORBIDDEN.statusCode,
+        isOperational: true,
+        code: ErrorCodes.GENERAL.FORBIDDEN.code,
+      });
+    }
 
     const refreshToken = cryptoModel.generateRefreshToken();
     const hashedRefreshToken = cryptoModel.hmacHash(refreshToken);
