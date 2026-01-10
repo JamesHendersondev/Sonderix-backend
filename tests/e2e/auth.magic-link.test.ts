@@ -146,4 +146,48 @@ describe('Magic Link Authentication Flow', () => {
       validateResponse(res2, 'E-AUTH.INVALID_VERIFICATION_TOKEN');
     });
   });
+
+  describe('Account Status Enforcement', () => {
+    it('should deny Magic Link login if the account is LOCKED', async () => {
+      const user = await createTestAccount();
+
+      await request(app)
+        .post(`${BASE_URL}/auth/magic-login`)
+        .send({ email: user.email });
+
+      const token = await getToken(user.email, 'send-magic-link');
+
+      await prisma.user.update({
+        where: { email: user.email },
+        data: { status: 'LOCKED' },
+      });
+
+      const res = await request(app)
+        .post(`${BASE_URL}/auth/verify-magic-token`)
+        .send({ token });
+
+      validateResponse(res, 'E-GENERAL.FORBIDDEN');
+    });
+
+    it('should deny Magic Link login if the account is DISABLED', async () => {
+      const user = await createTestAccount();
+
+      await request(app)
+        .post(`${BASE_URL}/auth/magic-login`)
+        .send({ email: user.email });
+
+      const token = await getToken(user.email, 'send-magic-link');
+
+      await prisma.user.update({
+        where: { email: user.email },
+        data: { status: 'DISABLED' },
+      });
+
+      const res = await request(app)
+        .post(`${BASE_URL}/auth/verify-magic-token`)
+        .send({ token });
+
+      validateResponse(res, 'E-GENERAL.FORBIDDEN');
+    });
+  });
 });
