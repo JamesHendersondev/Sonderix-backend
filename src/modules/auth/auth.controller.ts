@@ -59,14 +59,7 @@ class AuthController extends BaseController {
     next
   ) => {
     try {
-      const rawToken = req.query.token;
-
-      const token =
-        typeof rawToken === 'string'
-          ? rawToken
-          : Array.isArray(rawToken) && typeof rawToken[0] === 'string'
-            ? rawToken[0]
-            : undefined;
+      const { token } = req.query;
 
       if (typeof token !== 'string') {
         throw new AppError('E-AUTH.INVALID_VERIFICATION_TOKEN');
@@ -339,7 +332,7 @@ class AuthController extends BaseController {
       const { userId } = req.user;
       const { sessionId } = req.params;
 
-      if (!sessionId) {
+      if (!sessionId || typeof sessionId !== 'string') {
         throw new AppError({
           message: ErrorCodes.AUTH.SESSION_ID_REQUIRED.message,
           statusCode: ErrorCodes.AUTH.SESSION_ID_REQUIRED.statusCode,
@@ -354,7 +347,6 @@ class AuthController extends BaseController {
       next(error);
     }
   };
-
   public revokeAllOtherSessions = async (
     req: Request,
     res: Response,
