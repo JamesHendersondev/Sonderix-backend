@@ -9,6 +9,7 @@ export default defineConfig({
     poolOptions: {
       threads: {
         singleThread: true,
+        maxThreads: 1,
       },
     },
     include: ['tests/**/*.test.ts'],
