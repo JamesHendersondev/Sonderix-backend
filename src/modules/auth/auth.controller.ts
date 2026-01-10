@@ -61,6 +61,10 @@ class AuthController extends BaseController {
     try {
       const { token } = req.query;
 
+      if (typeof token !== 'string') {
+        throw new AppError('E-AUTH.INVALID_VERIFICATION_TOKEN');
+      }
+
       const results = await this.authService.verifyEmailWithToken(
         token,
         req.ip as string
@@ -328,7 +332,7 @@ class AuthController extends BaseController {
       const { userId } = req.user;
       const { sessionId } = req.params;
 
-      if (!sessionId) {
+      if (!sessionId || typeof sessionId !== 'string') {
         throw new AppError({
           message: ErrorCodes.AUTH.SESSION_ID_REQUIRED.message,
           statusCode: ErrorCodes.AUTH.SESSION_ID_REQUIRED.statusCode,
@@ -343,7 +347,6 @@ class AuthController extends BaseController {
       next(error);
     }
   };
-
   public revokeAllOtherSessions = async (
     req: Request,
     res: Response,
