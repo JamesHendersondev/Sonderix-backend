@@ -7,17 +7,17 @@ export default defineConfig({
     environment: 'node',
 
     pool: 'forks',
-    isolate: true,
-    maxWorkers: 4,
-    fileParallelism: true,
+    isolate: false,
+    maxWorkers: 1,
+    fileParallelism: false,
 
     sequence: {
-      concurrent: true,
+      concurrent: false,
       shuffle: false,
       hooks: 'stack',
     },
 
-    include: ['tests/e2e/auth.security.test.ts'],
+    include: ['tests/**/*.test.ts'],
     exclude: ['**/node_modules/**', '**/dist/**', '**/coverage/**'],
     globalSetup: ['./tests/setup.ts'],
     setupFiles: ['./tests/setup-env.ts', './tests/teardown.ts'],
@@ -26,6 +26,7 @@ export default defineConfig({
       json: './test-results.json',
     },
     retry: 0,
+    bail: process.env.CI ? 1 : 0,
     coverage: {
       provider: 'v8',
       enabled: false,
