@@ -77,6 +77,12 @@ router.post(
  *     summary: Verify the TOTP code and enable two-factor authentication
  *     security:
  *       - bearerAuth: []
+ *     parameters:
+ *       - in: header
+ *         name: Idempotency-Key
+ *         schema:
+ *           type: string
+ *         description: Unique key to prevent re-processing.
  *     requestBody:
  *       required: true
  *       content:
@@ -130,6 +136,7 @@ router.post(
   '/enable',
   authMiddleware,
   rateLimiterMiddleware('sensitive'),
+  idempotencyMiddleware,
   validate(enableTfaSchema),
   tfaController.enableTfa.bind(tfaController)
 );
@@ -179,32 +186,6 @@ router.post(
   rateLimiterMiddleware('sensitive'),
   validate(disableTfaSchema),
   tfaController.disableTfa.bind(tfaController)
-);
-
-/**
- * @openapi
- * /tfa/enable:
- *   post:
- *     tags:
- *       - Two Factor Authentication
- *     summary: Verify the TOTP code and enable two-factor authentication
- *     security:
- *       - bearerAuth: []
- *     parameters:
- *       - in: header
- *         name: Idempotency-Key
- *         schema:
- *           type: string
- *         description: Unique key to prevent re-processing.
- *     requestBody:
- */
-router.post(
-  '/enable',
-  authMiddleware,
-  rateLimiterMiddleware('sensitive'),
-  idempotencyMiddleware,
-  validate(enableTfaSchema),
-  tfaController.enableTfa.bind(tfaController)
 );
 
 export default router;

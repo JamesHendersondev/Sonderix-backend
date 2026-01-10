@@ -16,6 +16,7 @@ import { updateUser } from '../utils/database.utils';
 // ============================================================================
 
 type TestAccountReturnType = {
+  id: string; // Added ID
   name: string;
   email: string;
   password: string;
@@ -24,6 +25,7 @@ type TestAccountReturnType = {
   csrfToken: string;
   accessToken: string;
   role: Role;
+  userId: string; // Alias for id for convenience
 };
 
 type RegisterBody = Omit<RegisterUserInputType['body'], 'name'> & {
@@ -109,7 +111,7 @@ const createTestAccount = async (
     );
   }
 
-  // Step 2: Update user role and verify email
+  // Step 2: Update user role and verify email (returns the user object)
   const updatedUser = await updateUser(role, accountInformation.email);
 
   // Step 3: Login user
@@ -133,6 +135,8 @@ const createTestAccount = async (
   }
 
   return {
+    id: updatedUser.id,
+    userId: updatedUser.id,
     name: accountInformation.name,
     email: accountInformation.email,
     password: accountInformation.password,

@@ -21,6 +21,12 @@ const authController = container.resolve(AuthController);
  *     tags:
  *       - Auth
  *     summary: Register a new user account
+ *     parameters:
+ *       - in: header
+ *         name: Idempotency-Key
+ *         schema:
+ *           type: string
+ *         description: Unique key to prevent duplicate registrations on retry.
  *     requestBody:
  *       required: true
  *       content:
@@ -73,6 +79,7 @@ const authController = container.resolve(AuthController);
 router.post(
   '/register',
   rateLimiterMiddleware('auth'),
+  idempotencyMiddleware,
   validate(validateSchema.registerUserSchema),
   authController.register.bind(authController)
 );
@@ -853,29 +860,6 @@ router.post(
   rateLimiterMiddleware('auth'),
   validate(validateSchema.verifyMagicLinkSchema),
   authController.verifyMagicLink.bind(authController)
-);
-
-/**
- * @openapi
- * /auth/register:
- *   post:
- *     tags:
- *       - Auth
- *     summary: Register a new user account
- *     parameters:
- *       - in: header
- *         name: Idempotency-Key
- *         schema:
- *           type: string
- *         description: Unique key to prevent duplicate registrations on retry.
- *     requestBody:
- */
-router.post(
-  '/register',
-  rateLimiterMiddleware('auth'),
-  idempotencyMiddleware,
-  validate(validateSchema.registerUserSchema),
-  authController.register.bind(authController)
 );
 
 export default router;

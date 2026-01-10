@@ -22,6 +22,12 @@ const billingController = container.resolve(BillingController);
  *     summary: Create a Stripe checkout session for upgrading a subscription
  *     security:
  *       - bearerAuth: []
+ *     parameters:
+ *       - in: header
+ *         name: Idempotency-Key
+ *         schema:
+ *           type: string
+ *         description: Unique key to prevent duplicate checkout sessions.
  *     requestBody:
  *       required: true
  *       content:
@@ -65,6 +71,7 @@ router.post(
   '/create-checkout-session',
   authMiddleware,
   rateLimiterMiddleware('identity'),
+  idempotencyMiddleware,
   validate(createCheckoutSessionSchema),
   billingController.createCheckoutSession.bind(billingController)
 );
@@ -109,32 +116,6 @@ router.get(
   rateLimiterMiddleware('identity'),
   checkSubscription([Plan.PRO, Plan.ENTERPRISE]),
   billingController.getProFeature.bind(billingController)
-);
-
-/**
- * @openapi
- * /billing/create-checkout-session:
- *   post:
- *     tags:
- *       - Billing
- *     summary: Create a Stripe checkout session for upgrading a subscription
- *     security:
- *       - bearerAuth: []
- *     parameters:
- *       - in: header
- *         name: Idempotency-Key
- *         schema:
- *           type: string
- *         description: Unique key to prevent duplicate checkout sessions.
- *     requestBody:
- */
-router.post(
-  '/create-checkout-session',
-  authMiddleware,
-  rateLimiterMiddleware('identity'),
-  idempotencyMiddleware,
-  validate(createCheckoutSessionSchema),
-  billingController.createCheckoutSession.bind(billingController)
 );
 
 export default router;

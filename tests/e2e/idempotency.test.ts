@@ -10,15 +10,18 @@ import redis from '@/lib/redis';
 const BASE_URL = env.TEST_DEFAULT_BASE_PATH;
 
 const settle = async (): Promise<void> =>
-  new Promise((resolve) => setTimeout(resolve, 250));
+  new Promise((resolve) => setTimeout(resolve, 500));
 
 vi.mock('stripe', () => {
   return {
     default: vi.fn(() => ({
       customers: {
-        create: vi
-          .fn()
-          .mockResolvedValue({ id: 'cus_test', object: 'customer' }),
+        create: vi.fn().mockImplementation(() => {
+          return {
+            id: `cus_${randomUUID()}`,
+            object: 'customer',
+          };
+        }),
       },
       checkout: {
         sessions: {
@@ -65,6 +68,7 @@ describe('Idempotency Middleware', () => {
       .send(payload);
 
     expect(res1.status).toBe(200);
+
     await settle();
 
     const res2 = await request(app)
@@ -92,6 +96,7 @@ describe('Idempotency Middleware', () => {
       .send({ plan: 'PRO' });
 
     expect(res1.status).toBe(200);
+
     await settle();
 
     const res2 = await request(app)
@@ -120,6 +125,7 @@ describe('Idempotency Middleware', () => {
       .send(body);
 
     expect(res1.status).toBe(201);
+
     await settle();
 
     const res2 = await request(app)
