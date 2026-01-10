@@ -103,6 +103,23 @@ import { firstOrPrimitive } from '@/shared/utils/dto.util';
  *         recoveryCode:
  *           type: string
  *           description: One of the backup recovery codes generated during TFA setup.
+ *     MagicLoginRequestInput:
+ *       type: object
+ *       required:
+ *         - email
+ *       properties:
+ *         email:
+ *           type: string
+ *           format: email
+ *           description: Email address to send the magic login link to.
+ *     VerifyMagicLinkInput:
+ *       type: object
+ *       required:
+ *         - token
+ *       properties:
+ *         token:
+ *           type: string
+ *           description: The magic link token extracted from the URL.
  *     ErrorResponse:
  *       type: object
  *       required:
@@ -261,6 +278,38 @@ registry.register(
   })
 );
 
+const magicLoginRequestSchema = z.object({
+  body: z.object({
+    email: z.preprocess(
+      (v) => firstOrPrimitive(v, 'string'),
+      z.email({ message: 'Invalid email address' })
+    ),
+  }),
+});
+
+registry.register(
+  'MagicLoginRequestInput',
+  magicLoginRequestSchema.shape.body.openapi({
+    description: 'Email address to send the magic login link to.',
+  })
+);
+
+const verifyMagicLinkSchema = z.object({
+  body: z.object({
+    token: z.preprocess(
+      (v) => firstOrPrimitive(v, 'string'),
+      z.string().min(1, { message: 'Token is required' })
+    ),
+  }),
+});
+
+registry.register(
+  'VerifyMagicLinkInput',
+  verifyMagicLinkSchema.shape.body.openapi({
+    description: 'The magic link token extracted from the URL.',
+  })
+);
+
 export type resendEmailInputType = z.infer<typeof resendEmailSchema>;
 export type RegisterUserInputType = z.infer<typeof registerUserSchema>;
 export type VerifyEmailGetType = z.infer<typeof verifyEmailGetSchema>;
@@ -270,13 +319,19 @@ export type verify2faType = z.infer<typeof verify2fa>;
 export type VerifyRecoveryCodeInputType = z.infer<
   typeof verifyRecoveryCodeSchema
 >;
+export type MagicLoginRequestInputType = z.infer<
+  typeof magicLoginRequestSchema
+>;
+export type VerifyMagicLinkInputType = z.infer<typeof verifyMagicLinkSchema>;
 
 export {
   loginSchema,
+  magicLoginRequestSchema,
   registerUserSchema,
   resendEmailSchema,
   verify2fa,
   verifyEmailGetSchema,
   verifyEmailPostSchema,
+  verifyMagicLinkSchema,
   verifyRecoveryCodeSchema,
 };
