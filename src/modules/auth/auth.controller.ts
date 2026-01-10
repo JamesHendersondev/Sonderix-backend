@@ -9,6 +9,7 @@ import type {
   verify2faType,
   VerifyEmailGetType,
   VerifyEmailPostType,
+  VerifyRecoveryCodeInputType,
 } from '@/modules/auth/auth.dto';
 import { AuthService } from '@/modules/auth/auth.service';
 import type {
@@ -357,6 +358,37 @@ class AuthController extends BaseController {
       next(error);
     }
   };
+
+  public verifyRecoveryCode: TypedRequestHandler<VerifyRecoveryCodeInputType> =
+    async (req, res, next) => {
+      try {
+        const { email, recoveryCode } = req.body;
+
+        const { accessToken, refreshToken, refreshExpires } =
+          await this.authService.loginWithRecoveryCode(
+            email,
+            recoveryCode,
+            req.ip as string
+          );
+
+        this.response(
+          res,
+          'S-AUTH.LOGIN_SUCCESS',
+          {
+            tfaRequired: false,
+            accessToken,
+          },
+          {
+            setRefreshToken: {
+              expires: refreshExpires,
+              token: refreshToken,
+            },
+          }
+        );
+      } catch (error) {
+        next(error);
+      }
+    };
 }
 
 export { AuthController };
