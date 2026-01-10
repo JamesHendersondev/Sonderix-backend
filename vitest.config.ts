@@ -21,7 +21,7 @@ export default defineConfig({
     },
 
     // include: ['tests/**/*.test.ts'],
-    include: ['tests/unit/services/auth.service.social.test.ts'],
+    include: ['tests/e2e/auth.magic-link.test.ts'],
     globalSetup: ['./tests/setup.ts'],
     setupFiles: ['./tests/setup-env.ts', './tests/teardown.ts'],
 
