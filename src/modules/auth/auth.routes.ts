@@ -1,6 +1,9 @@
+import type { RequestHandler } from 'express';
 import express from 'express';
+import passport from 'passport';
 import { container } from 'tsyringe';
 
+import { env } from '@/config/env';
 import { AuthController } from '@/modules/auth/auth.controller';
 import * as validateSchema from '@/modules/auth/auth.dto';
 import authMiddleware from '@/shared/middleware/auth.middleware';
@@ -41,7 +44,7 @@ const authController = container.resolve(AuthController);
  *                   required:
  *                     - email
  *                     - role
- *                     - isemailVerified
+ *                     - isEmailVerified
  *                   properties:
  *                     email:
  *                       type: string
@@ -51,7 +54,7 @@ const authController = container.resolve(AuthController);
  *                       nullable: true
  *                     role:
  *                       type: string
- *                     isemailVerified:
+ *                     isEmailVerified:
  *                       type: boolean
  *       '400':
  *         description: Request failed validation.
@@ -722,6 +725,49 @@ router.post(
   rateLimiterMiddleware('auth'),
   validate(validateSchema.verifyRecoveryCodeSchema),
   authController.verifyRecoveryCode.bind(authController)
+);
+
+/**
+ * @openapi
+ * /auth/google:
+ *   get:
+ *     tags:
+ *       - Auth
+ *     summary: Initiate Google OAuth login
+ *     description: Redirects the user to Google's consent screen.
+ *     responses:
+ *       '302':
+ *         description: Redirect to Google.
+ */
+router.get(
+  '/google',
+  rateLimiterMiddleware('auth'),
+  passport.authenticate('google', {
+    session: false,
+    scope: ['profile', 'email'],
+  }) as RequestHandler
+);
+
+/**
+ * @openapi
+ * /auth/google/callback:
+ *   get:
+ *     tags:
+ *       - Auth
+ *     summary: Handle Google OAuth callback
+ *     description: Processes the redirect from Google, creates/links the user, and redirects to the frontend with tokens.
+ *     responses:
+ *       '302':
+ *         description: Redirect to frontend with access token in URL and refresh token in cookie.
+ */
+router.get(
+  '/google/callback',
+  rateLimiterMiddleware('auth'),
+  passport.authenticate('google', {
+    session: false,
+    failureRedirect: `${env.FRONTEND_URL}/login?error=oauth_failed`,
+  }) as RequestHandler,
+  authController.googleCallback.bind(authController)
 );
 
 export default router;
