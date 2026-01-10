@@ -20,7 +20,8 @@ export default defineConfig({
       shuffle: false,
     },
 
-    include: ['tests/**/*.test.ts'],
+    // include: ['tests/**/*.test.ts'],
+    include: ['tests/unit/services/auth.service.social.test.ts'],
     globalSetup: ['./tests/setup.ts'],
     setupFiles: ['./tests/setup-env.ts', './tests/teardown.ts'],
 

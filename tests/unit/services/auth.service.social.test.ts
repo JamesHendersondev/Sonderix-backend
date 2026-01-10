@@ -1,0 +1,98 @@
+import type { Session, User } from '@prisma/client';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import type { AuthRepository } from '@/modules/auth/auth.repository';
+import { AuthService } from '@/modules/auth/auth.service';
+import type { SocialProfile } from '@/modules/auth/auth.types';
+import type { TfaRepository } from '@/modules/tfa/tfa.repository';
+import type { UserGuardService } from '@/modules/users/user-guard.service';
+import type { UserRepository } from '@/modules/users/users.repository';
+import * as cryptoModel from '@/shared/utils/crypto';
+import getCountryFromIp from '@/shared/utils/geoip.util';
+import * as jwtUtils from '@/shared/utils/jwt';
+
+vi.mock('@/shared/utils/crypto', () => ({
+  generateRefreshToken: vi.fn(),
+  hmacHash: vi.fn(),
+}));
+
+vi.mock('@/shared/utils/geoip.util', () => ({
+  default: vi.fn(),
+}));
+
+vi.mock('@/shared/utils/jwt', () => ({
+  signAccessToken: vi.fn(),
+}));
+
+describe('AuthService - Social Login', () => {
+  let authService: AuthService;
+
+  const mockAuthRepository = {
+    findUserByProvider: vi.fn(),
+    createAccount: vi.fn(),
+    createSession: vi.fn(),
+  } as unknown as AuthRepository;
+
+  const mockUserRepository = {
+    findFullUser: vi.fn(),
+    createUser: vi.fn(),
+  } as unknown as UserRepository;
+
+  const mockTfaRepository = {} as unknown as TfaRepository;
+  const mockUserGuardService = {} as unknown as UserGuardService;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    authService = new AuthService(
+      mockAuthRepository,
+      mockTfaRepository,
+      mockUserGuardService,
+      mockUserRepository
+    );
+
+    vi.mocked(cryptoModel.generateRefreshToken).mockReturnValue('mock-refresh');
+    vi.mocked(cryptoModel.hmacHash).mockReturnValue('mock-hash');
+    vi.mocked(getCountryFromIp).mockReturnValue('US');
+    vi.mocked(jwtUtils.signAccessToken).mockReturnValue('mock-access');
+
+    const mockSession = {
+      id: 'session-123',
+      expires: new Date(),
+    } as unknown as Session;
+
+    vi.mocked(mockAuthRepository.createSession).mockResolvedValue(mockSession);
+  });
+
+  const profile: SocialProfile = {
+    email: 'social@example.com',
+    name: 'Social User',
+    providerAccountId: '12345',
+  };
+
+  const mockUser = {
+    id: 'user-123',
+    email: 'social@example.com',
+    role: 'MEMBER',
+    status: 'ACTIVE',
+  } as User;
+
+  it('should log in an existing linked user', async () => {
+    vi.mocked(mockAuthRepository.findUserByProvider).mockResolvedValue(
+      mockUser
+    );
+
+    const result = await authService.handleSocialLogin(
+      'google',
+      profile,
+      '127.0.0.1'
+    );
+
+    expect(mockAuthRepository.findUserByProvider).toHaveBeenCalledWith(
+      'google',
+      '12345'
+    );
+    expect(mockUserRepository.findFullUser).not.toHaveBeenCalled();
+    expect(mockAuthRepository.createAccount).not.toHaveBeenCalled();
+    expect(result.accessToken).toBe('mock-access');
+  });
+});
