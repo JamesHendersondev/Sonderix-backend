@@ -336,6 +336,9 @@ class UserRepository extends BaseRepository {
         case 'ADAPTIVE_OTP':
           expires = new Date(Date.now() + TOKEN_EXPIRATION.ADAPTIVE_OTP);
           break;
+        case 'MAGIC_LOGIN':
+          expires = new Date(Date.now() + TOKEN_EXPIRATION.MAGIC_LOGIN);
+          break;
         case 'PASSWORD_RESET':
         default:
           expires = new Date(Date.now() + TOKEN_EXPIRATION.PASSWORD_RESET);

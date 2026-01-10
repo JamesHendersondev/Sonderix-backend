@@ -881,6 +881,84 @@ class AuthService extends BaseService {
       refreshExpires: session.expires,
     };
   }
+
+  async requestMagicLink(email: string, reqID: string): Promise<void> {
+    let user = await this.userRepository.findFullUser({ email });
+
+    if (!user) {
+      const newUser = await this.userRepository.createUser({
+        email,
+        emailVerified: new Date(),
+      });
+
+      user = await this.userRepository.findFullUser({ userId: newUser.id });
+    }
+
+    if (!user) {
+      this.error('E-USER.USER_NOT_FOUND');
+    }
+
+    const token = tokenUtils.generateToken();
+    const hashedToken = tokenUtils.hashToken(token);
+
+    await this.userRepository.createVerificationToken({
+      userID: user.id,
+      email: user.email,
+      token: hashedToken,
+      purpose: 'MAGIC_LOGIN',
+    });
+
+    await emailQueue.add('send-magic-link', {
+      email: user.email,
+      token,
+      _meta: { requestId: reqID },
+    });
+  }
+
+  async verifyMagicLink(
+    token: string,
+    ip: string
+  ): Promise<{
+    accessToken: string;
+    refreshToken: string;
+    refreshExpires: Date;
+  }> {
+    const hashedToken = tokenUtils.hashToken(token);
+
+    const { user } = await this.userRepository.findAndDeleteToken(hashedToken, [
+      'MAGIC_LOGIN',
+    ]);
+
+    if (user.status === 'LOCKED' || user.status === 'DISABLED') {
+      throw new AppError({
+        message: ErrorCodes.GENERAL.FORBIDDEN.message,
+        statusCode: ErrorCodes.GENERAL.FORBIDDEN.statusCode,
+        isOperational: true,
+        code: ErrorCodes.GENERAL.FORBIDDEN.code,
+      });
+    }
+
+    const refreshToken = cryptoModel.generateRefreshToken();
+    const hashedRefreshToken = cryptoModel.hmacHash(refreshToken);
+    const country = getCountryFromIp(ip);
+
+    const session = await this.authRepository.createSession(
+      user.id,
+      hashedRefreshToken,
+      {
+        address: ip,
+        country,
+      }
+    );
+
+    const accessToken = jwtUtils.signAccessToken(session.id, user.role);
+
+    return {
+      accessToken,
+      refreshToken,
+      refreshExpires: session.expires,
+    };
+  }
 }
 
 export { AuthService };
