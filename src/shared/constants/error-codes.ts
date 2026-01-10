@@ -208,6 +208,18 @@ const ErrorCodes = {
   },
 
   /**
+   * ADMIN ERRORS
+   */
+  ADMIN: {
+    CANNOT_REMOVE_LAST_ADMIN: {
+      code: 'CANNOT_REMOVE_LAST_ADMIN',
+      statusCode: 403,
+      message:
+        'Cannot remove the last administrator. Promote another user first.',
+    },
+  },
+
+  /**
    * VALIDATION ERRORS
    */
   VALIDATION: {
