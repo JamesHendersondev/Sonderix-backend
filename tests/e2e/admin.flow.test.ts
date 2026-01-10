@@ -10,6 +10,28 @@ import prisma from '@/lib/prisma';
 
 const BASE_URL = env.TEST_DEFAULT_BASE_PATH;
 
+const deleteOtherAdmins = async (keepAdminId: string) => {
+  const otherAdmins = await prisma.user.findMany({
+    where: {
+      role: Role.ADMIN,
+      id: { not: keepAdminId },
+    },
+    select: { id: true },
+  });
+
+  const ids = otherAdmins.map((u) => u.id);
+
+  if (ids.length === 0) return;
+
+  await prisma.session.deleteMany({ where: { userId: { in: ids } } });
+  await prisma.authenticator.deleteMany({ where: { userId: { in: ids } } });
+  await prisma.subscription.deleteMany({ where: { userId: { in: ids } } });
+  await prisma.verificationToken.deleteMany({
+    where: { identifier: { in: ids } },
+  });
+  await prisma.user.deleteMany({ where: { id: { in: ids } } });
+};
+
 describe('Test Suite for Admin User Listing', () => {
   it('should allow an ADMIN user to list all users', async () => {
     await createTestAccount();
@@ -163,12 +185,7 @@ describe('Admin Lifecycle & Management', () => {
       where: { email: admin.email },
     });
 
-    await prisma.user.deleteMany({
-      where: {
-        role: Role.ADMIN,
-        id: { not: adminRecord.id },
-      },
-    });
+    await deleteOtherAdmins(adminRecord.id);
 
     const res = await request(app)
       .patch(`${BASE_URL}/admin/users/${adminRecord.id}`)
@@ -192,12 +209,7 @@ describe('Admin Lifecycle & Management', () => {
       where: { email: admin.email },
     });
 
-    await prisma.user.deleteMany({
-      where: {
-        role: Role.ADMIN,
-        id: { not: adminRecord.id },
-      },
-    });
+    await deleteOtherAdmins(adminRecord.id);
 
     const res = await request(app)
       .delete(`${BASE_URL}/admin/users/${adminRecord.id}`)
