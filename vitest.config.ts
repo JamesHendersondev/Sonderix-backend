@@ -7,12 +7,12 @@ export default defineConfig({
     environment: 'node',
 
     pool: 'forks',
-    isolate: false,
-    maxWorkers: 1,
-    fileParallelism: false,
+    isolate: true,
+    maxWorkers: 4,
+    fileParallelism: true,
 
     sequence: {
-      concurrent: false,
+      concurrent: true,
       shuffle: false,
       hooks: 'stack',
     },
@@ -26,7 +26,6 @@ export default defineConfig({
       json: './test-results.json',
     },
     retry: 0,
-    bail: process.env.CI ? 1 : 0,
     coverage: {
       provider: 'v8',
       enabled: false,
