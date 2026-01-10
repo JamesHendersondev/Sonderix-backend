@@ -1,7 +1,7 @@
 import request from 'supertest';
 import createTestAccount, { loginUser } from 'tests/helpers/auth.helper';
 import validateResponse from 'tests/utils/responseValidate';
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import app from '@/app';
 import { env } from '@/config/env';
@@ -10,6 +10,20 @@ import prisma from '@/lib/prisma';
 const BASE_URL = env.TEST_DEFAULT_BASE_PATH;
 
 describe('Auth Security & Edge Cases', () => {
+  const originalAuthPoint = process.env.AUTH_POINT;
+
+  beforeAll(() => {
+    process.env.AUTH_POINT = '5';
+  });
+
+  afterAll(() => {
+    if (originalAuthPoint) {
+      process.env.AUTH_POINT = originalAuthPoint;
+    } else {
+      delete process.env.AUTH_POINT;
+    }
+  });
+
   it('Concurrency / Race Condition: Multiple simultaneous refresh requests should resolve gracefully', async () => {
     const user = await createTestAccount();
 
