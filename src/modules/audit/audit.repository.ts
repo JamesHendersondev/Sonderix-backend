@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { singleton } from 'tsyringe';
 
 import type { CreateAuditLogInput } from '@/modules/audit/audit.types';
@@ -17,14 +18,12 @@ class AuditRepository extends BaseRepository {
           actorId: data.actorId,
           actorIp: data.actorIp,
           targetId: data.targetId,
-          details: data.details ?? Prisma.JsonNull,
+          details: (data.details as Prisma.InputJsonValue) ?? Prisma.JsonNull,
           requestId: data.requestId,
         },
       });
     });
   }
 }
-
-import { Prisma } from '@prisma/client';
 
 export { AuditRepository };
