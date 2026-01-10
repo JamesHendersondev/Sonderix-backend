@@ -16,6 +16,7 @@ type CreateUser = {
   name?: string;
   email: string;
   hashedPassword?: string;
+  emailVerified?: Date | null;
 };
 
 type CreateUserWithVerificationTokenInput = CreateUser & {
@@ -135,6 +136,7 @@ class UserRepository extends BaseRepository {
             name: userData.name,
             email: userData.email,
             hashedPassword: userData.hashedPassword,
+            emailVerified: userData.emailVerified,
           },
         });
 
@@ -159,6 +161,7 @@ class UserRepository extends BaseRepository {
               name: data.name,
               email: data.email,
               hashedPassword: data.hashedPassword,
+              emailVerified: data.emailVerified,
             },
           });
 
@@ -179,6 +182,7 @@ class UserRepository extends BaseRepository {
                 name: data.name,
                 email: data.email,
                 hashedPassword: data.hashedPassword,
+                emailVerified: data.emailVerified,
               },
             });
 
