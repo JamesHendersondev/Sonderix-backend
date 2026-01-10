@@ -59,7 +59,18 @@ class AuthController extends BaseController {
     next
   ) => {
     try {
-      const { token } = req.query;
+      const rawToken = req.query.token;
+
+      const token =
+        typeof rawToken === 'string'
+          ? rawToken
+          : Array.isArray(rawToken) && typeof rawToken[0] === 'string'
+            ? rawToken[0]
+            : undefined;
+
+      if (typeof token !== 'string') {
+        throw new AppError('E-AUTH.INVALID_VERIFICATION_TOKEN');
+      }
 
       const results = await this.authService.verifyEmailWithToken(
         token,
