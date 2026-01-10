@@ -9,7 +9,7 @@ import {
 import { UserGuardService } from '@/modules/users/user-guard.service';
 import { BaseService } from '@/shared/utils/base-service';
 import { decrypt, encrypt, generateRecoveryCodes } from '@/shared/utils/crypto';
-import { hashPassword } from '@/shared/utils/password';
+import { comparePassword, hashPassword } from '@/shared/utils/password';
 
 @injectable()
 class TfaService extends BaseService {
@@ -83,6 +83,29 @@ class TfaService extends BaseService {
     return {
       recoveryCodes,
     };
+  }
+
+  async disableTfa(userId: string, password: string): Promise<void> {
+    const user = await this.userGuardService.requireUser({ userId });
+
+    const isValidPassword = await comparePassword(
+      password,
+      user.hashedPassword
+    );
+
+    if (!isValidPassword) {
+      this.error('E-AUTH.INVALID_PASSWORD');
+    }
+
+    const authenticator = await this.tfaRepository.findAuthenticatorByUserId(
+      user.id
+    );
+
+    if (!authenticator || !authenticator.active) {
+      this.error('E-AUTH.AUTHENTICATOR_NOT_FOUND');
+    }
+
+    await this.tfaRepository.deleteAuthenticator(user.id);
   }
 }
 
