@@ -7,6 +7,7 @@ import type { SocialProfile } from '@/modules/auth/auth.types';
 import type { TfaRepository } from '@/modules/tfa/tfa.repository';
 import type { UserGuardService } from '@/modules/users/user-guard.service';
 import type { UserRepository } from '@/modules/users/users.repository';
+import ErrorCodes from '@/shared/constants/error-codes';
 import * as cryptoModel from '@/shared/utils/crypto';
 import getCountryFromIp from '@/shared/utils/geoip.util';
 import * as jwtUtils from '@/shared/utils/jwt';
@@ -155,5 +156,37 @@ describe('AuthService - Social Login', () => {
       providerAccountId: profile.providerAccountId,
     });
     expect(result.accessToken).toBe('mock-access');
+  });
+
+  it('should throw FORBIDDEN if the user account is LOCKED', async () => {
+    const lockedUser = { ...mockUser, status: 'LOCKED' } as User;
+    vi.mocked(mockAuthRepository.findUserByProvider).mockResolvedValue(
+      lockedUser
+    );
+
+    await expect(
+      authService.handleSocialLogin('google', profile, '127.0.0.1')
+    ).rejects.toMatchObject({
+      statusCode: ErrorCodes.GENERAL.FORBIDDEN.statusCode,
+      code: ErrorCodes.GENERAL.FORBIDDEN.code,
+    });
+
+    expect(mockAuthRepository.createSession).not.toHaveBeenCalled();
+  });
+
+  it('should throw FORBIDDEN if the user account is DISABLED', async () => {
+    const disabledUser = { ...mockUser, status: 'DISABLED' } as User;
+    vi.mocked(mockAuthRepository.findUserByProvider).mockResolvedValue(
+      disabledUser
+    );
+
+    await expect(
+      authService.handleSocialLogin('google', profile, '127.0.0.1')
+    ).rejects.toMatchObject({
+      statusCode: ErrorCodes.GENERAL.FORBIDDEN.statusCode,
+      code: ErrorCodes.GENERAL.FORBIDDEN.code,
+    });
+
+    expect(mockAuthRepository.createSession).not.toHaveBeenCalled();
   });
 });
