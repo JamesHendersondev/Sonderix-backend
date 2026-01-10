@@ -664,4 +664,64 @@ router.post(
   authController.revokeAllOtherSessions.bind(authController)
 );
 
+/**
+ * @openapi
+ * /auth/verify-recovery-code:
+ *   post:
+ *     tags:
+ *       - Auth
+ *     summary: Login using a backup recovery code
+ *     description: Allows a user to log in when they have lost access to their 2FA device. The recovery code is single-use.
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/VerifyRecoveryCodeInput'
+ *     responses:
+ *       '200':
+ *         description: Login successful.
+ *         headers:
+ *           Set-Cookie:
+ *             description: Refresh token cookie is issued.
+ *             schema:
+ *               type: string
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               required:
+ *                 - message
+ *                 - accessToken
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                 accessToken:
+ *                   type: string
+ *       '400':
+ *         description: Validation error.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ *       '401':
+ *         description: Invalid recovery code.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ *       '404':
+ *         description: User or authenticator not found.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ */
+router.post(
+  '/verify-recovery-code',
+  rateLimiterMiddleware('auth'),
+  validate(validateSchema.verifyRecoveryCodeSchema),
+  authController.verifyRecoveryCode.bind(authController)
+);
+
 export default router;

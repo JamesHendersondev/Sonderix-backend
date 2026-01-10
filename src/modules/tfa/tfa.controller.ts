@@ -1,6 +1,9 @@
 import { inject, injectable } from 'tsyringe';
 
-import type { enableTfaSchemaType } from '@/modules/tfa/tfa.dto';
+import type {
+  disableTfaSchemaType,
+  enableTfaSchemaType,
+} from '@/modules/tfa/tfa.dto';
 import { TfaService } from '@/modules/tfa/tfa.service';
 import type { TypedRequestHandler } from '@/shared/types/express.types';
 import { BaseController } from '@/shared/utils/base-controller';
@@ -44,6 +47,23 @@ class TfaController extends BaseController {
       this.response(res, 'S-TFA.SETUP_COMPLETED', {
         recoveryCodes: recoveryCodes.recoveryCodes,
       });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  public disableTfa: TypedRequestHandler<disableTfaSchemaType> = async (
+    req,
+    res,
+    next
+  ) => {
+    try {
+      const userId = req.user.userId;
+      const { password } = req.body;
+
+      await this.tfaService.disableTfa(userId, password);
+
+      this.response(res, 'S-TFA.DISABLED');
     } catch (error) {
       next(error);
     }

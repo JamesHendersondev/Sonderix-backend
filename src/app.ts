@@ -2,7 +2,7 @@ import 'reflect-metadata';
 
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
-import type { Request, Response } from 'express';
+import type { NextFunction, Request, Response } from 'express';
 import express from 'express';
 import helmet from 'helmet';
 import swaggerUi from 'swagger-ui-express';
@@ -20,10 +20,12 @@ import billingRouter from '@/modules/billing/billing.routes';
 import healthRouter from '@/modules/health/health.routes';
 import tfaRouter from '@/modules/tfa/tfa.routes';
 import userRouter from '@/modules/users/users.routes';
+import ErrorCodes from '@/shared/constants/error-codes';
 import { csrfProtection } from '@/shared/middleware/csrf.middleware';
 import errorMiddleware from '@/shared/middleware/error.middleware';
 import notFound from '@/shared/middleware/not-found.middleware';
 import rateLimiterMiddleware from '@/shared/middleware/rate-limit.middleware';
+import AppError from '@/shared/utils/api-error';
 
 const origin = env.CORS_ORIGIN || 'http://localhost:3000/';
 if (!env.CORS_ORIGIN) {
@@ -48,6 +50,32 @@ app.post(
 );
 
 app.use(express.json());
+
+app.use(
+  (
+    err: Error & { status?: number; body?: string },
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ) => {
+    if (
+      err instanceof SyntaxError &&
+      err.status === 400 &&
+      'body' in err &&
+      err.message.includes('JSON')
+    ) {
+      const appError = new AppError({
+        message: 'Invalid JSON format',
+        statusCode: ErrorCodes.GENERAL.BAD_REQUEST.statusCode,
+        code: ErrorCodes.GENERAL.BAD_REQUEST.code,
+        isOperational: true,
+      });
+      return next(appError);
+    }
+    next(err);
+  }
+);
+
 app.use(express.urlencoded({ extended: true }));
 
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(openApiSpecification));
@@ -66,7 +94,6 @@ apiV1Router.use('/tfa', tfaRouter);
 apiV1Router.use('/admin', adminRouter);
 apiV1Router.use('/billing', billingRouter);
 
-// Mount the versioned API router onto the main app
 app.use(env.DEFAULT_BASE_PATH, apiV1Router);
 
 app.get('/metrics', async (_req: Request, res: Response) => {

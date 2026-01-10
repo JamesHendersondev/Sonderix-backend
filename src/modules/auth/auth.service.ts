@@ -719,6 +719,78 @@ class AuthService extends BaseService {
       currentSessionId
     );
   }
+
+  async loginWithRecoveryCode(
+    email: string,
+    recoveryCode: string,
+    ip: string
+  ): Promise<{
+    accessToken: string;
+    refreshToken: string;
+    refreshExpires: Date;
+  }> {
+    const user = await this.userGuardService.requireUser({ email });
+
+    if (user.status === 'LOCKED' || user.status === 'TEMP_LOCKED') {
+      throw new AppError({
+        message: ErrorCodes.AUTH.FULL_VERIFICATION_REQUIRED.message,
+        statusCode: ErrorCodes.AUTH.FULL_VERIFICATION_REQUIRED.statusCode,
+        isOperational: true,
+        code: ErrorCodes.AUTH.FULL_VERIFICATION_REQUIRED.code,
+      });
+    }
+
+    const authenticator = await this.tfaRepository.findAuthenticatorByUserId(
+      user.id
+    );
+
+    if (!authenticator || !authenticator.active) {
+      this.error('E-AUTH.AUTHENTICATOR_NOT_FOUND');
+    }
+
+    let codeMatched = false;
+    let matchedCodeHash = '';
+
+    for (const hash of authenticator.hashedRecoveryCodes) {
+      const match = await passwordUtils.comparePassword(recoveryCode, hash);
+      if (match) {
+        codeMatched = true;
+        matchedCodeHash = hash;
+        break;
+      }
+    }
+
+    if (!codeMatched) {
+      this.error('E-AUTH.INVALID_OTP');
+    }
+
+    const updatedCodes = authenticator.hashedRecoveryCodes.filter(
+      (code) => code !== matchedCodeHash
+    );
+
+    await this.tfaRepository.updateRecoveryCodes(user.id, updatedCodes);
+
+    const refreshToken = cryptoModel.generateRefreshToken();
+    const hashedRefreshToken = cryptoModel.hmacHash(refreshToken);
+    const country = getCountryFromIp(ip);
+
+    const session = await this.authRepository.createSession(
+      user.id,
+      hashedRefreshToken,
+      {
+        address: ip,
+        country,
+      }
+    );
+
+    const accessToken = jwtUtils.signAccessToken(session.id, user.role);
+
+    return {
+      accessToken,
+      refreshToken,
+      refreshExpires: session.expires,
+    };
+  }
 }
 
 export { AuthService };

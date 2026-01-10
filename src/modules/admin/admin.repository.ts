@@ -33,8 +33,8 @@ class AdminRepository extends BaseRepository {
 
   async fetchUsers(query: QueryOptions): Promise<RepositoryUserResult> {
     return this.execute('Fetch Users', async () => {
-      const page = query.page ?? 1;
-      const limit = query.limit ?? 10;
+      const page = parseInt(String(query.page ?? 1), 10);
+      const limit = parseInt(String(query.limit ?? 10), 10);
 
       const where = this.buildUserWhereClause(query);
 

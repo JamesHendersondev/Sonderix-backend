@@ -262,4 +262,118 @@ describe('Test Suite for Billing Endpoints', () => {
       expect(processWebhookSpy).not.toHaveBeenCalled();
     });
   });
+
+  describe('Stripe Webhook Database Side-Effects', () => {
+    // We want to test the REAL BillingService here, so we restore the prototype mock
+    // that was set in the previous describe block's beforeEach
+    beforeEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it('Subscription Cancellation: Webhook should update DB status to CANCELED', async () => {
+      const agent = await createTestAccount();
+      const user = await userGuardService.requireUser({ email: agent.email });
+      const fakeSubId = `sub_cancel_${Date.now()}`;
+
+      await prisma.subscription.create({
+        data: {
+          userId: user.id,
+          plan: Plan.PRO,
+          status: SubscriptionStatus.ACTIVE,
+          stripeSubscriptionId: fakeSubId,
+          currentPeriodEnd: new Date(Date.now() + 100000),
+        },
+      });
+
+      const mockEvent = {
+        id: `evt_${Date.now()}`,
+        object: 'event',
+        type: 'customer.subscription.deleted',
+        data: {
+          object: {
+            id: fakeSubId,
+            customer: 'cus_test_123',
+            status: 'canceled',
+            items: {
+              data: [
+                {
+                  price: { lookup_key: 'pro_plan' },
+                  current_period_end: Math.floor(Date.now() / 1000),
+                },
+              ],
+            },
+          },
+        },
+      };
+
+      constructEventSpy.mockReturnValue(mockEvent as any);
+
+      const res = await request(app)
+        .post(`${BASE_URL}/billing/stripe`)
+        .set('stripe-signature', 'valid')
+        .send({ type: 'dummy' });
+
+      validateResponse(res, 'S-BILLING.WEBHOOK_RECEIVED');
+
+      const updatedSub = await prisma.subscription.findUnique({
+        where: { stripeSubscriptionId: fakeSubId },
+      });
+
+      expect(updatedSub?.status).toBe(SubscriptionStatus.CANCELED);
+    });
+
+    it('should be idempotent (handle duplicate webhook events gracefully)', async () => {
+      const agent = await createTestAccount();
+      const user = await userGuardService.requireUser({ email: agent.email });
+      const fakeSubId = `sub_idempotency_${Date.now()}`;
+
+      await prisma.subscription.create({
+        data: {
+          userId: user.id,
+          plan: Plan.PRO,
+          status: SubscriptionStatus.ACTIVE,
+          stripeSubscriptionId: fakeSubId,
+          currentPeriodEnd: new Date(),
+        },
+      });
+
+      const mockEvent = {
+        id: `evt_duplicate_${Date.now()}`,
+        object: 'event',
+        type: 'customer.subscription.deleted',
+        data: {
+          object: {
+            id: fakeSubId,
+            customer: 'cus_test_123',
+            status: 'canceled',
+            items: {
+              data: [
+                {
+                  price: { lookup_key: 'pro_plan' },
+                  current_period_end: Math.floor(Date.now() / 1000),
+                },
+              ],
+            },
+          },
+        },
+      };
+
+      constructEventSpy.mockReturnValue(mockEvent as any);
+
+      const req1 = request(app)
+        .post(`${BASE_URL}/billing/stripe`)
+        .set('stripe-signature', 'valid')
+        .send({});
+
+      const req2 = request(app)
+        .post(`${BASE_URL}/billing/stripe`)
+        .set('stripe-signature', 'valid')
+        .send({});
+
+      const [res1, res2] = await Promise.all([req1, req2]);
+
+      validateResponse(res1, 'S-BILLING.WEBHOOK_RECEIVED');
+      validateResponse(res2, 'S-BILLING.WEBHOOK_RECEIVED');
+    });
+  });
 });

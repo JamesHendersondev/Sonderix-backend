@@ -10,7 +10,7 @@ import { logger } from '@/lib/logger';
 import { sendMailWithFallback } from '@/lib/mailer';
 import redis from '@/lib/redis';
 
-type EmailJobData = {
+export type EmailJobData = {
   email: string;
   name?: string;
   token: string;
@@ -107,46 +107,44 @@ const composeMail = async (
   }
 };
 
-const worker = new Worker<EmailJobData>(
-  QUEUE_NAME,
-  async (job) => {
-    const jobLogger = logger.child({
-      requestId: job.data._meta?.requestId,
-      jobId: job.id,
-      jobName: job.name,
-    });
+export const emailProcessor = async (job: Job<EmailJobData>) => {
+  const jobLogger = logger.child({
+    requestId: job.data._meta?.requestId,
+    jobId: job.id,
+    jobName: job.name,
+  });
 
-    try {
-      jobLogger.info('Processing job...');
+  try {
+    jobLogger.info('Processing job...');
 
-      const mailOptions = await composeMail(job);
+    const mailOptions = await composeMail(job);
 
-      if (!mailOptions) {
-        jobLogger.warn(`No handler for job: ${job.name}`);
-        return;
-      }
-
-      const info = await sendMailWithFallback(mailOptions);
-      jobLogger.info(`Email sent: ${info.messageId}`);
-
-      const previewUrl = nodemailer.getTestMessageUrl(info);
-      if (previewUrl) {
-        jobLogger.info(`Preview URL: ${previewUrl}`);
-      }
-    } catch (err) {
-      jobLogger.error(
-        `Error processing job ${job.id} (${job.name}): ${(err as Error).message}`
-      );
-      throw err;
+    if (!mailOptions) {
+      jobLogger.warn(`No handler for job: ${job.name}`);
+      return;
     }
-  },
-  {
-    connection: {
-      ...redis.options,
-      maxRetriesPerRequest: null,
-    },
+
+    const info = await sendMailWithFallback(mailOptions);
+    jobLogger.info(`Email sent: ${info.messageId}`);
+
+    const previewUrl = nodemailer.getTestMessageUrl(info);
+    if (previewUrl) {
+      jobLogger.info(`Preview URL: ${previewUrl}`);
+    }
+  } catch (err) {
+    jobLogger.error(
+      `Error processing job ${job.id} (${job.name}): ${(err as Error).message}`
+    );
+    throw err;
   }
-);
+};
+
+const worker = new Worker<EmailJobData>(QUEUE_NAME, emailProcessor, {
+  connection: {
+    ...redis.options,
+    maxRetriesPerRequest: null,
+  },
+});
 
 worker.on('completed', (job) => {
   logger.info(`Job ${job.id} has completed!`);

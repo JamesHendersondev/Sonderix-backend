@@ -49,6 +49,28 @@ class TfaRepository extends BaseRepository {
       });
     });
   }
+
+  async deleteAuthenticator(userId: string): Promise<void> {
+    return this.execute('Deleting Authenticator', async () => {
+      await this.prisma.authenticator.delete({
+        where: { userId },
+      });
+    });
+  }
+
+  async updateRecoveryCodes(
+    userId: string,
+    hashedCodes: string[]
+  ): Promise<void> {
+    return this.execute('Updating Recovery Codes', async () => {
+      await this.prisma.authenticator.update({
+        where: { userId },
+        data: {
+          hashedRecoveryCodes: hashedCodes,
+        },
+      });
+    });
+  }
 }
 
 export { TfaRepository };

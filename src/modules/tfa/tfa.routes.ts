@@ -2,7 +2,7 @@ import express from 'express';
 import { container } from 'tsyringe';
 
 import { TfaController } from '@/modules/tfa/tfa.controller';
-import { enableTfaSchema } from '@/modules/tfa/tfa.dto';
+import { disableTfaSchema, enableTfaSchema } from '@/modules/tfa/tfa.dto';
 import authMiddleware from '@/shared/middleware/auth.middleware';
 import rateLimiterMiddleware from '@/shared/middleware/rate-limit.middleware';
 import validate from '@/shared/middleware/validate.middleware';
@@ -132,4 +132,52 @@ router.post(
   validate(enableTfaSchema),
   tfaController.enableTfa.bind(tfaController)
 );
+
+/**
+ * @openapi
+ * /tfa/disable:
+ *   post:
+ *     tags:
+ *       - Two Factor Authentication
+ *     summary: Disable two-factor authentication
+ *     description: Requires current password to confirm the destructive action.
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/DisableTfaInput'
+ *     responses:
+ *       '200':
+ *         description: Two-factor authentication has been disabled.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *       '401':
+ *         description: Invalid password provided.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ *       '404':
+ *         description: Authenticator not found or not active.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorResponse'
+ */
+router.post(
+  '/disable',
+  authMiddleware,
+  rateLimiterMiddleware('sensitive'),
+  validate(disableTfaSchema),
+  tfaController.disableTfa.bind(tfaController)
+);
+
 export default router;

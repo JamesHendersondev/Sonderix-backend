@@ -90,6 +90,19 @@ import { firstOrPrimitive } from '@/shared/utils/dto.util';
  *           type: string
  *           enum: [emailVerification, AdaptiveEmailVerification]
  *           description: Type of verification email to resend.
+ *     VerifyRecoveryCodeInput:
+ *       type: object
+ *       required:
+ *         - email
+ *         - recoveryCode
+ *       properties:
+ *         email:
+ *           type: string
+ *           format: email
+ *           description: User's email address.
+ *         recoveryCode:
+ *           type: string
+ *           description: One of the backup recovery codes generated during TFA setup.
  *     ErrorResponse:
  *       type: object
  *       required:
@@ -228,12 +241,35 @@ registry.register(
   })
 );
 
+const verifyRecoveryCodeSchema = z.object({
+  body: z.object({
+    email: z.preprocess(
+      (v) => firstOrPrimitive(v, 'string'),
+      z.email({ message: 'Invalid email address' })
+    ),
+    recoveryCode: z.preprocess(
+      (v) => firstOrPrimitive(v, 'string'),
+      z.string().min(1, { message: 'Recovery code is required' })
+    ),
+  }),
+});
+
+registry.register(
+  'VerifyRecoveryCodeInput',
+  verifyRecoveryCodeSchema.shape.body.openapi({
+    description: 'Login payload using a single-use recovery code.',
+  })
+);
+
 export type resendEmailInputType = z.infer<typeof resendEmailSchema>;
 export type RegisterUserInputType = z.infer<typeof registerUserSchema>;
 export type VerifyEmailGetType = z.infer<typeof verifyEmailGetSchema>;
 export type VerifyEmailPostType = z.infer<typeof verifyEmailPostSchema>;
 export type LoginInputType = z.infer<typeof loginSchema>;
 export type verify2faType = z.infer<typeof verify2fa>;
+export type VerifyRecoveryCodeInputType = z.infer<
+  typeof verifyRecoveryCodeSchema
+>;
 
 export {
   loginSchema,
@@ -242,4 +278,5 @@ export {
   verify2fa,
   verifyEmailGetSchema,
   verifyEmailPostSchema,
+  verifyRecoveryCodeSchema,
 };
