@@ -5,16 +5,25 @@ export default defineConfig({
     testTimeout: 30000,
     globals: true,
     environment: 'node',
+
     pool: 'threads',
     poolOptions: {
       threads: {
         singleThread: true,
         maxThreads: 1,
+        minThreads: 1,
       },
     },
+
+    sequence: {
+      concurrent: false,
+      shuffle: false,
+    },
+
     include: ['tests/**/*.test.ts'],
     globalSetup: ['./tests/setup.ts'],
     setupFiles: ['./tests/setup-env.ts', './tests/teardown.ts'],
+
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json', 'html'],

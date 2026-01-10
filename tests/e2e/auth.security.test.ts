@@ -4,11 +4,20 @@ import request from 'supertest';
 import createTestAccount, { loginUser } from 'tests/helpers/auth.helper';
 import { findUserSession } from 'tests/utils/database.utils';
 import validateResponse from 'tests/utils/responseValidate';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+} from 'vitest';
 
 import app from '@/app';
 import { env } from '@/config/env';
 import prisma from '@/lib/prisma';
+import redis from '@/lib/redis';
 
 const BASE_URL = env.TEST_DEFAULT_BASE_PATH;
 
@@ -17,6 +26,24 @@ describe('Security Edge Cases', () => {
 
   beforeAll(() => {
     process.env.AUTH_POINT = '5';
+  });
+
+  beforeEach(async () => {
+    if (redis.status === 'ready') {
+      const keys = await redis.keys('*_tier:*');
+      if (keys.length > 0) {
+        await redis.del(...keys);
+      }
+    }
+  });
+
+  afterEach(async () => {
+    if (redis.status === 'ready') {
+      const keys = await redis.keys('*_tier:*');
+      if (keys.length > 0) {
+        await redis.del(...keys);
+      }
+    }
   });
 
   afterAll(() => {
