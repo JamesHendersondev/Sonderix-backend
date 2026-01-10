@@ -279,6 +279,11 @@ const successCodes = {
         recoveryCodes: 'An array of single-use recovery codes.',
       },
     },
+    DISABLED: {
+      code: 'TFA_DISABLED_SUCCESSFULLY',
+      message: 'Two-factor authentication has been disabled.',
+      statusCode: 200,
+    },
   },
 
   // =================================
