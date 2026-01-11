@@ -1,65 +1,100 @@
+/* eslint-disable @typescript-eslint/no-unsafe-assignment */
 import request from 'supertest';
-import validateResponse from 'tests/utils/responseValidate';
-import { afterEach, describe, it, vi } from 'vitest';
+import { container } from 'tsyringe';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import app from '@/app';
+import { env } from '@/config/env';
+import { HealthRepository } from '@/modules/health/health.repository';
 
 const BASE_URL = env.TEST_DEFAULT_BASE_PATH;
-import { env } from '@/config/env';
-import type { HealthRepository } from '@/modules/health/health.repository';
 
-const mockedHealthRepository = vi.hoisted(() => ({
-  checkDatabaseStatus: vi.fn<HealthRepository['checkDatabaseStatus']>(),
-  checkRedisStatus: vi.fn<HealthRepository['checkRedisStatus']>(),
-}));
+describe('Health Check Endpoints', () => {
+  let healthRepository: HealthRepository;
 
-vi.mock('@/modules/health/health.repository', () => {
-  return {
-    HealthRepository: vi.fn().mockImplementation(() => mockedHealthRepository),
-  };
-});
+  beforeEach(() => {
+    healthRepository = container.resolve(HealthRepository);
+  });
 
-const {
-  checkDatabaseStatus: mockedCheckDatabaseStatus,
-  checkRedisStatus: mockedCheckRedisStatus,
-} = mockedHealthRepository;
-
-describe('test /Health Route', () => {
   afterEach(() => {
-    vi.resetAllMocks();
+    vi.clearAllMocks();
   });
 
-  it('should return 200 OK when all services are healthy', async () => {
-    mockedCheckDatabaseStatus.mockResolvedValue({ status: 'ok' });
-    mockedCheckRedisStatus.mockResolvedValue({ status: 'ok' });
+  describe('GET /healthz', () => {
+    it('should return 200 OK without checking dependencies', async () => {
+      const dbSpy = vi.spyOn(healthRepository, 'checkDatabaseStatus');
+      const redisSpy = vi.spyOn(healthRepository, 'checkRedisStatus');
 
-    const res = await request(app).get(`${BASE_URL}/health`);
+      const response = await request(app).get(`${BASE_URL}/healthz`);
 
-    validateResponse(res, 'S-HEALTH.CHECK_SUCCESS');
+      expect(response.status).toBe(200);
+      const { data } = response.body;
+      expect(data.status).toBe('ok');
+      expect(data.timestamp).toBeDefined();
+      expect(data.checks).toBeUndefined();
+
+      expect(dbSpy).not.toHaveBeenCalled();
+      expect(redisSpy).not.toHaveBeenCalled();
+    });
   });
 
-  it('should return 503 Service Unavailable when the database is down', async () => {
-    mockedCheckDatabaseStatus.mockResolvedValueOnce({
-      status: 'error',
-      error: 'Connection failed',
+  describe('GET /readyz', () => {
+    it('should return 200 OK when all dependencies are healthy', async () => {
+      vi.spyOn(healthRepository, 'checkDatabaseStatus').mockResolvedValue({
+        status: 'ok',
+      });
+
+      vi.spyOn(healthRepository, 'checkRedisStatus').mockResolvedValue({
+        status: 'ok',
+      });
+
+      const response = await request(app).get(`${BASE_URL}/readyz`);
+
+      expect(response.status).toBe(200);
+      const { data } = response.body;
+      expect(data.status).toBe('ok');
+      expect(data.checks).toHaveLength(2);
     });
 
-    mockedCheckRedisStatus.mockResolvedValueOnce({ status: 'ok' });
+    it('should return 503 when database is unavailable', async () => {
+      vi.spyOn(healthRepository, 'checkDatabaseStatus').mockResolvedValue({
+        status: 'error',
+        error: 'Connection timeout',
+      });
 
-    const res = await request(app).get(`${BASE_URL}/health`);
+      vi.spyOn(healthRepository, 'checkRedisStatus').mockResolvedValue({
+        status: 'ok',
+      });
 
-    validateResponse(res, 'S-HEALTH.CHECK_FAILURE');
+      const response = await request(app).get(`${BASE_URL}/readyz`);
+
+      expect(response.status).toBe(503);
+      const { data } = response.body;
+      expect(data.status).toBe('error');
+      expect(data.checks).toEqual(
+        expect.arrayContaining([
+          { name: 'database', status: 'error', error: 'Connection timeout' },
+          { name: 'redis', status: 'ok' },
+        ])
+      );
+    });
   });
 
-  it('should return 503 Service Unavailable when Redis is down', async () => {
-    mockedCheckDatabaseStatus.mockResolvedValueOnce({ status: 'ok' });
-    mockedCheckRedisStatus.mockResolvedValueOnce({
-      status: 'error',
-      error: 'Connection failed',
+  describe('GET /health', () => {
+    it('should behave identically to /readyz', async () => {
+      vi.spyOn(healthRepository, 'checkDatabaseStatus').mockResolvedValue({
+        status: 'ok',
+      });
+
+      vi.spyOn(healthRepository, 'checkRedisStatus').mockResolvedValue({
+        status: 'ok',
+      });
+
+      const response = await request(app).get(`${BASE_URL}/health`);
+
+      expect(response.status).toBe(200);
+      const { data } = response.body;
+      expect(data.status).toBe('ok');
     });
-
-    const res = await request(app).get(`${BASE_URL}/health`);
-
-    validateResponse(res, 'S-HEALTH.CHECK_FAILURE');
   });
 });
