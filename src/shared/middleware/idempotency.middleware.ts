@@ -43,7 +43,6 @@ const idempotencyMiddleware = async (
     }
   } catch (error) {
     logger.error({ error }, 'Redis error in idempotency middleware');
-    return next();
   }
 
   const originalJson = res.json.bind(res);
