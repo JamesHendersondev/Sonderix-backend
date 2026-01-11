@@ -414,6 +414,12 @@ router.post(
  *     tags:
  *       - Auth
  *     summary: Resend the account verification email
+ *     parameters:
+ *       - in: header
+ *         name: Idempotency-Key
+ *         schema:
+ *           type: string
+ *         description: Unique key to prevent duplicate emails on retry.
  *     requestBody:
  *       required: true
  *       content:
@@ -462,6 +468,7 @@ router.post(
 router.post(
   '/resend-verification',
   rateLimiterMiddleware('auth'),
+  idempotencyMiddleware,
   validate(validateSchema.resendEmailSchema),
   authController.reSendEmailVerify.bind(authController)
 );
@@ -785,6 +792,12 @@ router.get(
  *     tags:
  *       - Auth
  *     summary: Request a magic login link
+ *     parameters:
+ *       - in: header
+ *         name: Idempotency-Key
+ *         schema:
+ *           type: string
+ *         description: Unique key to prevent duplicate magic links on retry.
  *     requestBody:
  *       required: true
  *       content:
@@ -811,6 +824,7 @@ router.get(
 router.post(
   '/magic-login',
   rateLimiterMiddleware('auth'),
+  idempotencyMiddleware,
   validate(validateSchema.magicLoginRequestSchema),
   authController.requestMagicLink.bind(authController)
 );
