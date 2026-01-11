@@ -10,6 +10,7 @@ import {
   updateUserSchema,
 } from '@/modules/users/users.dto';
 import authMiddleware from '@/shared/middleware/auth.middleware';
+import idempotencyMiddleware from '@/shared/middleware/idempotency.middleware';
 import rateLimiterMiddleware from '@/shared/middleware/rate-limit.middleware';
 import validate from '@/shared/middleware/validate.middleware';
 
@@ -361,6 +362,12 @@ router.patch(
  *     summary: Change User Email Address
  *     security:
  *       - bearerAuth: []
+ *     parameters:
+ *       - in: header
+ *         name: Idempotency-Key
+ *         schema:
+ *           type: string
+ *         description: Unique key to prevent duplicate email change requests.
  *     requestBody:
  *       required: true
  *       content:
@@ -403,6 +410,7 @@ router.post(
   '/me/email',
   authMiddleware,
   rateLimiterMiddleware('sensitive'),
+  idempotencyMiddleware,
   validate(updateEmailSchema),
   usersController.requestEmailChange.bind(usersController)
 );

@@ -1,6 +1,8 @@
 import { inject, injectable } from 'tsyringe';
 
 import emailQueue from '@/lib/queue';
+import { AuditService } from '@/modules/audit/audit.service';
+import { AuditAction } from '@/modules/audit/audit.types';
 import type { SanitizedUserType } from '@/modules/types/response.type';
 import { UserGuardService } from '@/modules/users/user-guard.service';
 import type { ConfirmAvatarUploadSchemaType } from '@/modules/users/users.dto';
@@ -29,7 +31,8 @@ class UserService extends BaseService {
   constructor(
     @inject(UserGuardService)
     private readonly userGuardService: UserGuardService,
-    @inject(UserRepository) private readonly userRepository: UserRepository
+    @inject(UserRepository) private readonly userRepository: UserRepository,
+    @inject(AuditService) private readonly auditService: AuditService
   ) {
     super();
   }
@@ -72,6 +75,13 @@ class UserService extends BaseService {
     const updatedUser = await this.userRepository.updateUser(userID, {
       name,
     });
+
+    await this.auditService.log({
+      action: AuditAction.USER_UPDATE_PROFILE,
+      actorId: userID,
+      details: { updatedFields: ['name'] },
+    });
+
     return updatedUser;
   }
 
@@ -122,6 +132,12 @@ class UserService extends BaseService {
       avatarUrl: assetDetails.secureUrl,
     });
 
+    await this.auditService.log({
+      action: AuditAction.USER_UPDATE_PROFILE,
+      actorId: userId,
+      details: { updatedFields: ['avatarUrl'] },
+    });
+
     return updatedUser;
   }
 
@@ -154,6 +170,11 @@ class UserService extends BaseService {
         newHashedPassword,
         sessionId
       );
+
+      await this.auditService.log({
+        action: AuditAction.AUTH_PASSWORD_CHANGE,
+        actorId: userId,
+      });
     } catch (err: unknown) {
       if (err instanceof AppError) {
         throw err;

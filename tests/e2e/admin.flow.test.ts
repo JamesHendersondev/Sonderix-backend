@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import app from '@/app';
 import { env } from '@/config/env';
 import prisma from '@/lib/prisma';
+import { AuditAction } from '@/modules/audit/audit.types';
 import { hashPassword } from '@/shared/utils/password';
 
 const BASE_URL = env.TEST_DEFAULT_BASE_PATH;
@@ -142,7 +143,7 @@ describe('Admin Lifecycle & Management', () => {
     expect(updatedRecord?.emailVerified).not.toBeNull();
   });
 
-  it('Happy Path: Admin deletes a user (Cascading)', async () => {
+  it('Happy Path: Admin deletes a user (Cascading) and Audit Log persists', async () => {
     const admin = await createTestAccount('ADMIN');
     const member = await createTestAccount('MEMBER');
 
@@ -177,6 +178,17 @@ describe('Admin Lifecycle & Management', () => {
 
     expect(deletedUser).toBeNull();
     expect(deletedSub).toBeNull();
+
+    // Verify Audit Log
+    const auditLog = await prisma.auditLog.findFirst({
+      where: {
+        action: AuditAction.ADMIN_USER_DELETE,
+        targetId: memberRecord.id,
+      },
+    });
+
+    expect(auditLog).toBeDefined();
+    expect(auditLog?.targetId).toBe(memberRecord.id);
   });
 
   it('Security Guardrail: The "Last Admin" Protection (Demotion)', async () => {

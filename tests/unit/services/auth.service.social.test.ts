@@ -1,13 +1,13 @@
 import type { Session, User } from '@prisma/client';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type { AuditService } from '@/modules/audit/audit.service';
 import type { AuthRepository } from '@/modules/auth/auth.repository';
 import { AuthService } from '@/modules/auth/auth.service';
 import type { SocialProfile } from '@/modules/auth/auth.types';
 import type { TfaRepository } from '@/modules/tfa/tfa.repository';
 import type { UserGuardService } from '@/modules/users/user-guard.service';
 import type { UserRepository } from '@/modules/users/users.repository';
-import ErrorCodes from '@/shared/constants/error-codes';
 import * as cryptoModel from '@/shared/utils/crypto';
 import getCountryFromIp from '@/shared/utils/geoip.util';
 import * as jwtUtils from '@/shared/utils/jwt';
@@ -41,6 +41,9 @@ describe('AuthService - Social Login', () => {
 
   const mockTfaRepository = {} as unknown as TfaRepository;
   const mockUserGuardService = {} as unknown as UserGuardService;
+  const mockAuditService = {
+    log: vi.fn(),
+  } as unknown as AuditService;
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -48,7 +51,8 @@ describe('AuthService - Social Login', () => {
       mockAuthRepository,
       mockTfaRepository,
       mockUserGuardService,
-      mockUserRepository
+      mockUserRepository,
+      mockAuditService
     );
 
     vi.mocked(cryptoModel.generateRefreshToken).mockReturnValue('mock-refresh');
@@ -77,6 +81,7 @@ describe('AuthService - Social Login', () => {
     status: 'ACTIVE',
   } as User;
 
+  // Helper type for the complex return type of findFullUser
   type FullUser = Awaited<ReturnType<UserRepository['findFullUser']>>;
 
   it('should log in an existing linked user', async () => {
@@ -123,11 +128,12 @@ describe('AuthService - Social Login', () => {
     });
     expect(result.accessToken).toBe('mock-access');
   });
+
   it('should create new user and link account if user does not exist', async () => {
     vi.mocked(mockAuthRepository.findUserByProvider).mockResolvedValue(null);
     vi.mocked(mockUserRepository.findFullUser)
-      .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce(mockUser as unknown as FullUser);
+      .mockResolvedValueOnce(null) // First check by email returns null
+      .mockResolvedValueOnce(mockUser as unknown as FullUser); // Second check after creation returns user
 
     vi.mocked(mockUserRepository.createUser).mockResolvedValue({
       id: 'user-123',
@@ -167,8 +173,8 @@ describe('AuthService - Social Login', () => {
     await expect(
       authService.handleSocialLogin('google', profile, '127.0.0.1')
     ).rejects.toMatchObject({
-      statusCode: ErrorCodes.GENERAL.FORBIDDEN.statusCode,
-      code: ErrorCodes.GENERAL.FORBIDDEN.code,
+      statusCode: 403,
+      code: 'FORBIDDEN',
     });
 
     expect(mockAuthRepository.createSession).not.toHaveBeenCalled();
@@ -183,8 +189,8 @@ describe('AuthService - Social Login', () => {
     await expect(
       authService.handleSocialLogin('google', profile, '127.0.0.1')
     ).rejects.toMatchObject({
-      statusCode: ErrorCodes.GENERAL.FORBIDDEN.statusCode,
-      code: ErrorCodes.GENERAL.FORBIDDEN.code,
+      statusCode: 403,
+      code: 'FORBIDDEN',
     });
 
     expect(mockAuthRepository.createSession).not.toHaveBeenCalled();

@@ -3,6 +3,7 @@ import { container } from 'tsyringe';
 
 import { AccountController } from '@/modules/account/account.controller';
 import * as validateSchema from '@/modules/account/account.dto';
+import idempotencyMiddleware from '@/shared/middleware/idempotency.middleware';
 import rateLimiterMiddleware from '@/shared/middleware/rate-limit.middleware';
 import validate from '@/shared/middleware/validate.middleware';
 
@@ -16,6 +17,12 @@ const accountController = container.resolve(AccountController);
  *     tags:
  *       - Account
  *     summary: Initiate the password reset flow
+ *     parameters:
+ *       - in: header
+ *         name: Idempotency-Key
+ *         schema:
+ *           type: string
+ *         description: Unique key to prevent duplicate password reset emails.
  *     requestBody:
  *       required: true
  *       content:
@@ -48,6 +55,7 @@ const accountController = container.resolve(AccountController);
 router.post(
   '/forgot-password',
   rateLimiterMiddleware('auth'),
+  idempotencyMiddleware,
   validate(validateSchema.forgotPasswordSchema),
   accountController.requestPasswordReset.bind(accountController)
 );

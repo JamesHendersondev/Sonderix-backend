@@ -52,10 +52,12 @@ class AdminController extends BaseController {
     try {
       const { userId } = req.params;
       const updateData = req.body;
+      const adminId = (req.user as { userId: string }).userId;
 
       const updatedUser = await this.adminService.updateUserDetails(
         userId,
-        updateData
+        updateData,
+        adminId
       );
 
       this.response(res, 'S-ADMIN.USER_UPDATED', { user: updatedUser });
@@ -71,7 +73,8 @@ class AdminController extends BaseController {
   ) => {
     try {
       const { userId } = req.params;
-      await this.adminService.unlockUser(userId);
+      const adminId = (req.user as { userId: string }).userId;
+      await this.adminService.unlockUser(userId, adminId);
 
       this.response(res, 'S-ADMIN.USER_UNLOCKED');
     } catch (error) {
@@ -101,7 +104,8 @@ class AdminController extends BaseController {
   ) => {
     try {
       const { userId } = req.params;
-      await this.adminService.deleteUser(userId);
+      const adminId = (req.user as { userId: string }).userId;
+      await this.adminService.deleteUser(userId, adminId);
 
       this.response(res, 'S-ADMIN.USER_DELETED');
     } catch (error) {

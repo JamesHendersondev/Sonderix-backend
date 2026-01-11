@@ -7,6 +7,7 @@ import { env } from '@/config/env';
 import { AuthController } from '@/modules/auth/auth.controller';
 import * as validateSchema from '@/modules/auth/auth.dto';
 import authMiddleware from '@/shared/middleware/auth.middleware';
+import idempotencyMiddleware from '@/shared/middleware/idempotency.middleware';
 import rateLimiterMiddleware from '@/shared/middleware/rate-limit.middleware';
 import validate from '@/shared/middleware/validate.middleware';
 
@@ -20,6 +21,12 @@ const authController = container.resolve(AuthController);
  *     tags:
  *       - Auth
  *     summary: Register a new user account
+ *     parameters:
+ *       - in: header
+ *         name: Idempotency-Key
+ *         schema:
+ *           type: string
+ *         description: Unique key to prevent duplicate registrations on retry.
  *     requestBody:
  *       required: true
  *       content:
@@ -72,6 +79,7 @@ const authController = container.resolve(AuthController);
 router.post(
   '/register',
   rateLimiterMiddleware('auth'),
+  idempotencyMiddleware,
   validate(validateSchema.registerUserSchema),
   authController.register.bind(authController)
 );
@@ -406,6 +414,12 @@ router.post(
  *     tags:
  *       - Auth
  *     summary: Resend the account verification email
+ *     parameters:
+ *       - in: header
+ *         name: Idempotency-Key
+ *         schema:
+ *           type: string
+ *         description: Unique key to prevent duplicate emails on retry.
  *     requestBody:
  *       required: true
  *       content:
@@ -454,6 +468,7 @@ router.post(
 router.post(
   '/resend-verification',
   rateLimiterMiddleware('auth'),
+  idempotencyMiddleware,
   validate(validateSchema.resendEmailSchema),
   authController.reSendEmailVerify.bind(authController)
 );
@@ -777,6 +792,12 @@ router.get(
  *     tags:
  *       - Auth
  *     summary: Request a magic login link
+ *     parameters:
+ *       - in: header
+ *         name: Idempotency-Key
+ *         schema:
+ *           type: string
+ *         description: Unique key to prevent duplicate magic links on retry.
  *     requestBody:
  *       required: true
  *       content:
@@ -803,6 +824,7 @@ router.get(
 router.post(
   '/magic-login',
   rateLimiterMiddleware('auth'),
+  idempotencyMiddleware,
   validate(validateSchema.magicLoginRequestSchema),
   authController.requestMagicLink.bind(authController)
 );

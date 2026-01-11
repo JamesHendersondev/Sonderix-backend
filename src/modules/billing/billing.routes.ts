@@ -5,6 +5,7 @@ import { container } from 'tsyringe';
 import { BillingController } from '@/modules/billing/billing.controller';
 import { createCheckoutSessionSchema } from '@/modules/billing/billing.dto';
 import authMiddleware from '@/shared/middleware/auth.middleware';
+import idempotencyMiddleware from '@/shared/middleware/idempotency.middleware';
 import rateLimiterMiddleware from '@/shared/middleware/rate-limit.middleware';
 import checkSubscription from '@/shared/middleware/subscription.middleware';
 import validate from '@/shared/middleware/validate.middleware';
@@ -21,6 +22,12 @@ const billingController = container.resolve(BillingController);
  *     summary: Create a Stripe checkout session for upgrading a subscription
  *     security:
  *       - bearerAuth: []
+ *     parameters:
+ *       - in: header
+ *         name: Idempotency-Key
+ *         schema:
+ *           type: string
+ *         description: Unique key to prevent duplicate checkout sessions.
  *     requestBody:
  *       required: true
  *       content:
@@ -64,6 +71,7 @@ router.post(
   '/create-checkout-session',
   authMiddleware,
   rateLimiterMiddleware('identity'),
+  idempotencyMiddleware,
   validate(createCheckoutSessionSchema),
   billingController.createCheckoutSession.bind(billingController)
 );
@@ -109,4 +117,5 @@ router.get(
   checkSubscription([Plan.PRO, Plan.ENTERPRISE]),
   billingController.getProFeature.bind(billingController)
 );
+
 export default router;

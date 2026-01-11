@@ -1,3 +1,4 @@
+import { randomUUID } from 'crypto';
 import type { Request, Response } from 'express';
 import pino, { type LoggerOptions } from 'pino';
 import pinoHttp from 'pino-http';
@@ -23,6 +24,11 @@ const logger = pino(options);
 
 const httpLogger = pinoHttp({
   logger,
+  genReqId: (req: Request) => {
+    if (req.id) return req.id;
+    if (req.headers['x-request-id']) return req.headers['x-request-id'];
+    return randomUUID();
+  },
   serializers: {
     req: (req: Request) => ({
       id: req.id,
