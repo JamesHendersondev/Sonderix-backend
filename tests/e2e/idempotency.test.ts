@@ -74,6 +74,42 @@ describe('Idempotency Middleware', () => {
       expect(res2.body).toEqual(res1.body);
     });
 
+    it('should also cache error responses', async () => {
+      const user = await createTestAccount();
+      const idempotencyKey = randomUUID();
+
+      await request(app)
+        .post(`${BASE_URL}/tfa/setup`)
+        .set('Authorization', `Bearer ${user.accessToken}`)
+        .set('Cookie', `${user.refreshTokenCookie}; ${user.csrfCookie}`)
+        .set('X-CSRF-Token', user.csrfToken);
+
+      const res1 = await request(app)
+        .post(`${BASE_URL}/tfa/enable`)
+        .set('Authorization', `Bearer ${user.accessToken}`)
+        .set('Cookie', `${user.refreshTokenCookie}; ${user.csrfCookie}`)
+        .set('X-CSRF-Token', user.csrfToken)
+        .set('Idempotency-Key', idempotencyKey)
+        .send({ token: '000000' });
+
+      expect(res1.status).toBe(401);
+      expect(res1.header['x-cache']).toBeUndefined();
+
+      await settle();
+
+      const res2 = await request(app)
+        .post(`${BASE_URL}/tfa/enable`)
+        .set('Authorization', `Bearer ${user.accessToken}`)
+        .set('Cookie', `${user.refreshTokenCookie}; ${user.csrfCookie}`)
+        .set('X-CSRF-Token', user.csrfToken)
+        .set('Idempotency-Key', idempotencyKey)
+        .send({ token: '000000' });
+
+      expect(res2.status).toBe(401);
+      expect(res2.header['x-cache']).toBe('HIT');
+      expect(res2.body).toEqual(res1.body);
+    });
+
     it('should not return a cached response for different users with the same key', async () => {
       const userA = await createTestAccount();
       const userB = await createTestAccount();
