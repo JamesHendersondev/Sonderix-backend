@@ -1,4 +1,3 @@
-// cspell:word setex
 import { randomUUID } from 'crypto';
 import { authenticator } from 'otplib';
 import request from 'supertest';
@@ -12,17 +11,19 @@ import redis from '@/lib/redis';
 
 const BASE_URL = env.TEST_DEFAULT_BASE_PATH;
 
+const { createCustomerSpy, createSessionSpy } = vi.hoisted(() => ({
+  createCustomerSpy: vi.fn(),
+  createSessionSpy: vi.fn(),
+}));
+
 vi.mock('stripe', () => ({
   default: vi.fn(() => ({
     customers: {
-      create: vi.fn().mockResolvedValue({ id: `cus_${randomUUID()}` }),
+      create: createCustomerSpy,
     },
     checkout: {
       sessions: {
-        create: vi.fn().mockResolvedValue({
-          id: `cs_test_${randomUUID()}`,
-          url: 'https://example.com/checkout_session',
-        }),
+        create: createSessionSpy,
       },
     },
   })),
@@ -33,6 +34,14 @@ const settle = async (ms = 200): Promise<void> =>
 
 describe('Idempotency Middleware', () => {
   beforeEach(async () => {
+    vi.clearAllMocks();
+
+    createCustomerSpy.mockResolvedValue({ id: `cus_${randomUUID()}` });
+    createSessionSpy.mockResolvedValue({
+      id: `cs_test_${randomUUID()}`,
+      url: 'https://example.com/checkout_session',
+    });
+
     if (redis.status === 'ready') {
       const keys = await redis.keys('idempotency:*');
       if (keys.length > 0) {
