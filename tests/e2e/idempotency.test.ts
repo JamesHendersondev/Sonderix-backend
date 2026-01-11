@@ -2,11 +2,11 @@ import { randomUUID } from 'crypto';
 import { authenticator } from 'otplib';
 import request from 'supertest';
 import createTestAccount, { makeRegisterBody } from 'tests/helpers/auth.helper';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import app from '@/app';
 import { env } from '@/config/env';
-import prisma from '@/lib/prisma';
+import { logger } from '@/lib/logger';
 import redis from '@/lib/redis';
 
 const BASE_URL = env.TEST_DEFAULT_BASE_PATH;
@@ -25,6 +25,7 @@ describe('Idempotency Middleware', () => {
   });
 
   afterEach(async () => {
+    vi.restoreAllMocks();
     if (redis.status === 'ready') {
       const keys = await redis.keys('idempotency:*');
       if (keys.length > 0) {
@@ -33,7 +34,7 @@ describe('Idempotency Middleware', () => {
     }
   });
 
-  describe('For Authenticated Routes (Scoped by User ID)', () => {
+  describe('Core Functionality', () => {
     it('should cache a successful response and return it on the second request', async () => {
       const user = await createTestAccount();
       const idempotencyKey = randomUUID();
@@ -74,7 +75,7 @@ describe('Idempotency Middleware', () => {
       expect(res2.body).toEqual(res1.body);
     });
 
-    it('should also cache error responses', async () => {
+    it('should cache error responses and return them on retry', async () => {
       const user = await createTestAccount();
       const idempotencyKey = randomUUID();
 
@@ -109,7 +110,84 @@ describe('Idempotency Middleware', () => {
       expect(res2.header['x-cache']).toBe('HIT');
       expect(res2.body).toEqual(res1.body);
     });
+  });
 
+  describe('Advanced Edge Cases & Resiliency', () => {
+    it('should re-process the request if the cache key has expired (simulation)', async () => {
+      const idempotencyKey = randomUUID();
+      const body = makeRegisterBody();
+
+      const res1 = await request(app)
+        .post(`${BASE_URL}/auth/register`)
+        .set('Idempotency-Key', idempotencyKey)
+        .send(body);
+
+      expect(res1.status).toBe(201);
+      expect(res1.header['x-cache']).toBeUndefined();
+
+      await settle();
+
+      const res2 = await request(app)
+        .post(`${BASE_URL}/auth/register`)
+        .set('Idempotency-Key', idempotencyKey)
+        .send(body);
+
+      expect(res2.status).toBe(201);
+      expect(res2.header['x-cache']).toBe('HIT');
+
+      const cacheKey = `idempotency:127.0.0.1:/api/v1/auth/register:${idempotencyKey}`;
+      await redis.del(cacheKey);
+
+      const res3 = await request(app)
+        .post(`${BASE_URL}/auth/register`)
+        .set('Idempotency-Key', idempotencyKey)
+        .send(body);
+
+      expect(res3.status).toBe(409);
+      expect(res3.header['x-cache']).toBeUndefined();
+      expect(res3.body.code).toBe('USER_ALREADY_EXISTS');
+    });
+
+    it('should gracefully handle Redis failure and process the request', async () => {
+      const getSpy = vi
+        .spyOn(redis, 'get')
+        .mockRejectedValue(new Error('Redis down'));
+      const setexSpy = vi
+        .spyOn(redis, 'setex')
+        .mockRejectedValue(new Error('Redis down'));
+      const loggerSpy = vi.spyOn(logger, 'error');
+
+      const idempotencyKey = randomUUID();
+      const body = makeRegisterBody();
+
+      const res1 = await request(app)
+        .post(`${BASE_URL}/auth/register`)
+        .set('Idempotency-Key', idempotencyKey)
+        .send(body);
+
+      await settle();
+
+      expect(res1.status).toBe(201);
+      expect(res1.header['x-cache']).toBeUndefined();
+      expect(getSpy).toHaveBeenCalledTimes(1);
+      expect(setexSpy).toHaveBeenCalledTimes(1);
+      expect(loggerSpy).toHaveBeenCalledWith(
+        expect.any(Object),
+        'Failed to cache idempotent response'
+      );
+
+      const res2 = await request(app)
+        .post(`${BASE_URL}/auth/register`)
+        .set('Idempotency-Key', idempotencyKey)
+        .send(body);
+
+      expect(res2.status).toBe(409);
+      expect(res2.header['x-cache']).toBeUndefined();
+      expect(getSpy).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe('Scope Validation', () => {
     it('should not return a cached response for different users with the same key', async () => {
       const userA = await createTestAccount();
       const userB = await createTestAccount();
@@ -176,37 +254,6 @@ describe('Idempotency Middleware', () => {
 
       expect(res2.status).toBe(200);
       expect(res2.header['x-cache']).toBeUndefined();
-    });
-  });
-
-  describe('For Unauthenticated Routes (Scoped by IP)', () => {
-    it('should return cached response for duplicate registration requests from the same IP', async () => {
-      const idempotencyKey = randomUUID();
-      const body = makeRegisterBody();
-
-      const res1 = await request(app)
-        .post(`${BASE_URL}/auth/register`)
-        .set('Idempotency-Key', idempotencyKey)
-        .send(body);
-
-      expect(res1.status).toBe(201);
-      expect(res1.header['x-cache']).toBeUndefined();
-
-      const user = await prisma.user.findUnique({
-        where: { email: body.email },
-      });
-      expect(user).not.toBeNull();
-
-      await settle();
-
-      const res2 = await request(app)
-        .post(`${BASE_URL}/auth/register`)
-        .set('Idempotency-Key', idempotencyKey)
-        .send(body);
-
-      expect(res2.status).toBe(201);
-      expect(res2.header['x-cache']).toBe('HIT');
-      expect(res2.body).toEqual(res1.body);
     });
   });
 });
