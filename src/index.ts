@@ -1,3 +1,5 @@
+import '@/lib/tracing';
+
 import { type Server } from 'http';
 
 import app from '@/app';
