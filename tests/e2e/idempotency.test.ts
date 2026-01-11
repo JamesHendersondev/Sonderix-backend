@@ -147,7 +147,35 @@ describe('Idempotency Middleware', () => {
       expect(res3.header['x-cache']).toBeUndefined();
       expect(res3.body.code).toBe('USER_ALREADY_EXISTS');
     });
+    it('should ignore a changed payload on a retry with the same key', async () => {
+      const user = await createTestAccount();
+      const idempotencyKey = randomUUID();
 
+      const res1 = await request(app)
+        .post(`${BASE_URL}/billing/create-checkout-session`)
+        .set('Authorization', `Bearer ${user.accessToken}`)
+        .set('Cookie', `${user.refreshTokenCookie}; ${user.csrfCookie}`)
+        .set('X-CSRF-Token', user.csrfToken)
+        .set('Idempotency-Key', idempotencyKey)
+        .send({ plan: 'PRO' });
+
+      expect(res1.status).toBe(200);
+      expect(res1.header['x-cache']).toBeUndefined();
+
+      await settle();
+
+      const res2 = await request(app)
+        .post(`${BASE_URL}/billing/create-checkout-session`)
+        .set('Authorization', `Bearer ${user.accessToken}`)
+        .set('Cookie', `${user.refreshTokenCookie}; ${user.csrfCookie}`)
+        .set('X-CSRF-Token', user.csrfToken)
+        .set('Idempotency-Key', idempotencyKey)
+        .send({ plan: 'ENTERPRISE' });
+
+      expect(res2.status).toBe(200);
+      expect(res2.header['x-cache']).toBe('HIT');
+      expect(res2.body).toEqual(res1.body);
+    });
     it('should gracefully handle Redis failure and process the request', async () => {
       const getSpy = vi
         .spyOn(redis, 'get')
