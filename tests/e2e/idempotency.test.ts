@@ -1,39 +1,18 @@
 import { randomUUID } from 'crypto';
+import { authenticator } from 'otplib';
 import request from 'supertest';
-import createTestAccount from 'tests/helpers/auth.helper';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import createTestAccount, { makeRegisterBody } from 'tests/helpers/auth.helper';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import app from '@/app';
 import { env } from '@/config/env';
+import prisma from '@/lib/prisma';
 import redis from '@/lib/redis';
 
 const BASE_URL = env.TEST_DEFAULT_BASE_PATH;
 
-const settle = async (): Promise<void> =>
-  new Promise((resolve) => setTimeout(resolve, 500));
-
-vi.mock('stripe', () => {
-  return {
-    default: vi.fn(() => ({
-      customers: {
-        create: vi.fn().mockImplementation(() => {
-          return {
-            id: `cus_${randomUUID()}`,
-            object: 'customer',
-          };
-        }),
-      },
-      checkout: {
-        sessions: {
-          create: vi.fn().mockResolvedValue({
-            id: 'cs_test',
-            url: 'https://example.com/checkout',
-          }),
-        },
-      },
-    })),
-  };
-});
+const settle = async (ms = 200): Promise<void> =>
+  new Promise((resolve) => setTimeout(resolve, ms));
 
 describe('Idempotency Middleware', () => {
   beforeEach(async () => {
@@ -54,87 +33,144 @@ describe('Idempotency Middleware', () => {
     }
   });
 
-  it('should return cached response for duplicate requests with same key', async () => {
-    const user = await createTestAccount();
-    const idempotencyKey = randomUUID();
-    const payload = { plan: 'PRO' };
+  describe('For Authenticated Routes (Scoped by User ID)', () => {
+    it('should cache a successful response and return it on the second request', async () => {
+      const user = await createTestAccount();
+      const idempotencyKey = randomUUID();
 
-    const res1 = await request(app)
-      .post(`${BASE_URL}/billing/create-checkout-session`)
-      .set('Authorization', `Bearer ${user.accessToken}`)
-      .set('Cookie', `${user.refreshTokenCookie}; ${user.csrfCookie}`)
-      .set('X-CSRF-Token', user.csrfToken)
-      .set('Idempotency-Key', idempotencyKey)
-      .send(payload);
+      const setupRes = await request(app)
+        .post(`${BASE_URL}/tfa/setup`)
+        .set('Authorization', `Bearer ${user.accessToken}`)
+        .set('Cookie', `${user.refreshTokenCookie}; ${user.csrfCookie}`)
+        .set('X-CSRF-Token', user.csrfToken);
 
-    expect(res1.status).toBe(200);
+      const secret = setupRes.body.data.manualEntryCode as string;
+      const token = authenticator.generate(secret);
 
-    await settle();
+      const res1 = await request(app)
+        .post(`${BASE_URL}/tfa/enable`)
+        .set('Authorization', `Bearer ${user.accessToken}`)
+        .set('Cookie', `${user.refreshTokenCookie}; ${user.csrfCookie}`)
+        .set('X-CSRF-Token', user.csrfToken)
+        .set('Idempotency-Key', idempotencyKey)
+        .send({ token });
 
-    const res2 = await request(app)
-      .post(`${BASE_URL}/billing/create-checkout-session`)
-      .set('Authorization', `Bearer ${user.accessToken}`)
-      .set('Cookie', `${user.refreshTokenCookie}; ${user.csrfCookie}`)
-      .set('X-CSRF-Token', user.csrfToken)
-      .set('Idempotency-Key', idempotencyKey)
-      .send(payload);
+      expect(res1.status).toBe(200);
+      expect(res1.header['x-cache']).toBeUndefined();
+      expect(res1.body.data.recoveryCodes).toHaveLength(8);
 
-    expect(res2.status).toBe(200);
-    expect(res2.header['x-cache']).toBe('HIT');
-    expect(res2.body).toEqual(res1.body);
+      await settle();
+
+      const res2 = await request(app)
+        .post(`${BASE_URL}/tfa/enable`)
+        .set('Authorization', `Bearer ${user.accessToken}`)
+        .set('Cookie', `${user.refreshTokenCookie}; ${user.csrfCookie}`)
+        .set('X-CSRF-Token', user.csrfToken)
+        .set('Idempotency-Key', idempotencyKey)
+        .send({ token });
+
+      expect(res2.status).toBe(200);
+      expect(res2.header['x-cache']).toBe('HIT');
+      expect(res2.body).toEqual(res1.body);
+    });
+
+    it('should not return a cached response for different users with the same key', async () => {
+      const userA = await createTestAccount();
+      const userB = await createTestAccount();
+      const idempotencyKey = randomUUID();
+
+      const resA = await request(app)
+        .post(`${BASE_URL}/users/me/email`)
+        .set('Authorization', `Bearer ${userA.accessToken}`)
+        .set('Cookie', `${userA.refreshTokenCookie}; ${userA.csrfCookie}`)
+        .set('X-CSRF-Token', userA.csrfToken)
+        .set('Idempotency-Key', idempotencyKey)
+        .send({
+          newEmail: `new_a_${userA.email}`,
+          currentPassword: userA.password,
+        });
+
+      expect(resA.status).toBe(200);
+      expect(resA.header['x-cache']).toBeUndefined();
+
+      await settle();
+
+      const resB = await request(app)
+        .post(`${BASE_URL}/users/me/email`)
+        .set('Authorization', `Bearer ${userB.accessToken}`)
+        .set('Cookie', `${userB.refreshTokenCookie}; ${userB.csrfCookie}`)
+        .set('X-CSRF-Token', userB.csrfToken)
+        .set('Idempotency-Key', idempotencyKey)
+        .send({
+          newEmail: `new_b_${userB.email}`,
+          currentPassword: userB.password,
+        });
+
+      expect(resB.status).toBe(200);
+      expect(resB.header['x-cache']).toBeUndefined();
+    });
+
+    it('should not return a cached response for different endpoints with the same key', async () => {
+      const user = await createTestAccount();
+      const idempotencyKey = randomUUID();
+
+      const res1 = await request(app)
+        .post(`${BASE_URL}/billing/create-checkout-session`)
+        .set('Authorization', `Bearer ${user.accessToken}`)
+        .set('Cookie', `${user.refreshTokenCookie}; ${user.csrfCookie}`)
+        .set('X-CSRF-Token', user.csrfToken)
+        .set('Idempotency-Key', idempotencyKey)
+        .send({ plan: 'PRO' });
+
+      expect(res1.status).toBe(200);
+      expect(res1.header['x-cache']).toBeUndefined();
+
+      await settle();
+
+      const res2 = await request(app)
+        .post(`${BASE_URL}/users/me/email`)
+        .set('Authorization', `Bearer ${user.accessToken}`)
+        .set('Cookie', `${user.refreshTokenCookie}; ${user.csrfCookie}`)
+        .set('X-CSRF-Token', user.csrfToken)
+        .set('Idempotency-Key', idempotencyKey)
+        .send({
+          newEmail: `new_${user.email}`,
+          currentPassword: user.password,
+        });
+
+      expect(res2.status).toBe(200);
+      expect(res2.header['x-cache']).toBeUndefined();
+    });
   });
 
-  it('should process request normally if Idempotency-Key is different', async () => {
-    const user = await createTestAccount();
+  describe('For Unauthenticated Routes (Scoped by IP)', () => {
+    it('should return cached response for duplicate registration requests from the same IP', async () => {
+      const idempotencyKey = randomUUID();
+      const body = makeRegisterBody();
 
-    const res1 = await request(app)
-      .post(`${BASE_URL}/billing/create-checkout-session`)
-      .set('Authorization', `Bearer ${user.accessToken}`)
-      .set('Cookie', `${user.refreshTokenCookie}; ${user.csrfCookie}`)
-      .set('X-CSRF-Token', user.csrfToken)
-      .set('Idempotency-Key', randomUUID())
-      .send({ plan: 'PRO' });
+      const res1 = await request(app)
+        .post(`${BASE_URL}/auth/register`)
+        .set('Idempotency-Key', idempotencyKey)
+        .send(body);
 
-    expect(res1.status).toBe(200);
+      expect(res1.status).toBe(201);
+      expect(res1.header['x-cache']).toBeUndefined();
 
-    await settle();
+      const user = await prisma.user.findUnique({
+        where: { email: body.email },
+      });
+      expect(user).not.toBeNull();
 
-    const res2 = await request(app)
-      .post(`${BASE_URL}/billing/create-checkout-session`)
-      .set('Authorization', `Bearer ${user.accessToken}`)
-      .set('Cookie', `${user.refreshTokenCookie}; ${user.csrfCookie}`)
-      .set('X-CSRF-Token', user.csrfToken)
-      .set('Idempotency-Key', randomUUID())
-      .send({ plan: 'PRO' });
+      await settle();
 
-    expect(res2.status).toBe(200);
-    expect(res2.header['x-cache']).toBeUndefined();
-  });
+      const res2 = await request(app)
+        .post(`${BASE_URL}/auth/register`)
+        .set('Idempotency-Key', idempotencyKey)
+        .send(body);
 
-  it('should work for unauthenticated routes (scoped by IP)', async () => {
-    const idempotencyKey = randomUUID();
-    const body = {
-      email: `idempotency_${randomUUID()}@test.com`,
-      password: 'Password123!',
-      name: 'Idempotency User',
-    };
-
-    const res1 = await request(app)
-      .post(`${BASE_URL}/auth/register`)
-      .set('Idempotency-Key', idempotencyKey)
-      .send(body);
-
-    expect(res1.status).toBe(201);
-
-    await settle();
-
-    const res2 = await request(app)
-      .post(`${BASE_URL}/auth/register`)
-      .set('Idempotency-Key', idempotencyKey)
-      .send(body);
-
-    expect(res2.status).toBe(201);
-    expect(res2.header['x-cache']).toBe('HIT');
-    expect(res2.body).toEqual(res1.body);
+      expect(res2.status).toBe(201);
+      expect(res2.header['x-cache']).toBe('HIT');
+      expect(res2.body).toEqual(res1.body);
+    });
   });
 });
