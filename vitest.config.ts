@@ -20,7 +20,7 @@ export default defineConfig({
       shuffle: false,
     },
 
-    include: ['tests/e2e/health.test.ts'],
+    include: ['tests/**/*.test.ts'],
     globalSetup: ['./tests/setup.ts'],
     setupFiles: ['./tests/setup-env.ts', './tests/teardown.ts'],
 
