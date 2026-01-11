@@ -25,25 +25,15 @@ describe('Security Edge Cases', () => {
   const originalAuthPoint = process.env.AUTH_POINT;
 
   beforeAll(() => {
-    process.env.AUTH_POINT = '5';
+    process.env.AUTH_POINT = '10';
   });
 
   beforeEach(async () => {
-    if (redis.status === 'ready') {
-      const keys = await redis.keys('*_tier:*');
-      if (keys.length > 0) {
-        await redis.del(...keys);
-      }
-    }
+    await redis.flushall();
   });
 
   afterEach(async () => {
-    if (redis.status === 'ready') {
-      const keys = await redis.keys('*_tier:*');
-      if (keys.length > 0) {
-        await redis.del(...keys);
-      }
-    }
+    await redis.flushall();
   });
 
   afterAll(() => {
@@ -125,6 +115,7 @@ describe('Security Edge Cases', () => {
     const challengeToken = loginRes.body.data.challengeToken as string;
 
     let rateLimited = false;
+
     for (let i = 0; i < 20; i++) {
       const res = await request(app)
         .post(`${BASE_URL}/auth/verify-2fa`)
