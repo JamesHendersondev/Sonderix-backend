@@ -1,3 +1,4 @@
+// cspell:word setex
 import { randomUUID } from 'crypto';
 import { authenticator } from 'otplib';
 import request from 'supertest';
@@ -10,6 +11,22 @@ import { logger } from '@/lib/logger';
 import redis from '@/lib/redis';
 
 const BASE_URL = env.TEST_DEFAULT_BASE_PATH;
+
+vi.mock('stripe', () => ({
+  default: vi.fn(() => ({
+    customers: {
+      create: vi.fn().mockResolvedValue({ id: `cus_${randomUUID()}` }),
+    },
+    checkout: {
+      sessions: {
+        create: vi.fn().mockResolvedValue({
+          id: `cs_test_${randomUUID()}`,
+          url: 'https://example.com/checkout_session',
+        }),
+      },
+    },
+  })),
+}));
 
 const settle = async (ms = 200): Promise<void> =>
   new Promise((resolve) => setTimeout(resolve, ms));
@@ -147,6 +164,7 @@ describe('Idempotency Middleware', () => {
       expect(res3.header['x-cache']).toBeUndefined();
       expect(res3.body.code).toBe('USER_ALREADY_EXISTS');
     });
+
     it('should ignore a changed payload on a retry with the same key', async () => {
       const user = await createTestAccount();
       const idempotencyKey = randomUUID();
@@ -176,6 +194,7 @@ describe('Idempotency Middleware', () => {
       expect(res2.header['x-cache']).toBe('HIT');
       expect(res2.body).toEqual(res1.body);
     });
+
     it('should gracefully handle Redis failure and process the request', async () => {
       const getSpy = vi
         .spyOn(redis, 'get')
