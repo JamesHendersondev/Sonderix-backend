@@ -27,3 +27,25 @@ const sdk = new NodeSDK({
 });
 
 sdk.start();
+
+process.on('SIGTERM', () => {
+  sdk
+    .shutdown()
+    .then(() => {
+      process.exitCode = 0;
+    })
+    .catch(() => {
+      process.exitCode = 1;
+    });
+});
+
+process.on('SIGINT', () => {
+  sdk
+    .shutdown()
+    .then(() => {
+      process.exitCode = 0;
+    })
+    .catch(() => {
+      process.exitCode = 1;
+    });
+});
