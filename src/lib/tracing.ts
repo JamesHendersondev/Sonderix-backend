@@ -1,5 +1,5 @@
 import { getNodeAutoInstrumentations } from '@opentelemetry/auto-instrumentations-node';
-import * as resources from '@opentelemetry/resources';
+import { resourceFromAttributes } from '@opentelemetry/resources';
 import {
   ConsoleMetricExporter,
   PeriodicExportingMetricReader,
@@ -11,9 +11,15 @@ import {
   ATTR_SERVICE_VERSION,
 } from '@opentelemetry/semantic-conventions';
 
-const sdk = new NodeSDK({
-  resource: new ((resources as unknown as Record<string, unknown>)
-    .Resource as new (properties: Record<string, unknown>) => never)({
+const sdk = new (NodeSDK as unknown as new (options: unknown) => {
+  start: () => void;
+  shutdown: () => Promise<void>;
+})({
+  resource: (
+    resourceFromAttributes as unknown as (
+      attributes: Record<string, unknown>
+    ) => never
+  )({
     [ATTR_SERVICE_NAME]: 'Sonderix',
     [ATTR_SERVICE_VERSION]: '1.0.0',
   }),
