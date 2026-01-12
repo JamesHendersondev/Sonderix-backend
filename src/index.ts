@@ -1,10 +1,16 @@
+import '@/lib/tracing';
+
 import { type Server } from 'http';
 
 import app from '@/app';
 import { env } from '@/config/env';
 import { logger } from '@/lib/logger';
+import prisma from '@/lib/prisma';
+import emailQueue from '@/lib/queue';
 import initialization from '@/utils/initialization';
 import terminateAlert, { shutdown } from '@/utils/shutdown';
+
+import { startMetricsCollection } from './lib/metrics';
 
 const main = async () => {
   try {
@@ -16,6 +22,8 @@ const main = async () => {
       console.log(`Server is running on http://localhost:${env.PORT}`);
       console.log(`Environment: ${env.NODE_ENV}`);
     });
+
+    startMetricsCollection(prisma, emailQueue);
 
     // Error handlers
     process.on('unhandledRejection', (reason: unknown) => {

@@ -1,3 +1,5 @@
+import type { PrismaClient } from '@prisma/client';
+import type { Queue } from 'bullmq';
 import type { NextFunction, Request, Response } from 'express';
 import {
   collectDefaultMetrics,
@@ -12,6 +14,11 @@ type MetricsBundle = {
   httpRequestsTotal: Counter<'method' | 'route' | 'status_code'>;
   httpRequestDurationSeconds: Histogram<'method' | 'route'>;
   httpRequestsInFlight: Gauge<'method' | 'route'>;
+  dbPoolConnectionsActive: Gauge;
+  dbPoolConnectionsIdle: Gauge;
+  bullmqQueueWaiting: Gauge<'queue'>;
+  bullmqQueueActive: Gauge<'queue'>;
+  bullmqQueueFailed: Gauge<'queue'>;
 };
 
 declare global {
@@ -48,11 +55,49 @@ const ensureMetrics = (): MetricsBundle => {
     registers: [registry],
   });
 
+  const dbPoolConnectionsActive = new Gauge({
+    name: 'db_pool_connections_active',
+    help: 'Number of active database connections',
+    registers: [registry],
+  });
+
+  const dbPoolConnectionsIdle = new Gauge({
+    name: 'db_pool_connections_idle',
+    help: 'Number of idle database connections',
+    registers: [registry],
+  });
+
+  const bullmqQueueWaiting = new Gauge({
+    name: 'bullmq_queue_waiting',
+    help: 'Number of jobs waiting in the queue',
+    labelNames: ['queue'],
+    registers: [registry],
+  });
+
+  const bullmqQueueActive = new Gauge({
+    name: 'bullmq_queue_active',
+    help: 'Number of jobs currently being processed',
+    labelNames: ['queue'],
+    registers: [registry],
+  });
+
+  const bullmqQueueFailed = new Gauge({
+    name: 'bullmq_queue_failed',
+    help: 'Number of jobs in the failed state',
+    labelNames: ['queue'],
+    registers: [registry],
+  });
+
   globalThis.__sonderixMetrics = {
     registry,
     httpRequestsTotal,
     httpRequestDurationSeconds,
     httpRequestsInFlight,
+    dbPoolConnectionsActive,
+    dbPoolConnectionsIdle,
+    bullmqQueueWaiting,
+    bullmqQueueActive,
+    bullmqQueueFailed,
   };
 
   return globalThis.__sonderixMetrics;
@@ -63,6 +108,11 @@ const {
   httpRequestsTotal,
   httpRequestDurationSeconds,
   httpRequestsInFlight,
+  dbPoolConnectionsActive,
+  dbPoolConnectionsIdle,
+  bullmqQueueWaiting,
+  bullmqQueueActive,
+  bullmqQueueFailed,
 } = ensureMetrics();
 
 const sanitizeRoute = (value?: string): string => {
@@ -137,6 +187,67 @@ export const metricsMiddleware = (
   });
 
   next();
+};
+
+let metricsCollectionInterval: NodeJS.Timeout | null = null;
+
+export const startMetricsCollection = (
+  prisma: PrismaClient,
+  queues: Queue | Queue[]
+): void => {
+  if (metricsCollectionInterval) {
+    return;
+  }
+
+  const queueArray = Array.isArray(queues) ? queues : [queues];
+
+  metricsCollectionInterval = setInterval(async () => {
+    try {
+      const connectionStats = await prisma.$queryRaw<
+        Array<{ state: string; count: bigint }>
+      >`
+        SELECT
+          state,
+          COUNT(*) as count
+        FROM pg_stat_activity
+        WHERE datname = current_database()
+        GROUP BY state
+      `;
+
+      let active = 0;
+      let idle = 0;
+
+      for (const stat of connectionStats) {
+        const count = Number(stat.count);
+        if (stat.state === 'active') {
+          active += count;
+        } else if (stat.state === 'idle') {
+          idle += count;
+        }
+      }
+
+      dbPoolConnectionsActive.set(active);
+      dbPoolConnectionsIdle.set(idle);
+
+      for (const queue of queueArray) {
+        const queueName = queue.name;
+        const counts = await queue.getJobCounts('waiting', 'active', 'failed');
+
+        bullmqQueueWaiting.set({ queue: queueName }, counts.waiting || 0);
+        bullmqQueueActive.set({ queue: queueName }, counts.active || 0);
+        bullmqQueueFailed.set({ queue: queueName }, counts.failed || 0);
+      }
+    } catch (error) {
+      console.error('Error collecting infrastructure metrics:', error);
+    }
+  }, 5000);
+};
+
+export const stopMetricsCollection = (): void => {
+  if (metricsCollectionInterval) {
+    clearInterval(metricsCollectionInterval);
+    metricsCollectionInterval = null;
+  }
 };
 
 export { registry };

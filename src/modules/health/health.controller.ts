@@ -20,7 +20,14 @@ class HealthController extends BaseController {
 
   private buildTimestamp = () => new Date().toISOString();
 
-  public checkHealth = async (_req: Request, res: Response): Promise<void> => {
+  public liveness = (_req: Request, res: Response): void => {
+    this.response(res, 'S-HEALTH.CHECK_SUCCESS', {
+      status: 'ok',
+      timestamp: this.buildTimestamp(),
+    });
+  };
+
+  public readiness = async (_req: Request, res: Response): Promise<void> => {
     const timestamp = this.buildTimestamp();
 
     const [databaseResult, redisResult] = await Promise.all([

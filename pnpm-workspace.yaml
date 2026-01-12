@@ -9,4 +9,5 @@ onlyBuiltDependencies:
   - esbuild
   - msgpackr-extract
   - prisma
+  - protobufjs
   - unrs-resolver

@@ -205,6 +205,15 @@ const envSchema = z.object({
   SENSITIVE_ACTION_POINT: z.coerce.number().int().positive().default(5),
 
   USER_MAX_LOGIN_COUNT: z.coerce.number().int().positive().default(5),
+
+  OTEL_EXPORTER_OTLP_ENDPOINT: z
+    .url({
+      message: 'OTEL_EXPORTER_OTLP_ENDPOINT must be a valid URL',
+    })
+    .optional()
+    .default('http://localhost:4318/v1/traces'),
+
+  OTEL_EXPORTER_OTLP_HEADERS: z.string().optional(),
 });
 
 const parsedEnv = envSchema.safeParse(process.env);

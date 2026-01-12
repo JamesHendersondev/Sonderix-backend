@@ -9,48 +9,127 @@ const healthController = container.resolve(HealthController);
 
 /**
  * @openapi
- * /health:
+ * /healthz:
  *   get:
  *     tags:
  *       - Health
- *     summary: Check application health and dependencies status
- *     description: Returns the status of the application and its dependencies (Database, Redis).
+ *     summary: Liveness probe
+ *     description: Checks if the application process is running. Does not check dependencies.
  *     responses:
  *       '200':
- *         description: Health check performed successfully.
+ *         description: Application is alive.
  *         content:
  *           application/json:
  *             schema:
  *               type: object
  *               properties:
- *                 status:
+ *                 code:
  *                   type: string
- *                   enum: ['ok', 'error']
- *                   description: Overall health status.
- *                   example: 'ok'
- *                 timestamp:
+ *                   example: HEALTH_CHECK_OK
+ *                 message:
  *                   type: string
- *                   format: date-time
- *                   description: ISO timestamp of when the check was performed.
- *                 checks:
- *                   type: array
- *                   description: List of specific dependency checks.
- *                   items:
- *                     type: object
- *                     properties:
- *                       name:
- *                         type: string
- *                         enum: ['database', 'redis']
- *                       status:
- *                         type: string
- *                       message:
- *                         type: string
- *                         nullable: true
+ *                   example: System health check successful.
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     status:
+ *                       type: string
+ *                       example: ok
+ *                     timestamp:
+ *                       type: string
+ *                       format: date-time
+ */
+router.get(
+  '/healthz',
+  rateLimiterMiddleware('global'),
+  healthController.liveness.bind(healthController)
+);
+
+/**
+ * @openapi
+ * /readyz:
+ *   get:
+ *     tags:
+ *       - Health
+ *     summary: Readiness probe
+ *     description: Checks if the application and all dependencies (DB, Redis) are ready to accept traffic.
+ *     responses:
+ *       '200':
+ *         description: Application is ready.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/HealthCheckResponse'
+ *       '503':
+ *         description: One or more dependencies are unavailable.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/HealthCheckResponse'
+ * components:
+ *   schemas:
+ *     HealthCheckResponse:
+ *       type: object
+ *       properties:
+ *         code:
+ *           type: string
+ *         message:
+ *           type: string
+ *         data:
+ *           type: object
+ *           properties:
+ *             status:
+ *               type: string
+ *               enum: [ok, error]
+ *             timestamp:
+ *               type: string
+ *               format: date-time
+ *             checks:
+ *               type: array
+ *               items:
+ *                 type: object
+ *                 properties:
+ *                   name:
+ *                     type: string
+ *                     enum: [database, redis]
+ *                   status:
+ *                     type: string
+ *                     enum: [ok, error]
+ *                   error:
+ *                     type: string
+ */
+router.get(
+  '/readyz',
+  rateLimiterMiddleware('global'),
+  healthController.readiness.bind(healthController)
+);
+
+/**
+ * @openapi
+ * /health:
+ *   get:
+ *     tags:
+ *       - Health
+ *     summary: Legacy health check
+ *     description: Alias for /readyz for backward compatibility.
+ *     responses:
+ *       '200':
+ *         description: Application is ready.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/HealthCheckResponse'
+ *       '503':
+ *         description: One or more dependencies are unavailable.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/HealthCheckResponse'
  */
 router.get(
   '/health',
   rateLimiterMiddleware('global'),
-  healthController.checkHealth.bind(healthController)
+  healthController.readiness.bind(healthController)
 );
 
 export default router;
