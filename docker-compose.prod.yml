@@ -3,7 +3,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-      target: production
+      # target: production
     image: sonderix-backend:latest
     container_name: sonderix-api-prod
     restart: always
