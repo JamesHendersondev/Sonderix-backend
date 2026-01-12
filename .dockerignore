@@ -1,0 +1,66 @@
+# ---------------------------
+# Node dependencies
+# ---------------------------
+node_modules/
+.pnp
+.pnp.js
+
+# ---------------------------
+# Build output
+# ---------------------------
+dist/
+build/
+*.tsbuildinfo
+
+# ---------------------------
+# Logs & caches
+# ---------------------------
+logs/
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.npm/
+.eslintcache
+.cache/
+.parcel-cache/
+.rpt2_cache/
+.rts2_cache_cjs/
+.rts2_cache_es/
+.rts2_cache_umd/
+
+# ---------------------------
+# Testing
+# ---------------------------
+coverage/
+.nyc_output/
+
+# ---------------------------
+# Environment files (ignore except example)
+# ---------------------------
+.env*
+!.env.example
+
+# ---------------------------
+# OS / IDE files
+# ---------------------------
+.DS_Store
+.idea/
+.vscode/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# ---------------------------
+# Misc
+# ---------------------------
+.node_repl_history
+*.tgz
+
+/src/generated/prisma
+prisma/migrations
+
+.local
