@@ -18,14 +18,12 @@ services:
       - '3000:3000'
     env_file:
       - .env.production
-    environment:
-      - OTEL_EXPORTER_OTLP_ENDPOINT=http://jaeger:4318/v1/traces
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
-      jaeger:
+      tempo:
         condition: service_started
     healthcheck:
       test:
@@ -92,7 +90,7 @@ services:
       - 'max_wal_size=4GB'
 
   redis:
-    image: redis:alpine
+    image: redis:7-alpine
     container_name: sonderix-redis-prod
     restart: always
     volumes:
@@ -116,30 +114,52 @@ services:
       - '--maxmemory-policy'
       - 'allkeys-lru'
 
-  jaeger:
-    image: jaegertracing/all-in-one:latest
-    container_name: sonderix-jaeger-prod
-    restart: always
+  tempo:
+    image: grafana/tempo:latest
+    container_name: sonderix-tempo
+    command: ['-config.file=/etc/tempo.yaml']
+    volumes:
+      - ./monitoring/tempo.yaml:/etc/tempo.yaml
     ports:
-      - '16686:16686'
       - '4318:4318'
-    environment:
-      - COLLECTOR_OTLP_ENABLED=true
+      - '3200:3200'
     networks:
       - sonderix-network
-    healthcheck:
-      test: ['CMD', 'wget', '--spider', '-q', 'http://localhost:14269/']
-      interval: 30s
-      timeout: 5s
-      retries: 3
-      start_period: 10s
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: sonderix-prometheus
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --web.enable-lifecycle
+    volumes:
+      - ./monitoring/prometheus.yaml:/etc/prometheus/prometheus.yml
+    ports:
+      - '9090:9090'
+    networks:
+      - sonderix-network
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: sonderix-grafana
+    volumes:
+      - ./monitoring/grafana-datasources.yaml:/etc/grafana/provisioning/datasources/datasources.yaml
+    environment:
+      - GF_AUTH_ANONYMOUS_ENABLED=true
+      - GF_AUTH_ANONYMOUS_ORG_ROLE=Admin
+      - GF_AUTH_DISABLE_LOGIN_FORM=true
+    ports:
+      - '3005:3000'
+    depends_on:
+      - tempo
+      - prometheus
+    networks:
+      - sonderix-network
 
 volumes:
   sonderix-db-prod-data:
     driver: local
   sonderix-redis-prod-data:
-    driver: local
-  sonderix-jaeger-prod-data:
     driver: local
 
 networks:
