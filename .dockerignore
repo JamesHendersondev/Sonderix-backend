@@ -49,6 +49,5 @@ _.njsproj
 # Prisma
 
 /src/generated/prisma
-prisma/migrations
 
 .git
