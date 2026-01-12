@@ -19,7 +19,6 @@ services:
     env_file:
       - .env.production
     environment:
-      # Tell the Node.js app to send traces to the 'jaeger' container, not localhost
       - OTEL_EXPORTER_OTLP_ENDPOINT=http://jaeger:4318/v1/traces
     depends_on:
       postgres:
@@ -124,15 +123,8 @@ services:
     ports:
       - '16686:16686'
       - '4318:4318'
-      - '4317:4317'
     environment:
       - COLLECTOR_OTLP_ENABLED=true
-      - SPAN_STORAGE_TYPE=badger
-      - BADGER_EPHEMERAL=false
-      - BADGER_DIRECTORY_VALUE=/badger/data
-      - BADGER_DIRECTORY_KEY=/badger/key
-    volumes:
-      - sonderix-jaeger-prod-data:/badger
     networks:
       - sonderix-network
     healthcheck:
