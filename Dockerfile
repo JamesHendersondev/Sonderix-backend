@@ -4,16 +4,16 @@ RUN corepack enable
 
 WORKDIR /usr/src/app
 
-RUN apk add --no-cache python3 make g++ build-base
+RUN apk add --no-cache python3 make g++ build-base openssl
 
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml* ./
 COPY prisma ./prisma
 
-RUN pnpm install --frozen-lockfile
+RUN pnpm install --shamefully-hoist
 
 COPY . .
 
-RUN npx prisma generate
+RUN pnpm run db:generate
 
 RUN pnpm run build
 
@@ -21,7 +21,7 @@ RUN pnpm prune --prod
 
 FROM node:20-alpine AS production
 
-RUN apk add --no-cache dumb-init
+RUN apk add --no-cache dumb-init openssl
 
 ENV NODE_ENV=production
 WORKDIR /usr/src/app
