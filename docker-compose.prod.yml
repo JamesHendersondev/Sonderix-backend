@@ -3,7 +3,6 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-      # target: production
     image: sonderix-backend:latest
     container_name: sonderix-api-prod
     restart: always
@@ -104,17 +103,15 @@ services:
     networks:
       - sonderix-network
     command:
-      [
-        'redis-server',
-        '--appendonly',
-        'yes',
-        '--appendfsync',
-        'everysec',
-        '--maxmemory',
-        '512mb',
-        '--maxmemory-policy',
-        'allkeys-lru',
-      ]
+      - 'redis-server'
+      - '--appendonly'
+      - 'yes'
+      - '--appendfsync'
+      - 'everysec'
+      - '--maxmemory'
+      - '512mb'
+      - '--maxmemory-policy'
+      - 'allkeys-lru'
 
   jaeger:
     image: jaegertracing/all-in-one:latest
