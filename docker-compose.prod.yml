@@ -7,7 +7,6 @@ services:
     image: sonderix-backend:latest
     container_name: sonderix-api-prod
     restart: always
-
     read_only: true
     tmpfs:
       - /tmp
@@ -20,6 +19,11 @@ services:
       - '3000:3000'
     env_file:
       - .env.production
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
     healthcheck:
       test:
         [
@@ -34,3 +38,116 @@ services:
       timeout: 5s
       retries: 3
       start_period: 10s
+    networks:
+      - sonderix-network
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: sonderix-postgres-prod
+    restart: always
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_INITDB_ARGS: '-E UTF8 --locale=C'
+    volumes:
+      - sonderix-db-prod-data:/var/lib/postgresql/data
+      - ./postgres-backups:/backups
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - sonderix-network
+    shm_size: 256mb
+    command:
+      - 'postgres'
+      - '-c'
+      - 'max_connections=200'
+      - '-c'
+      - 'shared_buffers=256MB'
+      - '-c'
+      - 'effective_cache_size=1GB'
+      - '-c'
+      - 'maintenance_work_mem=64MB'
+      - '-c'
+      - 'checkpoint_completion_target=0.9'
+      - '-c'
+      - 'wal_buffers=16MB'
+      - '-c'
+      - 'default_statistics_target=100'
+      - '-c'
+      - 'random_page_cost=1.1'
+      - '-c'
+      - 'effective_io_concurrency=200'
+      - '-c'
+      - 'work_mem=1MB'
+      - '-c'
+      - 'min_wal_size=1GB'
+      - '-c'
+      - 'max_wal_size=4GB'
+
+  redis:
+    image: redis:7-alpine
+    container_name: sonderix-redis-prod
+    restart: always
+    volumes:
+      - sonderix-redis-prod-data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    networks:
+      - sonderix-network
+    command:
+      [
+        'redis-server',
+        '--appendonly',
+        'yes',
+        '--appendfsync',
+        'everysec',
+        '--maxmemory',
+        '512mb',
+        '--maxmemory-policy',
+        'allkeys-lru',
+      ]
+
+  jaeger:
+    image: jaegertracing/all-in-one:latest
+    container_name: sonderix-jaeger-prod
+    restart: always
+    ports:
+      - '16686:16686'
+      - '4318:4318'
+    environment:
+      - COLLECTOR_OTLP_ENABLED=true
+      - SPAN_STORAGE_TYPE=badger
+      - BADGER_EPHEMERAL=false
+      - BADGER_DIRECTORY_VALUE=/badger/data
+      - BADGER_DIRECTORY_KEY=/badger/key
+    volumes:
+      - sonderix-jaeger-prod-data:/badger
+    networks:
+      - sonderix-network
+    healthcheck:
+      test: ['CMD', 'wget', '--spider', '-q', 'http://localhost:14269/']
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  sonderix-db-prod-data:
+    driver: local
+  sonderix-redis-prod-data:
+    driver: local
+  sonderix-jaeger-prod-data:
+    driver: local
+
+networks:
+  sonderix-network:
+    driver: bridge
