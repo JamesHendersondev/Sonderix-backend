@@ -115,8 +115,9 @@ services:
       - 'allkeys-lru'
 
   tempo:
-    image: grafana/tempo:latest
+    image: grafana/tempo:2.3.1
     container_name: sonderix-tempo
+    user: root
     command: ['-config.file=/etc/tempo.yaml']
     volumes:
       - ./monitoring/tempo.yaml:/etc/tempo.yaml
@@ -127,11 +128,13 @@ services:
       - sonderix-network
 
   prometheus:
-    image: prom/prometheus:latest
+    image: prom/prometheus:v2.49.1
     container_name: sonderix-prometheus
+    user: root
     command:
       - --config.file=/etc/prometheus/prometheus.yml
       - --web.enable-lifecycle
+      - --storage.tsdb.path=/prometheus
     volumes:
       - ./monitoring/prometheus.yaml:/etc/prometheus/prometheus.yml
     ports:
@@ -140,8 +143,9 @@ services:
       - sonderix-network
 
   grafana:
-    image: grafana/grafana:latest
+    image: grafana/grafana:10.2.3
     container_name: sonderix-grafana
+    user: root
     volumes:
       - ./monitoring/grafana-datasources.yaml:/etc/grafana/provisioning/datasources/datasources.yaml
     environment:
