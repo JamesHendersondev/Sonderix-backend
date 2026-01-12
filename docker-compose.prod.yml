@@ -18,11 +18,16 @@ services:
       - '3000:3000'
     env_file:
       - .env.production
+    environment:
+      # Tell the Node.js app to send traces to the 'jaeger' container, not localhost
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://jaeger:4318/v1/traces
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
+      jaeger:
+        condition: service_started
     healthcheck:
       test:
         [
@@ -88,7 +93,7 @@ services:
       - 'max_wal_size=4GB'
 
   redis:
-    image: redis:7-alpine
+    image: redis:alpine
     container_name: sonderix-redis-prod
     restart: always
     volumes:
@@ -119,6 +124,7 @@ services:
     ports:
       - '16686:16686'
       - '4318:4318'
+      - '4317:4317'
     environment:
       - COLLECTOR_OTLP_ENABLED=true
       - SPAN_STORAGE_TYPE=badger
