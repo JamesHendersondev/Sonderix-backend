@@ -3,12 +3,10 @@ import { loadEnvFile } from '@/config/envLoader';
 loadEnvFile();
 
 import { getNodeAutoInstrumentations } from '@opentelemetry/auto-instrumentations-node';
+import { OTLPMetricExporter } from '@opentelemetry/exporter-metrics-otlp-http';
 import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-http';
 import { resourceFromAttributes } from '@opentelemetry/resources';
-import {
-  ConsoleMetricExporter,
-  PeriodicExportingMetricReader,
-} from '@opentelemetry/sdk-metrics';
+import { PeriodicExportingMetricReader } from '@opentelemetry/sdk-metrics';
 import { NodeSDK } from '@opentelemetry/sdk-node';
 import { ConsoleSpanExporter } from '@opentelemetry/sdk-trace-node';
 import {
@@ -21,6 +19,7 @@ const otlpHeaders = process.env.OTEL_EXPORTER_OTLP_HEADERS;
 
 const parseHeaders = (headerStr: string): Record<string, string> => {
   const headers: Record<string, string> = {};
+  if (!headerStr) return headers;
   headerStr.split(',').forEach((pair) => {
     const [key, value] = pair.split('=');
     if (key && value) headers[key.trim()] = value.trim();
@@ -51,7 +50,12 @@ const sdk = new (NodeSDK as unknown as new (options: unknown) => {
   metricReader: new (PeriodicExportingMetricReader as unknown as new (
     options: unknown
   ) => never)({
-    exporter: new (ConsoleMetricExporter as unknown as new () => never)(),
+    exporter: new (OTLPMetricExporter as unknown as new (
+      options: unknown
+    ) => never)({
+      url: otlpEndpoint?.replace('/v1/traces', '/v1/metrics'),
+      headers: otlpHeaders ? parseHeaders(otlpHeaders) : undefined,
+    }),
   }),
   instrumentations: [
     getNodeAutoInstrumentations({
