@@ -108,7 +108,35 @@ describe('rateLimiterMiddleware', () => {
   });
 
   afterAll(() => {
-    Object.assign(process.env, originalEnv);
+    if (originalEnv.NODE_ENV === undefined) {
+      delete process.env.NODE_ENV;
+    } else {
+      process.env.NODE_ENV = originalEnv.NODE_ENV;
+    }
+
+    if (originalEnv.GLOBAL_POINT === undefined) {
+      delete process.env.GLOBAL_POINT;
+    } else {
+      process.env.GLOBAL_POINT = originalEnv.GLOBAL_POINT;
+    }
+
+    if (originalEnv.AUTH_POINT === undefined) {
+      delete process.env.AUTH_POINT;
+    } else {
+      process.env.AUTH_POINT = originalEnv.AUTH_POINT;
+    }
+
+    if (originalEnv.IDENTITY_POINT === undefined) {
+      delete process.env.IDENTITY_POINT;
+    } else {
+      process.env.IDENTITY_POINT = originalEnv.IDENTITY_POINT;
+    }
+
+    if (originalEnv.SENSITIVE_POINT === undefined) {
+      delete process.env.SENSITIVE_POINT;
+    } else {
+      process.env.SENSITIVE_POINT = originalEnv.SENSITIVE_POINT;
+    }
   });
 
   beforeEach(() => {

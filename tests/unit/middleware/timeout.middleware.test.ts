@@ -77,7 +77,11 @@ describe('timeoutMiddleware - Unit Tests', () => {
   });
 
   afterAll(() => {
-    Object.assign(process.env, originalEnv);
+    if (originalEnv.REQUEST_TIMEOUT_MS === undefined) {
+      delete process.env.REQUEST_TIMEOUT_MS;
+    } else {
+      process.env.REQUEST_TIMEOUT_MS = originalEnv.REQUEST_TIMEOUT_MS;
+    }
   });
 
   beforeEach(() => {

@@ -5,12 +5,22 @@ import { sendMailWithFallback } from '@/lib/mailer';
 import type { EmailJobData } from '@/worker';
 import { emailProcessor } from '@/worker';
 
+vi.mock('bullmq', () => ({
+  Worker: vi.fn().mockImplementation(() => ({
+    on: vi.fn(),
+    close: vi.fn(),
+  })),
+}));
+
 vi.mock('@/lib/mailer', () => ({
   sendMailWithFallback: vi.fn().mockResolvedValue({ messageId: 'test-id' }),
 }));
 
 vi.mock('@/lib/logger', () => ({
   logger: {
+    info: vi.fn(),
+    error: vi.fn(),
+    warn: vi.fn(),
     child: () => ({
       info: vi.fn(),
       error: vi.fn(),
