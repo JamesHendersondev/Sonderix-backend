@@ -1,22 +1,25 @@
-FROM node:20-bookworm-slim AS builder
-WORKDIR /usr/src/app
+FROM node:20-alpine
 
-COPY package.json package-lock.json ./
-COPY prisma ./prisma
-RUN npm ci
-
-COPY . .
-RUN npm run build
-
-RUN npm prune --omit=dev
-
-FROM node:20-alpine AS production
 ENV NODE_ENV=production
 WORKDIR /usr/src/app
-COPY package.json package-lock.json ./
-COPY --from=builder --chown=node:node /usr/src/app/node_modules ./node_modules
-COPY --from=builder --chown=node:node /usr/src/app/dist ./dist
-COPY --from=builder --chown=node:node /usr/src/app/prisma/schema.prisma ./prisma/schema.prisma
+
+RUN npm install -g pnpm
+
+ENV PNPM_HOME="/pnpm"
+ENV PATH="$PNPM_HOME:$PATH"
+
+COPY --chown=node:node package.json pnpm-lock.yaml pnpm-workspace.yaml* ./
+COPY --chown=node:node prisma ./prisma
+
+RUN pnpm install --frozen-lockfile
+
+COPY --chown=node:node . .
+
+RUN HTTP_PROXY="" HTTPS_PROXY="" NO_PROXY="*" DATABASE_URL="postgresql://dummy:dummy@localhost:5432/dummy" pnpm run db:generate
+RUN pnpm run build
+
+ENV NODE_ENV=production
 USER node
 EXPOSE 3000
-CMD ["node", "dist/index.js"]
+
+CMD ["sh", "-c", "pnpm run db:migrate:deploy && pnpm start"]

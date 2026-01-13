@@ -6,6 +6,7 @@ import { container } from 'tsyringe';
 import { env } from '@/config/env';
 import { AuthController } from '@/modules/auth/auth.controller';
 import * as validateSchema from '@/modules/auth/auth.dto';
+import { JwksController } from '@/modules/auth/jwks.controller';
 import authMiddleware from '@/shared/middleware/auth.middleware';
 import idempotencyMiddleware from '@/shared/middleware/idempotency.middleware';
 import rateLimiterMiddleware from '@/shared/middleware/rate-limit.middleware';
@@ -13,6 +14,7 @@ import validate from '@/shared/middleware/validate.middleware';
 
 const router = express.Router();
 const authController = container.resolve(AuthController);
+const jwksController = container.resolve(JwksController);
 
 /**
  * @openapi
@@ -874,6 +876,49 @@ router.post(
   rateLimiterMiddleware('auth'),
   validate(validateSchema.verifyMagicLinkSchema),
   authController.verifyMagicLink.bind(authController)
+);
+
+/**
+ * @openapi
+ * /auth/.well-known/jwks.json:
+ *   get:
+ *     tags:
+ *       - Auth
+ *     summary: Retrieve JSON Web Key Set (JWKS)
+ *     description: Public endpoint to retrieve the public keys used to verify JWT signatures.
+ *     responses:
+ *       '200':
+ *         description: JWKS returned successfully.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 keys:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       kty:
+ *                         type: string
+ *                         example: RSA
+ *                       use:
+ *                         type: string
+ *                         example: sig
+ *                       kid:
+ *                         type: string
+ *                       alg:
+ *                         type: string
+ *                         example: RS256
+ *                       n:
+ *                         type: string
+ *                       e:
+ *                         type: string
+ */
+router.get(
+  '/.well-known/jwks.json',
+  rateLimiterMiddleware('global'),
+  jwksController.getJwks.bind(jwksController)
 );
 
 export default router;

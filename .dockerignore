@@ -1,0 +1,53 @@
+# Node modules
+
+node_modules/
+.pnp
+.pnp.js
+
+# Build outputs
+
+dist/
+build/
+\*.tsbuildinfo
+
+# Logs & caches
+
+logs/
+\*.log
+.npm/
+.cache/
+.eslintcache
+
+# Testing
+
+coverage/
+
+# Environment
+
+.env
+.env.test
+.env.local
+!.env.example
+!.env.production
+
+# OS / IDE
+
+.DS*Store
+.idea/
+.vscode/
+*.suo
+_.ntvs\*
+_.njsproj
+\_.sln
+\*.sw?
+
+# Misc
+
+.node_repl_history
+\*.tgz
+
+# Prisma
+
+/src/generated/prisma
+
+.git

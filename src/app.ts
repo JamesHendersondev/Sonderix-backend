@@ -29,9 +29,9 @@ import notFound from '@/shared/middleware/not-found.middleware';
 import rateLimiterMiddleware from '@/shared/middleware/rate-limit.middleware';
 import AppError from '@/shared/utils/api-error';
 
-const origin = env.CORS_ORIGIN || 'http://localhost:3000/';
+const origin = env.CORS_ORIGIN || 'http://localhost:3000';
 if (!env.CORS_ORIGIN) {
-  logger.warn('CORS_ORIGIN is not set. Defaulting to http://localhost:3000/');
+  logger.warn('CORS_ORIGIN is not set. Defaulting to http://localhost:3000');
 }
 
 const app = express();
@@ -42,7 +42,21 @@ app.use(metricsMiddleware);
 app.use(httpLogger);
 app.use(cookieParser());
 app.use(csrfProtection);
-app.use(helmet());
+app.disable('x-powered-by');
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      useDefaults: true,
+      directives: {
+        defaultSrc: ["'self'"],
+      },
+    },
+    frameguard: {
+      action: 'deny',
+    },
+    hsts: true,
+  })
+);
 app.use(cors({ origin, credentials: true }));
 app.use(passport.initialize());
 
