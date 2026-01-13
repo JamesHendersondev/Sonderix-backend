@@ -50,6 +50,9 @@ app.use(
       useDefaults: true,
       directives: {
         defaultSrc: ["'self'"],
+        imgSrc: ["'self'", 'data:'],
+        styleSrc: ["'self'", "'unsafe-inline'"],
+        scriptSrc: ["'self'"],
       },
     },
     frameguard: {
