@@ -60,7 +60,7 @@ app.use(
 );
 app.use(cors({ origin, credentials: true }));
 app.use(passport.initialize());
-app.use(timeoutMiddleware);
+app.use(timeoutMiddleware());
 
 app.post(
   `${env.DEFAULT_BASE_PATH}/billing/stripe`,

@@ -25,12 +25,9 @@ const timeoutMiddleware = (timeoutDuration: number = DEFAULT_TIMEOUT_MS) => {
         isUnExpectedError: false,
         code: ErrorCodes.GENERAL.GATEWAY_TIMEOUT.code,
       });
-      req.socket.destroy();
 
       next(error);
     };
-
-    res.setTimeout(timeoutDuration, onTimeout);
 
     timeoutId = setTimeout(onTimeout, timeoutDuration);
 

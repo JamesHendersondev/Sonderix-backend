@@ -46,7 +46,7 @@ const ErrorCodes = {
     GATEWAY_TIMEOUT: {
       code: 'GATEWAY_TIMEOUT',
       statusCode: 504,
-      message: 'Request timeout - the server took too long to respond.',
+      message: 'The server took too long to respond. Please try again.',
     },
   },
 
