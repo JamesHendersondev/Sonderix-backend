@@ -6,19 +6,58 @@ import { env } from '@/config/env';
 
 const BASE_URL = env.TEST_DEFAULT_BASE_PATH;
 
-describe('Security Headers (Helmet)', () => {
-  it('should set strict security headers', async () => {
+describe('Security Headers & Middleware', () => {
+  it('should apply specific Helmet configurations', async () => {
     const response = await request(app).get(`${BASE_URL}/healthz`);
-
     const headers = response.headers;
 
     expect(headers['content-security-policy']).toBeDefined();
     expect(headers['content-security-policy']).toContain("default-src 'self'");
+    expect(headers['content-security-policy']).toContain("object-src 'none'");
 
     expect(headers['x-frame-options']).toBe('DENY');
 
     expect(headers['strict-transport-security']).toBeDefined();
+    expect(headers['strict-transport-security']).toContain('max-age=31536000');
+    expect(headers['strict-transport-security']).toContain('includeSubDomains');
 
     expect(headers['x-powered-by']).toBeUndefined();
+  });
+
+  it('should apply standard Helmet default headers', async () => {
+    const response = await request(app).get(`${BASE_URL}/healthz`);
+    const headers = response.headers;
+
+    expect(headers['x-dns-prefetch-control']).toBe('off');
+
+    expect(headers['x-content-type-options']).toBe('nosniff');
+
+    expect(headers['x-permitted-cross-domain-policies']).toBe('none');
+
+    expect(headers['referrer-policy']).toBe('no-referrer');
+  });
+
+  it('should apply CORS headers globally', async () => {
+    const clientOrigin = 'http://localhost:3000';
+
+    const response = await request(app)
+      .get(`${BASE_URL}/healthz`)
+      .set('Origin', clientOrigin);
+
+    const headers = response.headers;
+
+    expect(headers['access-control-allow-origin']).toBe(
+      'http://localhost:3000/'
+    );
+    expect(headers['access-control-allow-credentials']).toBe('true');
+  });
+
+  it('should apply Rate Limiting headers globally', async () => {
+    const response = await request(app).get(`${BASE_URL}/healthz`);
+    const headers = response.headers;
+
+    expect(headers['ratelimit-limit']).toBeDefined();
+    expect(headers['ratelimit-remaining']).toBeDefined();
+    expect(headers['ratelimit-reset']).toBeDefined();
   });
 });
