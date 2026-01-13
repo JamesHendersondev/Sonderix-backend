@@ -10,6 +10,7 @@ import { AuditService } from '@/modules/audit/audit.service';
 import { AuthController } from '@/modules/auth/auth.controller';
 import { AuthRepository } from '@/modules/auth/auth.repository';
 import { AuthService } from '@/modules/auth/auth.service';
+import { JwksController } from '@/modules/auth/jwks.controller';
 import { BillingController } from '@/modules/billing/billing.controller';
 import { BillingRepository } from '@/modules/billing/billing.repository';
 import { BillingService } from '@/modules/billing/billing.service';
@@ -31,6 +32,7 @@ container.registerSingleton(AuditService);
 container.registerSingleton(AuthRepository);
 container.registerSingleton(AuthService);
 container.registerSingleton(AuthController);
+container.registerSingleton(JwksController);
 
 // Users Module
 container.registerSingleton(UserRepository);
