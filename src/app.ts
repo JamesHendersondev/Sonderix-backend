@@ -42,7 +42,21 @@ app.use(metricsMiddleware);
 app.use(httpLogger);
 app.use(cookieParser());
 app.use(csrfProtection);
-app.use(helmet());
+app.disable('x-powered-by');
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      useDefaults: true,
+      directives: {
+        defaultSrc: ["'self'"],
+      },
+    },
+    frameguard: {
+      action: 'deny',
+    },
+    hsts: true,
+  })
+);
 app.use(cors({ origin, credentials: true }));
 app.use(passport.initialize());
 
