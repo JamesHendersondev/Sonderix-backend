@@ -134,16 +134,14 @@ describe('Security Headers & Middleware', () => {
   });
 
   it('should apply CORS headers globally', async () => {
-    const clientOrigin = 'http://localhost:3000';
-
     const response = await request(app)
       .get(`${BASE_URL}/healthz`)
-      .set('Origin', clientOrigin);
+      .set('Origin', 'http://localhost:3000');
 
     const headers = response.headers;
 
     expect(headers['access-control-allow-origin']).toBe(
-      'http://localhost:3000/'
+      'http://localhost:3000'
     );
     expect(headers['access-control-allow-credentials']).toBe('true');
   });
