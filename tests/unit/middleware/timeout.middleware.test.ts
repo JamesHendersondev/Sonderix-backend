@@ -136,4 +136,89 @@ describe('timeoutMiddleware - Unit Tests', () => {
     expect(destroyMock).toHaveBeenCalledOnce();
     expect(next).not.toHaveBeenCalled();
   });
+
+  it('should clear timeout when response finishes early', () => {
+    const req = makeReq();
+    const res = makeRes();
+    const next = vi.fn();
+
+    const middleware = timeoutMiddleware();
+    middleware(req, res as unknown as Response, next);
+
+    next.mockClear();
+
+    res._eventListeners.finish();
+
+    vi.advanceTimersByTime(101);
+
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  it('should clear timeout when connection closes early', () => {
+    const req = makeReq();
+    const res = makeRes();
+    const next = vi.fn();
+
+    const middleware = timeoutMiddleware();
+    middleware(req, res as unknown as Response, next);
+
+    next.mockClear();
+
+    res._eventListeners.close();
+
+    vi.advanceTimersByTime(101);
+
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  it('should clear timeout when response errors early', () => {
+    const req = makeReq();
+    const res = makeRes();
+    const next = vi.fn();
+
+    const middleware = timeoutMiddleware();
+    middleware(req, res as unknown as Response, next);
+
+    next.mockClear();
+
+    res._eventListeners.error();
+
+    vi.advanceTimersByTime(101);
+
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  it('should register event listeners for finish, close, and error', () => {
+    const req = makeReq();
+    const res = makeRes();
+    const next = vi.fn();
+
+    const middleware = timeoutMiddleware();
+    middleware(req, res as unknown as Response, next);
+
+    expect(res.on).toHaveBeenCalledWith('finish', expect.any(Function));
+    expect(res.on).toHaveBeenCalledWith('close', expect.any(Function));
+    expect(res.on).toHaveBeenCalledWith('error', expect.any(Function));
+  });
+
+  it('should not trigger timeout multiple times', () => {
+    const req = makeReq();
+    const res = makeRes();
+    const next = vi.fn();
+
+    const middleware = timeoutMiddleware();
+    middleware(req, res as unknown as Response, next);
+
+    next.mockClear();
+
+    vi.advanceTimersByTime(101);
+    expect(next).toHaveBeenCalledOnce();
+
+    next.mockClear();
+
+    res._eventListeners.finish();
+    vi.advanceTimersByTime(100);
+
+    expect(next).not.toHaveBeenCalled();
+  });
 });
