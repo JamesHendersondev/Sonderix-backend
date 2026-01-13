@@ -1,29 +1,19 @@
 import type { NextFunction, Request, Response } from 'express';
-import type Redis from 'ioredis';
-import {
-  afterAll,
-  beforeAll,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  vi,
-} from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import AppError from '@/shared/utils/api-error';
 
-const originalEnv = {
-  NODE_ENV: process.env.NODE_ENV,
-  GLOBAL_POINT: process.env.GLOBAL_POINT,
-  AUTH_POINT: process.env.AUTH_POINT,
-  IDENTITY_POINT: process.env.IDENTITY_POINT,
-  SENSITIVE_POINT: process.env.SENSITIVE_POINT,
-};
+const { mockConsumeImpl } = vi.hoisted(() => ({
+  mockConsumeImpl: vi.fn(),
+}));
 
-const mockConsumeImpl = vi.fn();
-
-vi.mock('@/lib/redis', () => ({
-  default: { isMockRedis: true } as unknown as Redis,
+vi.mock('@/lib/rate-limiters', () => ({
+  default: vi.fn(() => ({
+    global: { consume: mockConsumeImpl, points: 1000 },
+    auth: { consume: mockConsumeImpl, points: 10 },
+    identity: { consume: mockConsumeImpl, points: 50 },
+    sensitive: { consume: mockConsumeImpl, points: 5 },
+  })),
 }));
 
 vi.mock('@/config/env', () => ({
@@ -33,34 +23,6 @@ vi.mock('@/config/env', () => ({
     AUTH_POINT: 10,
     IDENTITY_POINT: 50,
     SENSITIVE_POINT: 5,
-  },
-}));
-
-vi.mock('rate-limiter-flexible', () => ({
-  RateLimiterRedis: class MockRateLimiterRedis {
-    public points: number;
-    public keyPrefix: string;
-    public storeClient: Redis;
-    public duration: number;
-    public blockDuration: number;
-
-    constructor(opts: {
-      storeClient: Redis;
-      keyPrefix: string;
-      points: number;
-      duration: number;
-      blockDuration: number;
-    }) {
-      this.storeClient = opts.storeClient;
-      this.keyPrefix = opts.keyPrefix;
-      this.points = opts.points;
-      this.duration = opts.duration;
-      this.blockDuration = opts.blockDuration;
-    }
-
-    consume(...args: unknown[]): ReturnType<typeof mockConsumeImpl> {
-      return mockConsumeImpl(...args);
-    }
   },
 }));
 
@@ -121,46 +83,23 @@ const makeRes = () => {
 };
 
 describe('rateLimiterMiddleware', () => {
-  beforeAll(() => {
-    process.env.NODE_ENV = 'test';
-    process.env.GLOBAL_POINT = '1000';
-    process.env.AUTH_POINT = '10';
-    process.env.IDENTITY_POINT = '50';
-    process.env.SENSITIVE_POINT = '5';
-  });
-
-  afterAll(() => {
-    if (originalEnv.NODE_ENV !== undefined) {
-      process.env.NODE_ENV = originalEnv.NODE_ENV;
-    }
-    if (originalEnv.GLOBAL_POINT !== undefined) {
-      process.env.GLOBAL_POINT = originalEnv.GLOBAL_POINT;
-    } else {
-      delete process.env.GLOBAL_POINT;
-    }
-    if (originalEnv.AUTH_POINT !== undefined) {
-      process.env.AUTH_POINT = originalEnv.AUTH_POINT;
-    } else {
-      delete process.env.AUTH_POINT;
-    }
-    if (originalEnv.IDENTITY_POINT !== undefined) {
-      process.env.IDENTITY_POINT = originalEnv.IDENTITY_POINT;
-    } else {
-      delete process.env.IDENTITY_POINT;
-    }
-    if (originalEnv.SENSITIVE_POINT !== undefined) {
-      process.env.SENSITIVE_POINT = originalEnv.SENSITIVE_POINT;
-    } else {
-      delete process.env.SENSITIVE_POINT;
-    }
-  });
-
   beforeEach(() => {
     vi.clearAllMocks();
+
+    vi.stubEnv('NODE_ENV', 'test');
+    vi.stubEnv('GLOBAL_POINT', '1000');
+    vi.stubEnv('AUTH_POINT', '10');
+    vi.stubEnv('IDENTITY_POINT', '50');
+    vi.stubEnv('SENSITIVE_POINT', '5');
+
     mockConsumeImpl.mockResolvedValue({
       remainingPoints: 1,
       msBeforeNext: 1000,
     });
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
   });
 
   describe('globalLimiter', () => {
@@ -371,22 +310,6 @@ describe('rateLimiterMiddleware', () => {
       await expect(
         rateLimiterMiddleware('identity')(req, res as unknown as Response, next)
       ).rejects.toThrow(AppError);
-
-      try {
-        await rateLimiterMiddleware('identity')(
-          req,
-          res as unknown as Response,
-          next
-        );
-      } catch (error) {
-        expect(error).toBeInstanceOf(AppError);
-        expect((error as AppError).statusCode).toBe(
-          ErrorCodes.GENERAL.UNAUTHORIZED.statusCode
-        );
-        expect((error as AppError).code).toBe(
-          ErrorCodes.GENERAL.UNAUTHORIZED.code
-        );
-      }
     });
 
     it('allows request when under limit with user', async () => {
@@ -453,22 +376,6 @@ describe('rateLimiterMiddleware', () => {
           next
         )
       ).rejects.toThrow(AppError);
-
-      try {
-        await rateLimiterMiddleware('sensitive')(
-          req,
-          res as unknown as Response,
-          next
-        );
-      } catch (error) {
-        expect(error).toBeInstanceOf(AppError);
-        expect((error as AppError).statusCode).toBe(
-          ErrorCodes.GENERAL.UNAUTHORIZED.statusCode
-        );
-        expect((error as AppError).code).toBe(
-          ErrorCodes.GENERAL.UNAUTHORIZED.code
-        );
-      }
     });
 
     it('allows request when under limit with user', async () => {

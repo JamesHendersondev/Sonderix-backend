@@ -1,9 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
-import type { RateLimiterRes } from 'rate-limiter-flexible';
-import { RateLimiterRedis } from 'rate-limiter-flexible';
+import type { RateLimiterRedis, RateLimiterRes } from 'rate-limiter-flexible';
 
-import { env } from '@/config/env';
-import redis from '@/lib/redis';
+import limiters from '@/lib/rate-limiters';
 import ErrorCodes from '@/shared/constants/error-codes';
 import AppError from '@/shared/utils/api-error';
 
@@ -43,72 +41,24 @@ const rateLimiterMiddleware = (
       }
     }
 
-    const globalLimiterPoint =
-      env.NODE_ENV === 'test' && process.env.GLOBAL_POINT !== undefined
-        ? process.env.GLOBAL_POINT
-        : env.GLOBAL_POINT;
-    const authLimiterPoint =
-      env.NODE_ENV === 'test' && process.env.AUTH_POINT !== undefined
-        ? process.env.AUTH_POINT
-        : env.AUTH_POINT;
-    const identityLimiterPoint =
-      env.NODE_ENV === 'test' && process.env.IDENTITY_POINT !== undefined
-        ? process.env.IDENTITY_POINT
-        : env.IDENTITY_POINT;
-    const sensitiveLimiterPoint =
-      env.NODE_ENV === 'test' && process.env.SENSITIVE_POINT !== undefined
-        ? process.env.SENSITIVE_POINT
-        : env.SENSITIVE_POINT;
-
-    const globalLimiter = new RateLimiterRedis({
-      storeClient: redis,
-      keyPrefix: 'global_tier',
-      points: Number(globalLimiterPoint),
-      duration: 15 * 60,
-      blockDuration: 0,
-    });
-
-    const authLimiter = new RateLimiterRedis({
-      storeClient: redis,
-      keyPrefix: 'auth_tier',
-      points: Number(authLimiterPoint),
-      duration: 15 * 60,
-      blockDuration: 15 * 60,
-    });
-
-    const identityLimiter = new RateLimiterRedis({
-      storeClient: redis,
-      keyPrefix: 'identity_tier',
-      points: Number(identityLimiterPoint),
-      duration: 15 * 60,
-      blockDuration: 0,
-    });
-
-    const sensitiveLimiter = new RateLimiterRedis({
-      storeClient: redis,
-      keyPrefix: 'sensitive_tier',
-      points: Number(sensitiveLimiterPoint),
-      duration: 15 * 60,
-      blockDuration: 15 * 60,
-    });
-
     let _limiter: RateLimiterRedis;
+    const limiter = limiters();
 
     switch (limiterType) {
       case 'global':
-        _limiter = globalLimiter;
+        _limiter = limiter.global;
         break;
       case 'auth':
-        _limiter = authLimiter;
+        _limiter = limiter.auth;
         break;
       case 'identity':
-        _limiter = identityLimiter;
+        _limiter = limiter.identity;
         break;
       case 'sensitive':
-        _limiter = sensitiveLimiter;
+        _limiter = limiter.sensitive;
         break;
       default:
-        _limiter = globalLimiter;
+        _limiter = limiter.global;
     }
 
     try {

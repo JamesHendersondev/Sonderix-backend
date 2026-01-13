@@ -5,19 +5,23 @@ import redis from '@/lib/redis';
 
 const IDEMPOTENCY_TTL = 86_400;
 
+interface CachedResponse {
+  status: number;
+  body: unknown;
+  headers: Record<string, string | string[]>;
+}
+
 const idempotencyMiddleware = async (
   req: Request,
   res: Response,
   next: NextFunction
 ) => {
   const idempotencyKey = req.get('Idempotency-Key');
-
   if (!idempotencyKey) {
     return next();
   }
 
   const path = req.originalUrl.split('?')[0];
-
   const user = req.user as { userId: string } | undefined;
   let identifier = user?.userId;
 
@@ -31,12 +35,14 @@ const idempotencyMiddleware = async (
 
   try {
     const cachedResponse = await redis.get(key);
-
     if (cachedResponse) {
-      const { status, body } = JSON.parse(cachedResponse) as {
-        status: number;
-        body: unknown;
-      };
+      const { status, body, headers } = JSON.parse(
+        cachedResponse
+      ) as CachedResponse;
+
+      for (const [headerName, headerValue] of Object.entries(headers)) {
+        res.set(headerName, headerValue);
+      }
 
       res.set('X-Cache', 'HIT');
       return res.status(status).json(body);
@@ -46,19 +52,22 @@ const idempotencyMiddleware = async (
   }
 
   const originalJson = res.json.bind(res);
-
   res.json = (body: unknown) => {
     if (res.statusCode >= 200 && res.statusCode < 500) {
-      const cacheValue = JSON.stringify({
+      const headers = res.getHeaders();
+
+      const cacheValue: CachedResponse = {
         status: res.statusCode,
         body,
-      });
+        headers: headers as Record<string, string | string[]>,
+      };
 
-      redis.setex(key, IDEMPOTENCY_TTL, cacheValue).catch((err: unknown) => {
-        logger.error({ err, key }, 'Failed to cache idempotent response');
-      });
+      redis
+        .setex(key, IDEMPOTENCY_TTL, JSON.stringify(cacheValue))
+        .catch((err: unknown) => {
+          logger.error({ err, key }, 'Failed to cache idempotent response');
+        });
     }
-
     return originalJson(body);
   };
 

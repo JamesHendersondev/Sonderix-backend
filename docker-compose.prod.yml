@@ -1,4 +1,20 @@
 services:
+  migration:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: sonderix-backend:latest
+    container_name: sonderix-migration-prod
+    restart: no
+    env_file:
+      - .env.production
+    command: npx prisma migrate deploy
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - sonderix-network
+
   api:
     build:
       context: .
@@ -18,7 +34,10 @@ services:
       - '3000:3000'
     env_file:
       - .env.production
+    command: node dist/index.js
     depends_on:
+      migration:
+        condition: service_completed_successfully
       postgres:
         condition: service_healthy
       redis:
@@ -39,6 +58,26 @@ services:
       timeout: 5s
       retries: 3
       start_period: 10s
+    networks:
+      - sonderix-network
+
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: sonderix-backend:latest
+    container_name: sonderix-worker-prod
+    restart: always
+    env_file:
+      - .env.production
+    command: node dist/worker.js
+    depends_on:
+      migration:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
     networks:
       - sonderix-network
 

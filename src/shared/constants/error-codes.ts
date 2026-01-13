@@ -43,6 +43,11 @@ const ErrorCodes = {
       statusCode: 429,
       message: 'Too many requests. Please try again in a few minutes.',
     },
+    GATEWAY_TIMEOUT: {
+      code: 'GATEWAY_TIMEOUT',
+      statusCode: 504,
+      message: 'The server took too long to respond. Please try again.',
+    },
   },
 
   /**

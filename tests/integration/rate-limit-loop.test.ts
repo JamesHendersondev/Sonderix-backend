@@ -2,24 +2,11 @@ import type { Response } from 'supertest';
 import request from 'supertest';
 import createTestAccount, { makeRegisterBody } from 'tests/helpers/auth.helper';
 import validateResponse from 'tests/utils/responseValidate';
-import {
-  afterAll,
-  afterEach,
-  beforeAll,
-  beforeEach,
-  describe,
-  expect,
-  it,
-} from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import app from '@/app';
 import { env } from '@/config/env';
 import redis from '@/lib/redis';
-
-const originalGlobalPoint = process.env.GLOBAL_POINT;
-const originalAuthPoint = process.env.AUTH_POINT;
-const originalIdentityPoint = process.env.IDENTITY_POINT;
-const originalSensitivePoint = process.env.SENSITIVE_POINT;
 
 const BASE_URL = env.TEST_DEFAULT_BASE_PATH;
 
@@ -30,14 +17,12 @@ const rateLimitHeadersCheck = (response: Response) => {
 };
 
 describe('Rate Limiting', () => {
-  beforeAll(() => {
-    process.env.GLOBAL_POINT = '6';
-    process.env.AUTH_POINT = '15';
-    process.env.IDENTITY_POINT = '4';
-    process.env.SENSITIVE_POINT = '3';
-  });
-
   beforeEach(async () => {
+    vi.stubEnv('GLOBAL_POINT', '6');
+    vi.stubEnv('AUTH_POINT', '15');
+    vi.stubEnv('IDENTITY_POINT', '4');
+    vi.stubEnv('SENSITIVE_POINT', '3');
+
     if (redis.status === 'ready') {
       const keys = await redis.keys('*_tier:*');
       if (keys.length > 0) {
@@ -47,37 +32,13 @@ describe('Rate Limiting', () => {
   });
 
   afterEach(async () => {
+    vi.unstubAllEnvs();
+
     if (redis.status === 'ready') {
       const keys = await redis.keys('*_tier:*');
       if (keys.length > 0) {
         await redis.del(...keys);
       }
-    }
-  });
-
-  afterAll(() => {
-    if (originalGlobalPoint !== undefined) {
-      process.env.GLOBAL_POINT = originalGlobalPoint;
-    } else {
-      delete process.env.GLOBAL_POINT;
-    }
-
-    if (originalAuthPoint !== undefined) {
-      process.env.AUTH_POINT = originalAuthPoint;
-    } else {
-      delete process.env.AUTH_POINT;
-    }
-
-    if (originalIdentityPoint !== undefined) {
-      process.env.IDENTITY_POINT = originalIdentityPoint;
-    } else {
-      delete process.env.IDENTITY_POINT;
-    }
-
-    if (originalSensitivePoint !== undefined) {
-      process.env.SENSITIVE_POINT = originalSensitivePoint;
-    } else {
-      delete process.env.SENSITIVE_POINT;
     }
   });
 

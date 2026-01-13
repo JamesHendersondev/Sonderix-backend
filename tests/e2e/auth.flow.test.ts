@@ -4,7 +4,7 @@ import { authenticator } from 'otplib';
 import type { Response } from 'supertest';
 import request from 'supertest';
 import getToken from 'tests/utils/emailQueue.utils';
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import app from '@/app';
 
@@ -27,6 +27,15 @@ import {
   upsertUserAuthenticator,
 } from '../utils/database.utils';
 import validateResponse from '../utils/responseValidate';
+
+beforeAll(() => {
+  vi.stubEnv('AUTH_POINT', '100');
+  vi.stubEnv('GLOBAL_POINT', '100');
+});
+
+afterAll(() => {
+  vi.unstubAllEnvs();
+});
 
 describe('Auth registration | POST /register', () => {
   it('should register a new user successfully with valid data', async () => {

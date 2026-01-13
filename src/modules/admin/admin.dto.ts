@@ -19,6 +19,7 @@ import { firstOrPrimitive } from '@/shared/utils/dto.util';
  *         limit:
  *           type: integer
  *           minimum: 1
+ *           maximum: 100
  *           default: 10
  *           description: Max number of results per page.
  *         role:
@@ -74,7 +75,11 @@ const userQuerySchema = z.object({
     limit: z
       .preprocess(
         (v) => firstOrPrimitive(v, 'number'),
-        z.coerce.number().int().positive()
+        z.coerce
+          .number()
+          .int()
+          .positive()
+          .max(100, { message: 'Limit cannot exceed 100 items per page' })
       )
       .default(10),
     role: z.preprocess(

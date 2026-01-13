@@ -363,4 +363,31 @@ describe('Admin Advanced Querying', () => {
 
     expect(firstDate).toBeGreaterThan(lastDate);
   });
+
+  it('should reject requests with limit exceeding 100', async () => {
+    const admin = await createTestAccount('ADMIN');
+
+    const res = await request(app)
+      .get(`${BASE_URL}/admin/users`)
+      .query({ limit: 150 })
+      .set('Authorization', `Bearer ${admin.accessToken}`)
+      .set('Cookie', admin.refreshTokenCookie);
+
+    validateResponse(res, 'E-VALIDATION.VALIDATION_ERROR', {
+      message: 'Validation error: Limit cannot exceed 100 items per page',
+    });
+  });
+
+  it('should accept requests with limit at the maximum of 100', async () => {
+    const admin = await createTestAccount('ADMIN');
+
+    const res = await request(app)
+      .get(`${BASE_URL}/admin/users`)
+      .query({ limit: 100 })
+      .set('Authorization', `Bearer ${admin.accessToken}`)
+      .set('Cookie', admin.refreshTokenCookie);
+
+    validateResponse(res, 'S-ADMIN.USERS_LISTED');
+    expect(res.body.data.data.length).toBeLessThanOrEqual(100);
+  });
 });
