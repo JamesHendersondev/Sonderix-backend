@@ -42,7 +42,9 @@ vi.mock('@/shared/utils/api-error', () => ({
   },
 }));
 
+import ErrorCodes from '@/shared/constants/error-codes';
 import timeoutMiddleware from '@/shared/middleware/timeout.middleware';
+import AppError from '@/shared/utils/api-error';
 
 const makeReq = (partial?: {
   socket?: { destroy: ReturnType<typeof vi.fn> };
@@ -97,5 +99,41 @@ describe('timeoutMiddleware - Unit Tests', () => {
 
     expect(next).toHaveBeenCalledOnce();
     expect(next).toHaveBeenCalledWith();
+  });
+
+  it('should trigger timeout error when request exceeds timeout duration', () => {
+    const req = makeReq();
+    const res = makeRes();
+    const next = vi.fn();
+
+    const middleware = timeoutMiddleware();
+    middleware(req, res as unknown as Response, next);
+
+    next.mockClear();
+
+    vi.advanceTimersByTime(101);
+
+    expect(next).toHaveBeenCalledOnce();
+    const errorArg = next.mock.calls[0][0] as AppError;
+    expect(errorArg).toBeInstanceOf(AppError);
+    expect(errorArg.statusCode).toBe(504);
+    expect(errorArg.code).toBe(ErrorCodes.GENERAL.GATEWAY_TIMEOUT.code);
+  });
+
+  it('should destroy socket if headers already sent on timeout', () => {
+    const destroyMock = vi.fn();
+    const req = makeReq({ socket: { destroy: destroyMock } });
+    const res = makeRes();
+    res.headersSent = true;
+    const next = vi.fn();
+
+    const middleware = timeoutMiddleware();
+    middleware(req, res as unknown as Response, next);
+
+    next.mockClear();
+    vi.advanceTimersByTime(101);
+
+    expect(destroyMock).toHaveBeenCalledOnce();
+    expect(next).not.toHaveBeenCalled();
   });
 });
