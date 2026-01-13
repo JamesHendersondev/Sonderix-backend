@@ -81,7 +81,6 @@ describe('AuthService - Social Login', () => {
     status: 'ACTIVE',
   } as User;
 
-  // Helper type for the complex return type of findFullUser
   type FullUser = Awaited<ReturnType<UserRepository['findFullUser']>>;
 
   it('should log in an existing linked user', async () => {
@@ -132,8 +131,8 @@ describe('AuthService - Social Login', () => {
   it('should create new user and link account if user does not exist', async () => {
     vi.mocked(mockAuthRepository.findUserByProvider).mockResolvedValue(null);
     vi.mocked(mockUserRepository.findFullUser)
-      .mockResolvedValueOnce(null) // First check by email returns null
-      .mockResolvedValueOnce(mockUser as unknown as FullUser); // Second check after creation returns user
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(mockUser as unknown as FullUser);
 
     vi.mocked(mockUserRepository.createUser).mockResolvedValue({
       id: 'user-123',

@@ -283,7 +283,6 @@ class AuthService extends BaseService {
     };
   }
 
-  // ... rest of the methods
   async loginOut(userId: string, sessionId: string): Promise<void> {
     const session = await this.authRepository.findSessionBySessionId(sessionId);
     if (!session || session.userId !== userId) {
@@ -861,7 +860,6 @@ class AuthService extends BaseService {
           emailVerified: new Date(),
         });
 
-        // We need the full user object for subsequent operations
         const fullNewUser = await this.userRepository.findFullUser({
           userId: newUser.id,
         });

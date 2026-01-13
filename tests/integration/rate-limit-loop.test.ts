@@ -32,7 +32,6 @@ describe('Rate Limiting', () => {
   });
 
   afterEach(async () => {
-    // Restore environment variables
     vi.unstubAllEnvs();
 
     if (redis.status === 'ready') {
