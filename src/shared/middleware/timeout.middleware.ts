@@ -1,11 +1,10 @@
 import type { NextFunction, Request, Response } from 'express';
 
+import { env } from '@/config/env';
 import ErrorCodes from '@/shared/constants/error-codes';
 import AppError from '@/shared/utils/api-error';
 
-const DEFAULT_TIMEOUT_MS = 20000;
-
-const timeoutMiddleware = (timeoutDuration: number = DEFAULT_TIMEOUT_MS) => {
+const timeoutMiddleware = () => {
   return (req: Request, res: Response, next: NextFunction): void => {
     let timeoutId: NodeJS.Timeout | null = null;
     let timeoutTriggered = false;
@@ -29,7 +28,7 @@ const timeoutMiddleware = (timeoutDuration: number = DEFAULT_TIMEOUT_MS) => {
       next(error);
     };
 
-    timeoutId = setTimeout(onTimeout, timeoutDuration);
+    timeoutId = setTimeout(onTimeout, env.REQUEST_TIMEOUT_MS);
 
     const cleanup = (): void => {
       if (timeoutId && !timeoutTriggered) {
@@ -39,9 +38,7 @@ const timeoutMiddleware = (timeoutDuration: number = DEFAULT_TIMEOUT_MS) => {
     };
 
     res.on('finish', cleanup);
-
     res.on('close', cleanup);
-
     res.on('error', cleanup);
 
     next();
@@ -49,5 +46,3 @@ const timeoutMiddleware = (timeoutDuration: number = DEFAULT_TIMEOUT_MS) => {
 };
 
 export default timeoutMiddleware;
-
-export { DEFAULT_TIMEOUT_MS };
