@@ -1,27 +1,11 @@
 import type { NextFunction, Request, Response } from 'express';
-import {
-  afterAll,
-  beforeAll,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  vi,
-} from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import AppError from '@/shared/utils/api-error';
 
 const { mockConsumeImpl } = vi.hoisted(() => ({
   mockConsumeImpl: vi.fn(),
 }));
-
-const originalEnv = {
-  NODE_ENV: process.env.NODE_ENV,
-  GLOBAL_POINT: process.env.GLOBAL_POINT,
-  AUTH_POINT: process.env.AUTH_POINT,
-  IDENTITY_POINT: process.env.IDENTITY_POINT,
-  SENSITIVE_POINT: process.env.SENSITIVE_POINT,
-};
 
 vi.mock('@/lib/rate-limiters', () => ({
   default: vi.fn(() => ({
@@ -99,52 +83,23 @@ const makeRes = () => {
 };
 
 describe('rateLimiterMiddleware', () => {
-  beforeAll(() => {
-    process.env.NODE_ENV = 'test';
-    process.env.GLOBAL_POINT = '1000';
-    process.env.AUTH_POINT = '10';
-    process.env.IDENTITY_POINT = '50';
-    process.env.SENSITIVE_POINT = '5';
-  });
-
-  afterAll(() => {
-    if (originalEnv.NODE_ENV === undefined) {
-      delete process.env.NODE_ENV;
-    } else {
-      process.env.NODE_ENV = originalEnv.NODE_ENV;
-    }
-
-    if (originalEnv.GLOBAL_POINT === undefined) {
-      delete process.env.GLOBAL_POINT;
-    } else {
-      process.env.GLOBAL_POINT = originalEnv.GLOBAL_POINT;
-    }
-
-    if (originalEnv.AUTH_POINT === undefined) {
-      delete process.env.AUTH_POINT;
-    } else {
-      process.env.AUTH_POINT = originalEnv.AUTH_POINT;
-    }
-
-    if (originalEnv.IDENTITY_POINT === undefined) {
-      delete process.env.IDENTITY_POINT;
-    } else {
-      process.env.IDENTITY_POINT = originalEnv.IDENTITY_POINT;
-    }
-
-    if (originalEnv.SENSITIVE_POINT === undefined) {
-      delete process.env.SENSITIVE_POINT;
-    } else {
-      process.env.SENSITIVE_POINT = originalEnv.SENSITIVE_POINT;
-    }
-  });
-
   beforeEach(() => {
     vi.clearAllMocks();
+
+    vi.stubEnv('NODE_ENV', 'test');
+    vi.stubEnv('GLOBAL_POINT', '1000');
+    vi.stubEnv('AUTH_POINT', '10');
+    vi.stubEnv('IDENTITY_POINT', '50');
+    vi.stubEnv('SENSITIVE_POINT', '5');
+
     mockConsumeImpl.mockResolvedValue({
       remainingPoints: 1,
       msBeforeNext: 1000,
     });
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
   });
 
   describe('globalLimiter', () => {
