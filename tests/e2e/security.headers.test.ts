@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unsafe-assignment */
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 
@@ -5,6 +6,29 @@ import app from '@/app';
 import { env } from '@/config/env';
 
 const BASE_URL = env.TEST_DEFAULT_BASE_PATH;
+
+describe('JWKS Endpoint', () => {
+  it('should return a valid JWKS response', async () => {
+    const res = await request(app).get(
+      `${BASE_URL}/auth/.well-known/jwks.json`
+    );
+
+    expect(res.status).toBe(200);
+    expect(res.body).toHaveProperty('keys');
+    expect(Array.isArray(res.body.keys)).toBe(true);
+    expect(res.body.keys.length).toBeGreaterThan(0);
+
+    const key = res.body.keys[0];
+
+    // Verify standard JWK properties
+    expect(key).toHaveProperty('kty', 'RSA');
+    expect(key).toHaveProperty('use', 'sig');
+    expect(key).toHaveProperty('alg', env.JWT_ALG);
+    expect(key).toHaveProperty('kid', env.JWT_KID);
+    expect(key).toHaveProperty('n');
+    expect(key).toHaveProperty('e');
+  });
+});
 
 describe('Security Headers & Middleware', () => {
   it('should apply specific Helmet configurations', async () => {
