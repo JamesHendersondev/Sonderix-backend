@@ -51,6 +51,6 @@ const timeoutMiddleware = (timeoutDuration: number = DEFAULT_TIMEOUT_MS) => {
   };
 };
 
-export const timeout = timeoutMiddleware();
+export default timeoutMiddleware;
 
 export { DEFAULT_TIMEOUT_MS };

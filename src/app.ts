@@ -27,6 +27,7 @@ import { csrfProtection } from '@/shared/middleware/csrf.middleware';
 import errorMiddleware from '@/shared/middleware/error.middleware';
 import notFound from '@/shared/middleware/not-found.middleware';
 import rateLimiterMiddleware from '@/shared/middleware/rate-limit.middleware';
+import timeoutMiddleware from '@/shared/middleware/timeout.middleware';
 import AppError from '@/shared/utils/api-error';
 
 const origin = env.CORS_ORIGIN || 'http://localhost:3000';
@@ -59,6 +60,7 @@ app.use(
 );
 app.use(cors({ origin, credentials: true }));
 app.use(passport.initialize());
+app.use(timeoutMiddleware);
 
 app.post(
   `${env.DEFAULT_BASE_PATH}/billing/stripe`,
