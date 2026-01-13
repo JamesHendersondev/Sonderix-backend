@@ -1,4 +1,8 @@
+import { createPublicKey } from 'node:crypto';
+
+import jwt from 'jsonwebtoken';
 import request from 'supertest';
+import createTestAccount from 'tests/helpers/auth.helper';
 import { describe, expect, it } from 'vitest';
 
 import app from '@/app';
@@ -19,11 +23,13 @@ interface JwksResponse {
   keys: Jwk[];
 }
 
-describe('JWKS Endpoint', () => {
-  it('should return a valid JWKS response', async () => {
+describe('JWKS & Identity Provider Flow', () => {
+  it('should return a valid, standard-compliant JWKS response', async () => {
     const res = await request(app).get(
       `${BASE_URL}/auth/.well-known/jwks.json`
     );
+
+    expect(res.status).toBe(200);
 
     const body = res.body as JwksResponse;
 
@@ -34,13 +40,65 @@ describe('JWKS Endpoint', () => {
     const key = body.keys[0];
     if (!key) throw new Error('No key found in JWKS');
 
-    // Verify standard JWK properties
     expect(key.kty).toBe('RSA');
     expect(key.use).toBe('sig');
     expect(key.alg).toBe(env.JWT_ALG);
     expect(key.kid).toBe(env.JWT_KID);
     expect(key).toHaveProperty('n');
     expect(key).toHaveProperty('e');
+  });
+
+  it('should sign tokens with a kid that exists in the JWKS', async () => {
+    const user = await createTestAccount();
+
+    const decoded = jwt.decode(user.accessToken, { complete: true });
+
+    if (!decoded || typeof decoded === 'string') {
+      throw new Error('Failed to decode token');
+    }
+
+    const tokenKid = decoded.header.kid;
+    expect(tokenKid).toBeDefined();
+
+    const res = await request(app).get(
+      `${BASE_URL}/auth/.well-known/jwks.json`
+    );
+    const body = res.body as JwksResponse;
+
+    const matchingKey = body.keys.find((k) => k.kid === tokenKid);
+
+    expect(matchingKey).toBeDefined();
+    expect(matchingKey?.kid).toBe(env.JWT_KID);
+  });
+
+  it('should allow an external consumer to verify a token using ONLY the JWKS', async () => {
+    const user = await createTestAccount();
+
+    const jwksRes = await request(app).get(
+      `${BASE_URL}/auth/.well-known/jwks.json`
+    );
+    const body = jwksRes.body as JwksResponse;
+    const jwk = body.keys[0];
+
+    if (!jwk) throw new Error('No keys found');
+
+    const publicKeyObject = createPublicKey({
+      key: jwk,
+      format: 'jwk',
+    });
+    const publicKeyPem = publicKeyObject.export({
+      type: 'spki',
+      format: 'pem',
+    });
+
+    const verifiedPayload = jwt.verify(user.accessToken, publicKeyPem, {
+      algorithms: ['RS256'],
+      issuer: env.AUTH_ISSUER,
+      audience: env.AUTH_AUDIENCE,
+    });
+
+    expect(verifiedPayload).toBeDefined();
+    expect((verifiedPayload as any).role).toBe(user.role);
   });
 });
 
