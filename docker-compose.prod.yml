@@ -1,4 +1,20 @@
 services:
+  migration:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: sonderix-backend:latest
+    container_name: sonderix-migration-prod
+    restart: no
+    env_file:
+      - .env.production
+    command: npx prisma migrate deploy
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - sonderix-network
+
   api:
     build:
       context: .
@@ -19,6 +35,8 @@ services:
     env_file:
       - .env.production
     depends_on:
+      migration:
+        condition: service_completed_successfully
       postgres:
         condition: service_healthy
       redis:
