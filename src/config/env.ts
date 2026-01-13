@@ -214,7 +214,7 @@ const envSchema = z.object({
     .default('http://localhost:4318/v1/traces'),
 
   OTEL_EXPORTER_OTLP_HEADERS: z.string().optional(),
-  REQUEST_TIMEOUT_MS: z.coerce.number().default(20000),
+  REQUEST_TIMEOUT_MS: z.coerce.number().int().positive().default(20000),
 });
 
 const parsedEnv = envSchema.safeParse(process.env);
