@@ -264,8 +264,41 @@ describe('Test Suite for Billing Endpoints', () => {
   });
 
   describe('Stripe Webhook Database Side-Effects', () => {
-    // We want to test the REAL BillingService here, so we restore the prototype mock
-    // that was set in the previous describe block's beforeEach
+    it('should return 200 (graceful ignore) to Stripe if user is missing', async () => {
+      const missingCustomerId = `cus_missing_${randomUUID()}`;
+      const fakeSubscriptionId = `sub_missing_${randomUUID()}`;
+
+      const mockEvent = {
+        id: `evt_missing_${randomUUID()}`,
+        object: 'event',
+        type: 'customer.subscription.created',
+        data: {
+          object: {
+            id: fakeSubscriptionId,
+            customer: missingCustomerId,
+            status: 'active',
+            items: {
+              data: [
+                {
+                  price: { lookup_key: 'pro_plan' },
+                  current_period_end: Math.floor(Date.now() / 1000) + 3600,
+                },
+              ],
+            },
+          },
+        },
+      };
+
+      constructEventSpy.mockReturnValue(mockEvent as any);
+
+      const res = await request(app)
+        .post(`${BASE_URL}/billing/stripe`)
+        .set('stripe-signature', 'valid')
+        .send({});
+
+      expect(res.status).toBe(200);
+    });
+
     beforeEach(() => {
       vi.restoreAllMocks();
     });
