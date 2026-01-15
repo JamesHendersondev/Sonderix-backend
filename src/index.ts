@@ -5,14 +5,14 @@ import { type Server } from 'http';
 import app from '@/app';
 import { env } from '@/config/env';
 import { logger } from '@/lib/logger';
+import { startMetricsCollection } from '@/lib/metrics';
 import prisma from '@/lib/prisma';
 import emailQueue from '@/lib/queue';
 import { redisSubscriber } from '@/lib/redis-subscriber';
+import { warmSessionCache } from '@/utils/cache-warmer';
 import initialization from '@/utils/initialization';
 import terminateAlert, { shutdown } from '@/utils/shutdown';
-
-import { startMetricsCollection } from './lib/metrics';
-import { startCacheWorker } from './workers/cache-invalidation.worker';
+import { startCacheWorker } from '@/workers/cache-invalidation.worker';
 
 const main = async () => {
   try {
@@ -23,6 +23,8 @@ const main = async () => {
     const server: Server = app.listen(env.PORT, () => {
       console.log(`Server is running on http://localhost:${env.PORT}`);
       console.log(`Environment: ${env.NODE_ENV}`);
+
+      void warmSessionCache();
     });
 
     startMetricsCollection(prisma, emailQueue);
