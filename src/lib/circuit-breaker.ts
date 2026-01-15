@@ -121,6 +121,32 @@ export class RedisCircuitBreaker {
       this.client.setex(key, seconds, value)
     );
   }
+
+  public async del(...keys: string[]): Promise<number | null> {
+    if (keys.length === 0) return 0;
+    return this.execute('del', async () => this.client.del(...keys));
+  }
+
+  public async unlink(...keys: string[]): Promise<number | null> {
+    if (keys.length === 0) return 0;
+    return this.execute('unlink', async () => this.client.unlink(...keys));
+  }
+
+  public async scan(
+    cursor: string,
+    matchOption: 'MATCH',
+    pattern: string,
+    countOption: 'COUNT',
+    count: number
+  ): Promise<[string, string[]] | null> {
+    return this.execute('scan', async () =>
+      this.client.scan(cursor, matchOption, pattern, countOption, count)
+    );
+  }
+
+  public async keys(pattern: string): Promise<string[] | null> {
+    return this.execute('keys', async () => this.client.keys(pattern));
+  }
 }
 
 export const redisCircuitBreaker = new RedisCircuitBreaker(redisClient);
