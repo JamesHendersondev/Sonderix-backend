@@ -7,7 +7,6 @@ import prisma from '@/lib/prisma';
 import emailQueue from '@/lib/queue';
 import { AuditService } from '@/modules/audit/audit.service';
 import { AuditAction } from '@/modules/audit/audit.types';
-import { cacheRepository } from '@/modules/auth/auth.cache';
 import { AuthRepository } from '@/modules/auth/auth.repository';
 import type {
   RegisterUserData,
@@ -62,6 +61,7 @@ class AuthService extends BaseService {
   ) {
     super();
   }
+
   async registerUser(
     data: RegisterUserData,
     reqID: string
@@ -289,7 +289,6 @@ class AuthService extends BaseService {
       this.error('E-AUTH.SESSION_NOT_FOUND');
     }
     await this.authRepository.deleteSession(session.id);
-    await cacheRepository.clearSessionCache(session.id);
   }
 
   async verifyEmailWithToken(
@@ -444,6 +443,7 @@ class AuthService extends BaseService {
       userIdentifier: user.email,
     };
   }
+
   async resendVerificationEmail(email: string, reqID: string): Promise<void> {
     const user = await this.userGuardService.requireUser({ email: email });
 
