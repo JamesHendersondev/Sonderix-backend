@@ -1,0 +1,80 @@
+import type { Redis } from 'ioredis';
+
+import { logger } from '@/lib/logger';
+import redisClient from '@/lib/redis';
+
+enum CircuitState {
+  CLOSED,
+  OPEN,
+  HALF_OPEN,
+}
+
+interface CircuitBreakerOptions {
+  failureThreshold: number;
+  resetTimeout: number;
+}
+
+export class RedisCircuitBreaker {
+  private state: CircuitState = CircuitState.CLOSED;
+  private failureCount = 0;
+  private lastFailureTime = 0;
+  private readonly client: Redis;
+  private readonly options: CircuitBreakerOptions;
+
+  constructor(
+    client: Redis,
+    options: CircuitBreakerOptions = {
+      failureThreshold: 5,
+      resetTimeout: 10000,
+    }
+  ) {
+    this.client = client;
+    this.options = options;
+  }
+
+  private isOpen(): boolean {
+    if (this.state === CircuitState.OPEN) {
+      const now = Date.now();
+      if (now - this.lastFailureTime > this.options.resetTimeout) {
+        this.state = CircuitState.HALF_OPEN;
+        logger.info('Redis Circuit Breaker: Entering HALF_OPEN state');
+        return false;
+      }
+      return true;
+    }
+    return false;
+  }
+
+  private handleSuccess() {
+    if (this.state === CircuitState.HALF_OPEN) {
+      this.state = CircuitState.CLOSED;
+      this.failureCount = 0;
+      logger.info('Redis Circuit Breaker: Recovered to CLOSED state');
+    } else if (this.state === CircuitState.CLOSED) {
+      this.failureCount = 0;
+    }
+  }
+
+  private handleFailure(error: unknown) {
+    this.failureCount++;
+    this.lastFailureTime = Date.now();
+
+    if (this.state === CircuitState.HALF_OPEN) {
+      this.state = CircuitState.OPEN;
+      logger.warn(
+        'Redis Circuit Breaker: Probe failed, returning to OPEN state'
+      );
+    } else if (
+      this.state === CircuitState.CLOSED &&
+      this.failureCount >= this.options.failureThreshold
+    ) {
+      this.state = CircuitState.OPEN;
+      logger.error(
+        { error },
+        'Redis Circuit Breaker: Threshold exceeded, TRIPPED to OPEN state'
+      );
+    }
+  }
+}
+
+export const redisCircuitBreaker = new RedisCircuitBreaker(redisClient);
