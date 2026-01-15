@@ -29,12 +29,19 @@ describe('Caching Behavior Integration', () => {
       hashedPassword: 'hash',
     });
 
-    const cacheKey = `user:id:${user.id}`;
+    const dbUser = await prisma.user.findUnique({ where: { id: user.id } });
+    if (!dbUser) {
+      throw new Error('User was not persisted to DB!');
+    }
 
+    const cacheKey = `user:id:${user.id}`;
     const dbSpy = vi.spyOn(prisma.user, 'findUnique');
 
     const user1 = await userRepository.findFullUser({ userId: user.id });
-    expect(user1).toBeDefined();
+
+    expect(user1).not.toBeNull();
+    expect(user1?.id).toBe(user.id);
+
     expect(dbSpy).toHaveBeenCalledTimes(1);
 
     const cachedVal = await redis.get(cacheKey);
@@ -43,10 +50,10 @@ describe('Caching Behavior Integration', () => {
       throw new Error('Expected cached value to be non-null');
     expect(JSON.parse(cachedVal).id).toBe(user.id);
 
+    dbSpy.mockClear();
     const user2 = await userRepository.findFullUser({ userId: user.id });
-    expect(user2).toBeDefined();
-
-    expect(dbSpy).toHaveBeenCalledTimes(1);
+    expect(user2).not.toBeNull();
+    expect(dbSpy).not.toHaveBeenCalled();
 
     await userRepository.updateUser(user.id, { name: 'Updated' });
 
@@ -55,9 +62,9 @@ describe('Caching Behavior Integration', () => {
     const cachedValAfterUpdate = await redis.get(cacheKey);
     expect(cachedValAfterUpdate).toBeNull();
 
+    dbSpy.mockClear();
     const user3 = await userRepository.findFullUser({ userId: user.id });
     expect(user3?.name).toBe('Updated');
-
-    expect(dbSpy).toHaveBeenCalledTimes(2);
+    expect(dbSpy).toHaveBeenCalledTimes(1);
   });
 });
