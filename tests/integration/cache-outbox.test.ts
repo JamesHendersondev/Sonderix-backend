@@ -8,16 +8,26 @@ import { processInvalidationEvents } from '@/workers/cache-invalidation.worker';
 
 const userRepository = container.resolve(UserRepository);
 
+const cleanDb = async () => {
+  await prisma.cacheInvalidationEvent.deleteMany();
+
+  await prisma.session.deleteMany();
+  await prisma.authenticator.deleteMany();
+  await prisma.subscription.deleteMany();
+  await prisma.verificationToken.deleteMany();
+  await prisma.account.deleteMany();
+
+  await prisma.user.deleteMany();
+};
+
 describe('Cache Outbox Integration', () => {
   beforeEach(async () => {
-    await prisma.cacheInvalidationEvent.deleteMany();
-    await prisma.user.deleteMany();
+    await cleanDb();
     await redis.flushall();
   });
 
   afterEach(async () => {
-    await prisma.cacheInvalidationEvent.deleteMany();
-    await prisma.user.deleteMany();
+    await cleanDb();
     await redis.flushall();
   });
 

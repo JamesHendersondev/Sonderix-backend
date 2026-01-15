@@ -14,12 +14,23 @@ import { processInvalidationEvents } from '@/workers/cache-invalidation.worker';
 describe('Caching Behavior Integration', () => {
   let userRepository: UserRepository;
 
+  const cleanDb = async () => {
+    await prisma.cacheInvalidationEvent.deleteMany();
+
+    await prisma.session.deleteMany();
+    await prisma.authenticator.deleteMany();
+    await prisma.subscription.deleteMany();
+    await prisma.verificationToken.deleteMany();
+    await prisma.account.deleteMany();
+
+    await prisma.user.deleteMany();
+  };
+
   beforeEach(async () => {
     container.clearInstances();
     userRepository = container.resolve(UserRepository);
 
-    await prisma.cacheInvalidationEvent.deleteMany();
-    await prisma.user.deleteMany();
+    await cleanDb();
     if (redis.status === 'ready') {
       await redis.flushall();
     }
@@ -27,8 +38,7 @@ describe('Caching Behavior Integration', () => {
   });
 
   afterEach(async () => {
-    await prisma.cacheInvalidationEvent.deleteMany();
-    await prisma.user.deleteMany();
+    await cleanDb();
     if (redis.status === 'ready') {
       await redis.flushall();
     }
