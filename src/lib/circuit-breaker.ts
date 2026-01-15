@@ -75,6 +75,35 @@ export class RedisCircuitBreaker {
       );
     }
   }
+  private async execute<T>(
+    commandName: string,
+    operation: () => Promise<T>
+  ): Promise<T | null> {
+    if (this.isOpen()) {
+      logger.debug(
+        `Redis Circuit Breaker: Fast fail for ${commandName} (Circuit OPEN)`
+      );
+      return null;
+    }
+
+    try {
+      const result = await operation();
+      this.handleSuccess();
+      return result;
+    } catch (error) {
+      this.handleFailure(error);
+
+      logger.warn(
+        { error, command: commandName },
+        'Redis command failed, falling back'
+      );
+      return null;
+    }
+  }
+
+  public async get(key: string): Promise<string | null> {
+    return this.execute('get', async () => this.client.get(key));
+  }
 }
 
 export const redisCircuitBreaker = new RedisCircuitBreaker(redisClient);
