@@ -23,6 +23,7 @@ import { UserGuardService } from '@/modules/users/user-guard.service';
 import { UsersController } from '@/modules/users/users.controller';
 import { UserRepository } from '@/modules/users/users.repository';
 import { UserService } from '@/modules/users/users.service';
+import { CacheService } from '@/shared/services/cache.service';
 
 // Audit Module
 container.registerSingleton(AuditRepository);
@@ -62,3 +63,6 @@ container.registerSingleton(AccountController);
 // Health Module
 container.registerSingleton(HealthRepository);
 container.registerSingleton(HealthController);
+
+// Cache Module
+container.registerSingleton(CacheService);
