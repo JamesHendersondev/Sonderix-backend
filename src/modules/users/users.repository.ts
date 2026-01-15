@@ -77,6 +77,16 @@ class UserRepository extends BaseRepository {
     return [`user:id:${userId}`, `user:email:${email}`];
   }
 
+  private async invalidateUserCache(
+    userId: string,
+    email: string,
+    tx?: PrismaTransactionClient
+  ): Promise<void> {
+    const keys = this.getUserCacheKeys(userId, email);
+    await Promise.all(keys.map(async (key) => this.cacheService.delete(key)));
+    await this.invalidationRepo.createEvent(keys, tx || this.prisma);
+  }
+
   async findByStripeCustomerId(stripeCustomerId: string): Promise<User | null> {
     return this.execute('Find User by Stripe Customer ID', async () => {
       const user = await this.prisma.user.findUnique({
@@ -107,10 +117,7 @@ class UserRepository extends BaseRepository {
           data: { stripeCustomerId },
         });
 
-        await this.invalidationRepo.createEvent(
-          this.getUserCacheKeys(userId, user.email),
-          tx
-        );
+        await this.invalidateUserCache(userId, user.email, tx);
       });
     });
   }
@@ -251,36 +258,34 @@ class UserRepository extends BaseRepository {
     tx?: PrismaTransactionClient
   ): Promise<void> {
     return this.execute('Update User Password', async () => {
-      const user = await this.prisma.user.findUnique({
+      const db = tx || this.prisma;
+      const user = await db.user.findUnique({
         where: { id: userID },
         select: { email: true },
       });
 
       if (!user) return;
 
-      const performUpdate = async (db: PrismaTransactionClient) => {
-        await db.user.update({
+      const performUpdate = async (client: PrismaTransactionClient) => {
+        await client.user.update({
           where: { id: userID },
           data: { hashedPassword },
         });
 
         if (sessionId) {
-          await db.session.deleteMany({
+          await client.session.deleteMany({
             where: {
               userId: userID,
               id: { not: sessionId },
             },
           });
         } else {
-          await db.session.deleteMany({
+          await client.session.deleteMany({
             where: { userId: userID },
           });
         }
 
-        await this.invalidationRepo.createEvent(
-          this.getUserCacheKeys(userID, user.email),
-          db
-        );
+        await this.invalidateUserCache(userID, user.email, client);
       };
 
       if (tx) {
@@ -428,10 +433,7 @@ class UserRepository extends BaseRepository {
           },
         });
 
-        await this.invalidationRepo.createEvent(
-          this.getUserCacheKeys(user.id, user.email),
-          tx
-        );
+        await this.invalidateUserCache(user.id, user.email, tx);
 
         return this.sanitizeUser(user as User);
       });
@@ -458,10 +460,7 @@ class UserRepository extends BaseRepository {
           },
         });
 
-        await this.invalidationRepo.createEvent(
-          this.getUserCacheKeys(user.id, currentUser.email),
-          tx
-        );
+        await this.invalidateUserCache(user.id, currentUser.email, tx);
 
         return this.sanitizeUser(user);
       });
@@ -487,10 +486,7 @@ class UserRepository extends BaseRepository {
           data: { email: newEmail },
         });
 
-        await this.invalidationRepo.createEvent(
-          this.getUserCacheKeys(user.id, currentUser.email),
-          db
-        );
+        await this.invalidateUserCache(user.id, currentUser.email, db);
 
         return this.sanitizeUser(user);
       };
@@ -516,10 +512,7 @@ class UserRepository extends BaseRepository {
           data: { emailVerified: new Date() },
         });
 
-        await this.invalidationRepo.createEvent(
-          this.getUserCacheKeys(user.id, user.email),
-          db
-        );
+        await this.invalidateUserCache(user.id, user.email, db);
 
         return this.sanitizeUser(user);
       };
@@ -572,10 +565,7 @@ class UserRepository extends BaseRepository {
             data: { passwordResetAccessToken: accessToken },
           });
 
-          await this.invalidationRepo.createEvent(
-            this.getUserCacheKeys(userId, user.email),
-            tx
-          );
+          await this.invalidateUserCache(userId, user.email, tx);
         });
       }
     );
@@ -599,10 +589,7 @@ class UserRepository extends BaseRepository {
             data: { passwordResetAccessToken: null },
           });
 
-          await this.invalidationRepo.createEvent(
-            this.getUserCacheKeys(user.id, user.email),
-            db
-          );
+          await this.invalidateUserCache(user.id, user.email, db);
 
           return user;
         }

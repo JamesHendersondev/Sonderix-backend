@@ -14,6 +14,7 @@ import { subMinutes } from 'date-fns';
 
 import { env } from '@/config/env';
 import prisma from '@/lib/prisma';
+import redis from '@/lib/redis';
 
 import createTestAccount, {
   genPassword,
@@ -36,6 +37,8 @@ beforeAll(() => {
 afterAll(() => {
   vi.unstubAllEnvs();
 });
+
+// ... [Rest of file]
 
 describe('Auth registration | POST /register', () => {
   it('should register a new user successfully with valid data', async () => {
@@ -488,7 +491,6 @@ describe('validating Account security system', () => {
     let recentResponse: Response = {} as Response;
 
     // Run 4 times. Max login is 5.
-    // Attempts 1, 2, 3, 4 are failures but not locked yet.
     for (let i = 0; i < 4; i++) {
       const res = await loginUser({
         email: user.email,
@@ -523,6 +525,9 @@ describe('validating Account security system', () => {
       where: { email: user.email },
       data: { statusChangeTime: subMinutes(new Date(), 20) },
     });
+    // Invalidate cache manually since we bypassed repo
+    await redis.del(`user:email:${user.email}`);
+    await redis.del(`user:id:${user.id}`);
 
     // Next failure triggers Full Lock (failedLoginTry increments to 2)
     const res = await loginUser({
@@ -549,6 +554,8 @@ describe('validating Account security system', () => {
       where: { email: user.email },
       data: { statusChangeTime: subMinutes(new Date(), 20) },
     });
+    await redis.del(`user:email:${user.email}`);
+    await redis.del(`user:id:${user.id}`);
 
     // Trigger Full Lock
     const resLocked = await loginUser({
@@ -572,7 +579,12 @@ describe('validating Account security system', () => {
 
     validateResponse(resendToken, 'S-AUTH.ACCOUNT_LOCK_STATUS_CHECK');
 
-    const token = await getToken(user.email, 'Adaptive-Email-Verification');
+    const token = await getToken(
+      user.email,
+      'Adaptive-Email-Verification',
+      false,
+      oldToken
+    );
 
     if (oldToken === token) {
       throw new Error('Both Tokens are Same.');
@@ -628,6 +640,8 @@ describe('validating Account security system', () => {
       where: { email: user.email },
       data: { statusChangeTime: subMinutes(new Date(), 20) },
     });
+    await redis.del(`user:email:${user.email}`);
+    await redis.del(`user:id:${user.id}`);
 
     // Trigger Full Lock
     const resLocked = await loginUser({
@@ -714,6 +728,8 @@ describe('validating Account security system', () => {
       where: { email: user.email },
       data: { statusChangeTime: subMinutes(new Date(), 20) },
     });
+    await redis.del(`user:email:${user.email}`);
+    await redis.del(`user:id:${user.id}`);
 
     // Trigger Full Lock
     const resLocked = await loginUser({
@@ -798,6 +814,8 @@ describe('validating Account security system', () => {
       where: { email: user.email },
       data: { statusChangeTime: subMinutes(new Date(), 20) },
     });
+    await redis.del(`user:email:${user.email}`);
+    await redis.del(`user:id:${user.id}`);
 
     // Login Successfully
     const resSuccess = await loginUser({

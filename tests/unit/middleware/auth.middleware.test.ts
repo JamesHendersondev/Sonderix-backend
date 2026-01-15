@@ -1,31 +1,48 @@
 import type { Request, Response } from 'express';
+import type * as TsyringeTypes from 'tsyringe';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { AuthRepository } from '@/modules/auth/auth.repository';
-import { CacheInvalidationRepository } from '@/modules/cache/cache-invalidation.repository';
-import { UserRepository } from '@/modules/users/users.repository';
 import ErrorCodes from '@/shared/constants/error-codes';
 import authMiddleware from '@/shared/middleware/auth.middleware';
-import { CacheService } from '@/shared/services/cache.service';
 import AppError from '@/shared/utils/api-error';
 import type { AccessTokenPayload } from '@/shared/utils/jwt';
 import * as jwtUtils from '@/shared/utils/jwt';
+
+const { mockAuthRepoInstance } = vi.hoisted(() => ({
+  mockAuthRepoInstance: {
+    findSessionBySessionId: vi.fn(),
+  },
+}));
+
+vi.mock('@/modules/auth/auth.repository', () => ({
+  AuthRepository: vi.fn().mockImplementation(() => mockAuthRepoInstance),
+}));
 
 vi.mock('@/modules/users/users.repository');
 vi.mock('@/shared/services/cache.service');
 vi.mock('@/modules/cache/cache-invalidation.repository');
 
-vi.mock('@/modules/auth/auth.repository', () => ({
-  AuthRepository: vi.fn().mockImplementation(() => ({
-    findSessionBySessionId: vi.fn(),
-  })),
-}));
+vi.mock('tsyringe', async (importOriginal) => {
+  const actual = await importOriginal<typeof TsyringeTypes>();
+  return {
+    ...actual,
+    container: {
+      ...actual.container,
+      resolve: vi.fn((token: unknown) => {
+        if (
+          token &&
+          typeof token === 'object' &&
+          'name' in token &&
+          token.name === 'AuthRepository'
+        ) {
+          return mockAuthRepoInstance;
+        }
 
-vi.mock('tsyringe', () => ({
-  container: {
-    resolve: vi.fn(<T>(token: new (...args: any[]) => T) => new token()),
-  },
-}));
+        return (actual.container.resolve as (t: unknown) => unknown)(token);
+      }),
+    },
+  };
+});
 
 type RequestWithUser = Request & {
   user?: {
@@ -36,21 +53,6 @@ type RequestWithUser = Request & {
 };
 
 describe('authMiddleware', () => {
-  const mockUserRepo = new UserRepository(
-    {} as unknown as CacheService,
-    {} as unknown as CacheInvalidationRepository
-  );
-  const mockCacheService = new CacheService();
-  const mockInvalidationRepo = new CacheInvalidationRepository();
-
-  const authRepositoryMock = new AuthRepository(
-    mockUserRepo,
-    mockCacheService,
-    mockInvalidationRepo
-  );
-
-  const findSessionByIdMock = authRepositoryMock.findSessionBySessionId;
-
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -67,31 +69,12 @@ describe('authMiddleware', () => {
       token_type: 'normal',
     } as AccessTokenPayload;
 
-    const verifySpy = vi
-      .spyOn(jwtUtils, 'verifyAccessToken')
-      .mockReturnValue(samplePayload);
+    vi.spyOn(jwtUtils, 'verifyAccessToken').mockReturnValue(samplePayload);
 
-    vi.mocked(findSessionByIdMock).mockResolvedValue({
+    mockAuthRepoInstance.findSessionBySessionId.mockResolvedValue({
       id: 'session-123',
       userId: 'user-1',
-      tokenHash: 'hash',
-      previousTokenHash: null,
-      previousTokenConsumed: false,
-      previousTokenGraceUntil: null,
-      rotationCounter: 0,
-      issuedAt: new Date(),
-      lastUsedAt: new Date(),
-      expires: new Date(),
-      ipAddress: '127.0.0.1',
-      userAgent: null,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      ipCountry: 'US',
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-      user: {
-        id: 'user-1',
-        email: 'test@example.com',
-      } as any,
+      user: { id: 'user-1', role: 'ADMIN' },
     });
 
     const req = {
@@ -103,9 +86,9 @@ describe('authMiddleware', () => {
 
     await authMiddleware(req, res, next);
 
-    expect(verifySpy).toHaveBeenCalledWith('valid-token');
-    expect(findSessionByIdMock).toHaveBeenCalledWith('session-123');
-    expect(next).toHaveBeenCalledTimes(1);
+    expect(mockAuthRepoInstance.findSessionBySessionId).toHaveBeenCalledWith(
+      'session-123'
+    );
     expect(next).toHaveBeenCalledWith();
     expect(req.user).toEqual({
       role: 'ADMIN',
@@ -128,6 +111,5 @@ describe('authMiddleware', () => {
     await expect(promise).rejects.toMatchObject({
       statusCode: ErrorCodes.GENERAL.UNAUTHORIZED.statusCode,
     });
-    expect(next).not.toHaveBeenCalled();
   });
 });

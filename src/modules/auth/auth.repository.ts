@@ -36,6 +36,16 @@ class AuthRepository extends BaseRepository {
     super();
   }
 
+  private async invalidateUserCache(
+    userId: string,
+    email: string,
+    tx?: PrismaTransactionClient
+  ): Promise<void> {
+    const keys = [`user:id:${userId}`, `user:email:${email}`];
+    await Promise.all(keys.map(async (key) => this.cacheService.delete(key)));
+    await this.invalidationRepo.createEvent(keys, tx || this.prisma);
+  }
+
   async createSession(
     userId: string,
     hashedToken: string,
@@ -239,6 +249,7 @@ class AuthRepository extends BaseRepository {
             lastFailedLoginAt: currentTime,
           },
           select: {
+            email: true,
             failedLoginAttempts: true,
             failedLoginTry: true,
             statusChangeTime: true,
@@ -261,6 +272,8 @@ class AuthRepository extends BaseRepository {
             },
           });
 
+          await this.invalidateUserCache(userId, user.email, tx);
+
           return {
             failedLoginAttempts: user.failedLoginAttempts,
             failedLoginTry: lockedUser.failedLoginTry,
@@ -278,11 +291,24 @@ class AuthRepository extends BaseRepository {
   }
 
   async lockUserAccount(userId: string, status: UserStatus): Promise<void> {
-    await this.prisma.user.update({
-      where: { id: userId },
-      data: {
-        status: status,
-      },
+    return this.execute('Lock User Account', async () => {
+      const user = await this.prisma.user.findUnique({
+        where: { id: userId },
+        select: { email: true },
+      });
+
+      if (!user) return;
+
+      await this.prisma.$transaction(async (tx) => {
+        await tx.user.update({
+          where: { id: userId },
+          data: {
+            status: status,
+          },
+        });
+
+        await this.invalidateUserCache(userId, user.email, tx);
+      });
     });
   }
 
@@ -293,28 +319,39 @@ class AuthRepository extends BaseRepository {
     return this.execute(
       'Resets failedLoginAttempts and optionally unlocks account',
       async () => {
-        if (unlockAccount) {
-          await this.prisma.user.update({
-            where: { id: userId },
-            data: {
-              failedLoginAttempts: 0,
-              lastFailedLoginAt: null,
-              failedLoginTry: 0,
-              status: 'ACTIVE',
-              statusChangeTime: new Date(),
-            },
-          });
-        } else {
-          await this.prisma.user.update({
-            where: { id: userId },
-            data: {
-              failedLoginAttempts: 0,
-              lastFailedLoginAt: null,
-              status: 'ACTIVE',
-              statusChangeTime: new Date(),
-            },
-          });
-        }
+        const user = await this.prisma.user.findUnique({
+          where: { id: userId },
+          select: { email: true },
+        });
+
+        if (!user) return;
+
+        await this.prisma.$transaction(async (tx) => {
+          if (unlockAccount) {
+            await tx.user.update({
+              where: { id: userId },
+              data: {
+                failedLoginAttempts: 0,
+                lastFailedLoginAt: null,
+                failedLoginTry: 0,
+                status: 'ACTIVE',
+                statusChangeTime: new Date(),
+              },
+            });
+          } else {
+            await tx.user.update({
+              where: { id: userId },
+              data: {
+                failedLoginAttempts: 0,
+                lastFailedLoginAt: null,
+                status: 'ACTIVE',
+                statusChangeTime: new Date(),
+              },
+            });
+          }
+
+          await this.invalidateUserCache(userId, user.email, tx);
+        });
       }
     );
   }
