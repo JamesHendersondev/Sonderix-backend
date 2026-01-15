@@ -1,13 +1,14 @@
-import type { Session, User, VerificationTokenPurpose } from '@prisma/client';
+import type { User, VerificationTokenPurpose } from '@prisma/client';
 import { Prisma } from '@prisma/client';
 import { isBefore } from 'date-fns';
-import { singleton } from 'tsyringe';
+import { inject, singleton } from 'tsyringe';
 
-import { cacheRepository } from '@/modules/auth/auth.cache';
 import type { VerificationEmailInput } from '@/modules/auth/auth.types';
+import { CacheInvalidationRepository } from '@/modules/cache/cache-invalidation.repository';
 import type { SanitizedUserType } from '@/modules/types/response.type';
 import ErrorCodes from '@/shared/constants/error-codes';
 import { TOKEN_EXPIRATION } from '@/shared/constants/expiration';
+import { CacheService } from '@/shared/services/cache.service';
 import AppError from '@/shared/utils/api-error';
 import type { PrismaTransactionClient } from '@/shared/utils/base-repository';
 import { BaseRepository } from '@/shared/utils/base-repository';
@@ -38,8 +39,14 @@ export type FindFullUserType =
 
 @singleton()
 class UserRepository extends BaseRepository {
-  public constructor() {
-    super();
+  public constructor(
+    @inject(CacheService) private readonly cacheService: CacheService,
+    @inject(CacheInvalidationRepository)
+    private readonly invalidationRepo: CacheInvalidationRepository
+  ) {
+    {
+      super();
+    }
   }
 
   private sanitizeUser(user: User): SanitizedUserType {
@@ -66,6 +73,10 @@ class UserRepository extends BaseRepository {
     }
   }
 
+  private getUserCacheKeys(userId: string, email: string): string[] {
+    return [`user:id:${userId}`, `user:email:${email}`];
+  }
+
   async findByStripeCustomerId(stripeCustomerId: string): Promise<User | null> {
     return this.execute('Find User by Stripe Customer ID', async () => {
       const user = await this.prisma.user.findUnique({
@@ -83,9 +94,23 @@ class UserRepository extends BaseRepository {
     stripeCustomerId: string
   ): Promise<void> {
     return this.execute('Update Stripe Customer ID', async () => {
-      await this.prisma.user.update({
+      const user = await this.prisma.user.findUnique({
         where: { id: userId },
-        data: { stripeCustomerId },
+        select: { email: true },
+      });
+
+      if (!user) return;
+
+      await this.prisma.$transaction(async (tx) => {
+        await tx.user.update({
+          where: { id: userId },
+          data: { stripeCustomerId },
+        });
+
+        await this.invalidationRepo.createEvent(
+          this.getUserCacheKeys(userId, user.email),
+          tx
+        );
       });
     });
   }
@@ -98,33 +123,45 @@ class UserRepository extends BaseRepository {
       verificationToken: true;
     };
   }> | null> {
-    return this.execute('Find User Full Data by ID', async () => {
-      const { email, userId } = data;
-      if (email) {
-        return await this.prisma.user.findUnique({
-          where: {
-            email,
-          },
-          include: {
-            subscription: true,
-            authenticator: true,
-            sessions: true,
-            verificationToken: true,
-          },
-        });
-      } else {
-        return await this.prisma.user.findUnique({
-          where: {
-            id: userId,
-          },
-          include: {
-            subscription: true,
-            authenticator: true,
-            sessions: true,
-            verificationToken: true,
-          },
-        });
-      }
+    const { email, userId } = data;
+
+    let key: string;
+    if (userId) {
+      key = `user:id:${userId}`;
+    } else if (email) {
+      key = `user:email:${email}`;
+    } else {
+      return null;
+    }
+    return this.cacheService.getOrSet(key, 3600, async () => {
+      return this.execute('Find User Full Data by ID', async () => {
+        const { email, userId } = data;
+        if (email) {
+          return await this.prisma.user.findUnique({
+            where: {
+              email,
+            },
+            include: {
+              subscription: true,
+              authenticator: true,
+              sessions: true,
+              verificationToken: true,
+            },
+          });
+        } else {
+          return await this.prisma.user.findUnique({
+            where: {
+              id: userId,
+            },
+            include: {
+              subscription: true,
+              authenticator: true,
+              sessions: true,
+              verificationToken: true,
+            },
+          });
+        }
+      });
     });
   }
 
@@ -214,101 +251,48 @@ class UserRepository extends BaseRepository {
     tx?: PrismaTransactionClient
   ): Promise<void> {
     return this.execute('Update User Password', async () => {
-      const db = tx || this.prisma;
-
-      const allSessions = await db.session.findMany({
-        where: {
-          userId: userID,
-        },
+      const user = await this.prisma.user.findUnique({
+        where: { id: userID },
+        select: { email: true },
       });
 
-      if (!sessionId) {
-        if (tx) {
-          await db.user.update({
-            where: {
-              id: userID,
-            },
-            data: {
-              hashedPassword,
-            },
-          });
+      if (!user) return;
 
+      const performUpdate = async (db: PrismaTransactionClient) => {
+        await db.user.update({
+          where: { id: userID },
+          data: { hashedPassword },
+        });
+
+        if (sessionId) {
           await db.session.deleteMany({
             where: {
               userId: userID,
+              id: { not: sessionId },
             },
           });
         } else {
-          await this.prisma.$transaction([
-            this.prisma.user.update({
-              where: {
-                id: userID,
-              },
-              data: {
-                hashedPassword,
-              },
-            }),
-            this.prisma.session.deleteMany({
-              where: {
-                userId: userID,
-              },
-            }),
-          ]);
-        }
-
-        if (allSessions.length > 0) {
-          await Promise.all(
-            allSessions.map(async ({ id }) => {
-              await cacheRepository.clearSessionCache(id);
-            })
-          );
-        }
-        return;
-      } else {
-        const allSessionWithoutCurrent = allSessions
-          .filter((session) => session.id !== sessionId)
-          .map((session: Session) => session.id);
-
-        if (tx) {
-          await db.user.update({
-            where: {
-              id: userID,
-            },
-            data: {
-              hashedPassword,
-            },
-          });
-
           await db.session.deleteMany({
-            where: {
-              id: {
-                in: allSessionWithoutCurrent,
-              },
-            },
+            where: { userId: userID },
           });
-        } else {
-          await this.prisma.$transaction([
-            this.prisma.user.update({
-              where: {
-                id: userID,
-              },
-              data: {
-                hashedPassword,
-              },
-            }),
-            this.prisma.session.deleteMany({
-              where: {
-                id: {
-                  in: allSessionWithoutCurrent,
-                },
-              },
-            }),
-          ]);
         }
-        return;
+
+        await this.invalidationRepo.createEvent(
+          this.getUserCacheKeys(userID, user.email),
+          db
+        );
+      };
+
+      if (tx) {
+        await performUpdate(tx);
+      } else {
+        await this.prisma.$transaction(async (innerTx) => {
+          await performUpdate(innerTx);
+        });
       }
     });
   }
+
   async createVerificationToken(data: VerificationEmailInput): Promise<void> {
     return this.execute('Create Verification Token', async () => {
       if (!data.userID && data.email) {
@@ -430,19 +414,26 @@ class UserRepository extends BaseRepository {
     data: UpdateUserData
   ): Promise<SanitizedUserType> {
     return this.execute('Update User', async () => {
-      return await this.prisma.user.update({
-        where: {
-          id,
-        },
-        data,
-        select: {
-          id: true,
-          name: true,
-          emailVerified: true,
-          role: true,
-          email: true,
-          avatarUrl: true,
-        },
+      return await this.prisma.$transaction(async (tx) => {
+        const user = await tx.user.update({
+          where: { id },
+          data,
+          select: {
+            id: true,
+            name: true,
+            emailVerified: true,
+            role: true,
+            email: true,
+            avatarUrl: true,
+          },
+        });
+
+        await this.invalidationRepo.createEvent(
+          this.getUserCacheKeys(user.id, user.email),
+          tx
+        );
+
+        return this.sanitizeUser(user as User);
       });
     });
   }
@@ -452,13 +443,27 @@ class UserRepository extends BaseRepository {
     email: string
   ): Promise<SanitizedUserType> {
     return this.execute('Update Email Pending', async () => {
-      return await this.prisma.user.update({
-        where: {
-          id,
-        },
-        data: {
-          unconfirmedEmail: email,
-        },
+      const currentUser = await this.prisma.user.findUnique({
+        where: { id },
+        select: { email: true },
+      });
+
+      if (!currentUser) throw new Error('User not found');
+
+      return await this.prisma.$transaction(async (tx) => {
+        const user = await tx.user.update({
+          where: { id },
+          data: {
+            unconfirmedEmail: email,
+          },
+        });
+
+        await this.invalidationRepo.createEvent(
+          this.getUserCacheKeys(user.id, currentUser.email),
+          tx
+        );
+
+        return this.sanitizeUser(user);
       });
     });
   }
@@ -469,16 +474,34 @@ class UserRepository extends BaseRepository {
     tx?: PrismaTransactionClient
   ): Promise<SanitizedUserType> {
     return this.execute('Update User Email', async () => {
-      const db = tx || this.prisma;
-
-      return await db.user.update({
-        where: {
-          id,
-        },
-        data: {
-          email: newEmail,
-        },
+      const currentUser = await (tx || this.prisma).user.findUnique({
+        where: { id },
+        select: { email: true },
       });
+
+      if (!currentUser) throw new Error('User not found');
+
+      const performUpdate = async (db: PrismaTransactionClient) => {
+        const user = await db.user.update({
+          where: { id },
+          data: { email: newEmail },
+        });
+
+        await this.invalidationRepo.createEvent(
+          this.getUserCacheKeys(user.id, currentUser.email),
+          db
+        );
+
+        return this.sanitizeUser(user);
+      };
+
+      if (tx) {
+        return await performUpdate(tx);
+      } else {
+        return await this.prisma.$transaction(async (innerTx) => {
+          return await performUpdate(innerTx);
+        });
+      }
     });
   }
 
@@ -487,13 +510,27 @@ class UserRepository extends BaseRepository {
     tx?: PrismaTransactionClient
   ): Promise<SanitizedUserType> {
     return this.execute('Update Email Verification Status', async () => {
-      const db = tx || this.prisma;
-      return await db.user.update({
-        where: { id },
-        data: {
-          emailVerified: new Date(),
-        },
-      });
+      const performUpdate = async (db: PrismaTransactionClient) => {
+        const user = await db.user.update({
+          where: { id },
+          data: { emailVerified: new Date() },
+        });
+
+        await this.invalidationRepo.createEvent(
+          this.getUserCacheKeys(user.id, user.email),
+          db
+        );
+
+        return this.sanitizeUser(user);
+      };
+
+      if (tx) {
+        return await performUpdate(tx);
+      } else {
+        return await this.prisma.$transaction(async (innerTx) => {
+          return await performUpdate(innerTx);
+        });
+      }
     });
   }
 
@@ -522,9 +559,23 @@ class UserRepository extends BaseRepository {
     return this.execute(
       'Updating user Password Reset Access Token',
       async () => {
-        await this.prisma.user.update({
+        const user = await this.prisma.user.findUnique({
           where: { id: userId },
-          data: { passwordResetAccessToken: accessToken },
+          select: { email: true },
+        });
+
+        if (!user) return;
+
+        await this.prisma.$transaction(async (tx) => {
+          await tx.user.update({
+            where: { id: userId },
+            data: { passwordResetAccessToken: accessToken },
+          });
+
+          await this.invalidationRepo.createEvent(
+            this.getUserCacheKeys(userId, user.email),
+            tx
+          );
         });
       }
     );
@@ -538,20 +589,22 @@ class UserRepository extends BaseRepository {
       'find and delete password Reset Access Token',
       async () => {
         const db = tx || this.prisma;
-        const token = await db.user.findFirstOrThrow({
+        const user = await db.user.findFirstOrThrow({
           where: { passwordResetAccessToken: accessToken },
         });
 
-        if (token) {
+        if (user) {
           await db.user.update({
-            where: {
-              id: token.id,
-            },
-            data: {
-              passwordResetAccessToken: null,
-            },
+            where: { id: user.id },
+            data: { passwordResetAccessToken: null },
           });
-          return token;
+
+          await this.invalidationRepo.createEvent(
+            this.getUserCacheKeys(user.id, user.email),
+            db
+          );
+
+          return user;
         }
         throw new AppError({
           message: ErrorCodes.AUTH.INVALID_VERIFICATION_TOKEN.message,
