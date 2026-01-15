@@ -31,8 +31,8 @@ pnpm run db:seed:dev
 pnpm run dev
 ```
 
-The API will be available at `http://localhost:8000/api/v1`.
-Swagger documentation is available at `http://localhost:8000/api-docs`.
+The API will be available at `http://localhost:3000/api/v1`.
+Swagger documentation is available at `http://localhost:3000/api-docs`.
 
 ---
 
@@ -42,12 +42,12 @@ This project implements **Hexagonal Architecture (Ports & Adapters)** to isolate
 
 ```mermaid
 graph TD
-    Client[Client / Frontend] -->|HTTP| Router[Web Layer (Express)]
-    Router -->|DTO| Controller[Adapters]
-    Controller -->|Domain Objects| Service[Application Layer]
-    Service -->|Interfaces| Repository[Data Access Layer]
-    Repository -->|SQL| DB[(PostgreSQL)]
-    Service -->|Jobs| Queue[Infrastructure (BullMQ)]
+    Client["Client / Frontend"] -->|HTTP| Router["Web Layer (Express)"]
+    Router -->|DTO| Controller["Adapters"]
+    Controller -->|Domain Objects| Service["Application Layer"]
+    Service -->|Interfaces| Repository["Data Access Layer"]
+    Repository -->|SQL| DB[("PostgreSQL")]
+    Service -->|Jobs| Queue["Infrastructure (BullMQ)"]
 ```
 
 ### Core Technology Stack
@@ -65,13 +65,13 @@ graph TD
 
 We follow the **[Diátaxis](https://diataxis.fr/)** framework for documentation.
 
-| Type            | Description                                                   | Location                                |
-| :-------------- | :------------------------------------------------------------ | :-------------------------------------- |
-| **Tutorials**   | Learning-oriented lessons for beginners.                      | [📂 docs/tutorials](docs/tutorials)     |
-| **Guides**      | Problem-oriented recipes (e.g., "How to add a migration").    | [📂 docs/guides](docs/guides)           |
-| **Reference**   | Information-oriented technical specs (Env vars, Error codes). | [📂 docs/reference](docs/reference)     |
-| **Explanation** | Understanding-oriented architectural deep dives.              | [📂 docs/explanation](docs/explanation) |
-| **ADRs**        | Architecture Decision Records (The "Why" behind decisions).   | [📂 docs/adr](docs/adr)                 |
+| Type            | Description                                                   | Location                                                    |
+| :-------------- | :------------------------------------------------------------ | :---------------------------------------------------------- |
+| **Tutorials**   | Learning-oriented lessons for beginners.                      | [📂 docs/tutorials/README.md](docs/tutorials/README.md)     |
+| **Guides**      | Problem-oriented recipes (e.g., "How to add a migration").    | [📂 docs/guides/README.md](docs/guides/README.md)           |
+| **Reference**   | Information-oriented technical specs (Env vars, Error codes). | [📂 docs/reference/README.md](docs/reference/README.md)     |
+| **Explanation** | Understanding-oriented architectural deep dives.              | [📂 docs/explanation/README.md](docs/explanation/README.md) |
+| **ADRs**        | Architecture Decision Records (The "Why" behind decisions).   | [📂 docs/adr/README.md](docs/adr/README.md)                 |
 
 ---
 
