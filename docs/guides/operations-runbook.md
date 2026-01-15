@@ -27,7 +27,7 @@ This document captures deployment, runtime, and recovery procedures for the Sond
 
 ## Routine Maintenance
 
-- **Key Rotation:** Rotate `JWT_PRIVATE_KEY_PEM_BASE64` every 90 days. Keep the old _public_ key active for 24 hours to validate existing tokens during the transition.
+- **Key Rotation:** Rotate `JWT_PRIVATE_KEY_PEM_BASE64` every 90 days. Note: The current implementation supports single-key only. Rotation will invalidate existing Access Tokens immediately (users will need to use Refresh Tokens or re-login).
 - **Secret Rotation:** If `REFRESH_TOKEN_PEPPER` is rotated, **all** existing user sessions will be invalidated immediately. Plan this as a maintenance window.
 
 ---

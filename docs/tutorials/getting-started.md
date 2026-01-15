@@ -56,8 +56,8 @@ We run the API and the Worker as separate processes.
 pnpm run dev
 ```
 
-- Server listens on `http://localhost:3000`
-- Swagger docs at `http://localhost:3000/api-docs`
+- Server listens on `http://localhost:8000`
+- Swagger docs at `http://localhost:8000/api-docs`
 
 **Terminal 2: The Worker**
 
@@ -72,7 +72,7 @@ pnpm run worker
 Run the health check to ensure everything is connected:
 
 ```bash
-curl http://localhost:3000/api/v1/healthz
+curl http://localhost:8000/api/v1/healthz
 ```
 
 You should see: `{"code":"HEALTH_CHECK_OK", ...}`.
