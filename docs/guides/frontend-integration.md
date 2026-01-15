@@ -4,8 +4,8 @@ This guide explains how to consume the Sonderix API from a frontend client (Reac
 
 ## 1. Base Configuration
 
-- **Base URL:** `http://localhost:3000/api/v1` (Dev) or `https://api.sonderix.com/api/v1` (Prod).
-- **CORS:** The backend is configured to accept requests from `http://localhost:3001` by default. Ensure your frontend runs on this port or update `CORS_ORIGIN` in `.env`.
+- **Base URL:** `http://localhost:8000/api/v1` (Dev) or `https://api.sonderix.com/api/v1` (Prod).
+- **CORS:** The backend is configured to accept requests from `http://localhost:3000` by default. Ensure your frontend runs on this port or update `CORS_ORIGIN` in `.env`.
 
 ## 2. Authentication Flow
 
@@ -19,7 +19,7 @@ We use a **Hybrid Token Strategy**:
 You must attach the Access Token to every request requiring auth.
 
 ```javascript
-const response = await fetch('http://localhost:3000/api/v1/users/me', {
+const response = await fetch('http://localhost:8000/api/v1/users/me', {
   method: 'GET',
   headers: {
     'Content-Type': 'application/json',

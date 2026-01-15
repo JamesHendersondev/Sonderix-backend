@@ -31,8 +31,8 @@ pnpm run db:seed:dev
 pnpm run dev
 ```
 
-The API will be available at `http://localhost:3000/api/v1`.
-Swagger documentation is available at `http://localhost:3000/api-docs`.
+The API will be available at `http://localhost:8000/api/v1`.
+Swagger documentation is available at `http://localhost:8000/api-docs`.
 
 ---
 

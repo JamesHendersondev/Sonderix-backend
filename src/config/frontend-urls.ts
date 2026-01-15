@@ -3,8 +3,8 @@ import { env } from '@/config/env';
 type NodeEnv = typeof env.NODE_ENV;
 
 const FRONTEND_BASE_URLS: Record<NodeEnv, string> = {
-  development: 'http://localhost:3001',
-  test: 'http://localhost:3001',
+  development: 'http://localhost:3000',
+  test: 'http://localhost:3000',
   production: 'https://app.sonderix.com',
 };
 

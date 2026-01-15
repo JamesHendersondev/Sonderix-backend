@@ -11,7 +11,7 @@ Open your terminal or Postman and send a `POST` request to create an account.
 **Request:**
 
 ```bash
-curl -X POST http://localhost:3000/api/v1/auth/register \
+curl -X POST http://localhost:8000/api/v1/auth/register \
   -H "Content-Type: application/json" \
   -d '{
     "email": "jane.doe@example.com",
@@ -30,7 +30,7 @@ Now, exchange your credentials for an Access Token.
 **Request:**
 
 ```bash
-curl -X POST http://localhost:3000/api/v1/auth/login \
+curl -X POST http://localhost:8000/api/v1/auth/login \
   -H "Content-Type: application/json" \
   -d '{
     "email": "jane.doe@example.com",
@@ -61,7 +61,7 @@ Use the token to access the `/users/me` endpoint, which requires authentication.
 Replace `<YOUR_TOKEN>` with the string you copied.
 
 ```bash
-curl -X GET http://localhost:3000/api/v1/users/me \
+curl -X GET http://localhost:8000/api/v1/users/me \
   -H "Authorization: Bearer <YOUR_TOKEN>"
 ```
 
