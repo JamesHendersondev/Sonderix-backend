@@ -7,10 +7,11 @@ import redis from '@/lib/redis';
 const SCAN_COUNT = 500;
 const PIPELINE_BATCH_SIZE = 1000;
 
-interface ClearCacheResult {
-  totalDeleted: number;
-  totalScanned: number;
-  duration: number;
+const CACHE_PATTERNS_TO_PURGE = ['user:*', 'session:*'];
+
+interface PurgeResult {
+  pattern: string;
+  deleted: number;
 }
 
 const pingRedis = async (): Promise<void> => {
@@ -30,7 +31,7 @@ const pingRedis = async (): Promise<void> => {
       throw new Error(`Unexpected ping response: ${String(result)}`);
     }
 
-    console.log('    Redis connected');
+    logger.info('Redis connected successfully');
   } catch (error) {
     logger.error({ error }, 'Failed to connect to Redis');
     throw new Error('Unable to connect to Redis', {
@@ -43,7 +44,7 @@ const pingDatabase = async (): Promise<void> => {
   try {
     await prisma.$connect();
     await prisma.$queryRaw`SELECT 1`;
-    console.log('    Database connected');
+    logger.info('Database connected successfully');
   } catch (error) {
     logger.error({ error }, 'Failed to connect to database');
     throw new Error('Unable to connect to the database', {
@@ -52,11 +53,26 @@ const pingDatabase = async (): Promise<void> => {
   }
 };
 
-const clearCache = async (): Promise<ClearCacheResult> => {
-  const startTime = Date.now();
+const deleteBatch = async (keys: string[]): Promise<number> => {
+  if (keys.length === 0) return 0;
+
+  const pipeline = redis.pipeline();
+  for (const key of keys) {
+    pipeline.unlink(key);
+  }
+
+  const results = await pipeline.exec();
+  if (!results) return 0;
+
+  return results.filter(([error, result]) => !error && result === 1).length;
+};
+
+/**
+ * Scans and deletes keys matching a specific pattern.
+ */
+const purgePattern = async (pattern: string): Promise<number> => {
   let cursor = '0';
   let totalDeleted = 0;
-  let totalScanned = 0;
   let keysBuffer: string[] = [];
 
   try {
@@ -64,7 +80,7 @@ const clearCache = async (): Promise<ClearCacheResult> => {
       const result = await redis.scan(
         cursor,
         'MATCH',
-        '*',
+        pattern,
         'COUNT',
         SCAN_COUNT
       );
@@ -72,72 +88,56 @@ const clearCache = async (): Promise<ClearCacheResult> => {
       cursor = result[0];
       const keys = result[1];
 
-      totalScanned += keys.length;
-
-      if (keys.length === 0) {
-        continue;
+      if (keys.length > 0) {
+        keysBuffer.push(...keys);
       }
 
-      keysBuffer.push(...keys);
-
-      if (keysBuffer.length >= PIPELINE_BATCH_SIZE || cursor === '0') {
+      if (
+        keysBuffer.length >= PIPELINE_BATCH_SIZE ||
+        (cursor === '0' && keysBuffer.length > 0)
+      ) {
         const deleted = await deleteBatch(keysBuffer);
         totalDeleted += deleted;
         keysBuffer = [];
       }
     } while (cursor !== '0');
 
-    const duration = Date.now() - startTime;
-
-    console.log('        Redis cache cleared');
-    console.log(`            totalDeleted: ${totalDeleted}`);
-    console.log(`            totalScanned: ${totalScanned}`);
-    console.log(`            duration: ${duration}ms`);
-
-    return { totalDeleted, totalScanned, duration };
+    return totalDeleted;
   } catch (error) {
-    logger.error(
-      { error, totalDeleted, totalScanned },
-      'Failed to clear Redis cache'
-    );
-    throw new Error(
-      `Cache clearing failed after deleting ${totalDeleted} of ${totalScanned} keys`
-    );
+    logger.error({ error, pattern }, 'Failed to purge pattern');
+    return totalDeleted;
   }
 };
 
-const deleteBatch = async (keys: string[]): Promise<number> => {
-  if (keys.length === 0) {
-    return 0;
+const smartPurge = async (): Promise<void> => {
+  const startTime = Date.now();
+  const results: PurgeResult[] = [];
+
+  logger.info('Starting Smart Cache Purge...');
+
+  for (const pattern of CACHE_PATTERNS_TO_PURGE) {
+    const deleted = await purgePattern(pattern);
+    results.push({ pattern, deleted });
   }
 
-  const pipeline = redis.pipeline();
+  const duration = Date.now() - startTime;
+  const totalDeleted = results.reduce((acc, curr) => acc + curr.deleted, 0);
 
-  for (const key of keys) {
-    pipeline.unlink(key);
-  }
-
-  const results = await pipeline.exec();
-
-  if (!results) {
-    return 0;
-  }
-
-  const successCount = results.filter(
-    ([error, result]) => !error && result === 1
-  ).length;
-
-  return successCount;
+  logger.info(
+    { results, totalDeleted, duration: `${duration}ms` },
+    'Smart Cache Purge completed'
+  );
 };
 
 const initialization = async (): Promise<void> => {
-  console.log('Starting initialization...');
+  logger.info('Starting system initialization...');
 
   await pingDatabase();
   await pingRedis();
-  await clearCache();
 
-  console.log('Initialization completed successfully\n\n\n');
+  await smartPurge();
+
+  logger.info('System initialization completed successfully');
 };
 
 export default initialization;

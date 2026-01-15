@@ -1,10 +1,13 @@
 import type { NextFunction, Request, Response } from 'express';
+import { container } from 'tsyringe';
 
 import { env } from '@/config/env';
-import { cacheRepository } from '@/modules/auth/auth.cache';
+import { AuthRepository } from '@/modules/auth/auth.repository';
 import ErrorCodes from '@/shared/constants/error-codes';
 import AppError from '@/shared/utils/api-error';
 import * as jwtUtils from '@/shared/utils/jwt';
+
+const authRepository = container.resolve(AuthRepository);
 
 const authMiddleware = async (
   req: Request,
@@ -49,7 +52,7 @@ const authMiddleware = async (
     });
   }
 
-  const session = await cacheRepository.findSessionById(userPayload.sid);
+  const session = await authRepository.findSessionBySessionId(userPayload.sid);
 
   if (!session) {
     throw new AppError({

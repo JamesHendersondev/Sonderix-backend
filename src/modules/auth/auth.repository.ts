@@ -9,9 +9,10 @@ import { min } from 'date-fns';
 import { inject, singleton } from 'tsyringe';
 
 import { env } from '@/config/env';
-import { cacheRepository } from '@/modules/auth/auth.cache';
 import type { CreateAccountInput } from '@/modules/auth/auth.types';
+import { CacheInvalidationRepository } from '@/modules/cache/cache-invalidation.repository';
 import { UserRepository } from '@/modules/users/users.repository';
+import { CacheService } from '@/shared/services/cache.service';
 import type { PrismaTransactionClient } from '@/shared/utils/base-repository';
 import { BaseRepository } from '@/shared/utils/base-repository';
 
@@ -23,12 +24,26 @@ type UpdateSession = {
   previousTokenGraceUntil?: Date;
   rotationCounter: number;
 };
+
 @singleton()
 class AuthRepository extends BaseRepository {
   constructor(
-    @inject(UserRepository) private readonly userRepository: UserRepository
+    @inject(UserRepository) private readonly userRepository: UserRepository,
+    @inject(CacheService) private readonly cacheService: CacheService,
+    @inject(CacheInvalidationRepository)
+    private readonly invalidationRepo: CacheInvalidationRepository
   ) {
     super();
+  }
+
+  private async invalidateUserCache(
+    userId: string,
+    email: string,
+    tx?: PrismaTransactionClient
+  ): Promise<void> {
+    const keys = [`user:id:${userId}`, `user:email:${email}`];
+    await Promise.all(keys.map(async (key) => this.cacheService.delete(key)));
+    await this.invalidationRepo.createEvent(keys, tx || this.prisma);
   }
 
   async createSession(
@@ -56,17 +71,20 @@ class AuthRepository extends BaseRepository {
   async findSessionByToken(
     refreshToken: string
   ): Promise<Prisma.SessionGetPayload<{ include: { user: true } }> | null> {
-    return this.execute('Find Session by Token', async () => {
-      return await this.prisma.session.findFirst({
-        where: {
-          OR: [
-            { tokenHash: refreshToken },
-            { previousTokenHash: refreshToken },
-          ],
-        },
-        include: {
-          user: true,
-        },
+    const key = `session:${refreshToken}`;
+    return this.cacheService.getOrSet(key, 3600, async () => {
+      return this.execute('Find Session by Token', async () => {
+        return await this.prisma.session.findFirst({
+          where: {
+            OR: [
+              { tokenHash: refreshToken },
+              { previousTokenHash: refreshToken },
+            ],
+          },
+          include: {
+            user: true,
+          },
+        });
       });
     });
   }
@@ -88,37 +106,55 @@ class AuthRepository extends BaseRepository {
 
   async deleteSession(sessionId: string): Promise<void> {
     await this.execute('Delete Session', async () => {
-      await this.prisma.session.delete({
-        where: {
-          id: sessionId,
-        },
+      const session = await this.prisma.session.findUnique({
+        where: { id: sessionId },
+        select: { tokenHash: true },
+      });
+
+      if (!session) return;
+
+      await this.prisma.$transaction(async (tx) => {
+        await tx.session.delete({
+          where: { id: sessionId },
+        });
+
+        await this.invalidationRepo.createEvent(
+          [`session:${session.tokenHash}`],
+          tx
+        );
       });
     });
-    await cacheRepository.clearSessionCache(sessionId);
   }
 
   async updateSession(
     data: UpdateSession
   ): Promise<Prisma.SessionGetPayload<{ include: { user: true } }> | null> {
     return this.execute('Update Session', async () => {
-      return await this.prisma.session.update({
-        where: {
-          id: data.sessionId,
-        },
-        data: {
-          tokenHash: data.tokenHash,
-          previousTokenHash: data.previousTokenHash,
-          previousTokenConsumed: data.previousTokenConsumed
-            ? data.previousTokenConsumed
-            : false,
-          previousTokenGraceUntil: data.previousTokenGraceUntil
-            ? data.previousTokenGraceUntil
-            : null,
-          rotationCounter: data.rotationCounter,
-        },
-        include: {
-          user: true,
-        },
+      return await this.prisma.$transaction(async (tx) => {
+        const updated = await this.prisma.session.update({
+          where: {
+            id: data.sessionId,
+          },
+          data: {
+            tokenHash: data.tokenHash,
+            previousTokenHash: data.previousTokenHash,
+            previousTokenConsumed: data.previousTokenConsumed
+              ? data.previousTokenConsumed
+              : false,
+            previousTokenGraceUntil: data.previousTokenGraceUntil
+              ? data.previousTokenGraceUntil
+              : null,
+            rotationCounter: data.rotationCounter,
+          },
+          include: {
+            user: true,
+          },
+        });
+        await this.invalidationRepo.createEvent(
+          [`session:${data.tokenHash}`],
+          tx
+        );
+        return updated;
       });
     });
   }
@@ -133,20 +169,27 @@ class AuthRepository extends BaseRepository {
 
       const sessions = await db.session.findMany({
         where: { userId, id: { not: currentSessionId } },
-        select: { id: true },
+        select: { id: true, tokenHash: true },
       });
 
       if (sessions.length === 0) return;
 
       const idsToDelete = sessions.map((s) => s.id);
+      const keysToInvalidate = sessions.map((s) => `session:${s.tokenHash}`);
 
-      await db.session.deleteMany({
-        where: { id: { in: idsToDelete } },
-      });
-
-      await Promise.all(
-        idsToDelete.map(async (id) => cacheRepository.clearSessionCache(id))
-      );
+      if (tx) {
+        await tx.session.deleteMany({
+          where: { id: { in: idsToDelete } },
+        });
+        await this.invalidationRepo.createEvent(keysToInvalidate, tx);
+      } else {
+        await this.prisma.$transaction(async (innerTx) => {
+          await innerTx.session.deleteMany({
+            where: { id: { in: idsToDelete } },
+          });
+          await this.invalidationRepo.createEvent(keysToInvalidate, innerTx);
+        });
+      }
     });
   }
 
@@ -168,14 +211,24 @@ class AuthRepository extends BaseRepository {
     userId: string
   ): Promise<void> {
     await this.execute('Delete Session by ID and User ID', async () => {
-      await this.prisma.session.deleteMany({
-        where: {
-          userId,
-          id: sessionId,
-        },
+      const session = await this.prisma.session.findFirst({
+        where: { id: sessionId, userId },
+        select: { tokenHash: true },
+      });
+
+      if (!session) return;
+
+      await this.prisma.$transaction(async (tx) => {
+        await tx.session.deleteMany({
+          where: { userId, id: sessionId },
+        });
+
+        await this.invalidationRepo.createEvent(
+          [`session:${session.tokenHash}`],
+          tx
+        );
       });
     });
-    await cacheRepository.clearSessionCache(sessionId);
   }
 
   async incrementFailedAttempts(userId: string): Promise<{
@@ -196,6 +249,7 @@ class AuthRepository extends BaseRepository {
             lastFailedLoginAt: currentTime,
           },
           select: {
+            email: true,
             failedLoginAttempts: true,
             failedLoginTry: true,
             statusChangeTime: true,
@@ -218,6 +272,8 @@ class AuthRepository extends BaseRepository {
             },
           });
 
+          await this.invalidateUserCache(userId, user.email, tx);
+
           return {
             failedLoginAttempts: user.failedLoginAttempts,
             failedLoginTry: lockedUser.failedLoginTry,
@@ -235,11 +291,24 @@ class AuthRepository extends BaseRepository {
   }
 
   async lockUserAccount(userId: string, status: UserStatus): Promise<void> {
-    await this.prisma.user.update({
-      where: { id: userId },
-      data: {
-        status: status,
-      },
+    return this.execute('Lock User Account', async () => {
+      const user = await this.prisma.user.findUnique({
+        where: { id: userId },
+        select: { email: true },
+      });
+
+      if (!user) return;
+
+      await this.prisma.$transaction(async (tx) => {
+        await tx.user.update({
+          where: { id: userId },
+          data: {
+            status: status,
+          },
+        });
+
+        await this.invalidateUserCache(userId, user.email, tx);
+      });
     });
   }
 
@@ -250,28 +319,39 @@ class AuthRepository extends BaseRepository {
     return this.execute(
       'Resets failedLoginAttempts and optionally unlocks account',
       async () => {
-        if (unlockAccount) {
-          await this.prisma.user.update({
-            where: { id: userId },
-            data: {
-              failedLoginAttempts: 0,
-              lastFailedLoginAt: null,
-              failedLoginTry: 0,
-              status: 'ACTIVE',
-              statusChangeTime: new Date(),
-            },
-          });
-        } else {
-          await this.prisma.user.update({
-            where: { id: userId },
-            data: {
-              failedLoginAttempts: 0,
-              lastFailedLoginAt: null,
-              status: 'ACTIVE',
-              statusChangeTime: new Date(),
-            },
-          });
-        }
+        const user = await this.prisma.user.findUnique({
+          where: { id: userId },
+          select: { email: true },
+        });
+
+        if (!user) return;
+
+        await this.prisma.$transaction(async (tx) => {
+          if (unlockAccount) {
+            await tx.user.update({
+              where: { id: userId },
+              data: {
+                failedLoginAttempts: 0,
+                lastFailedLoginAt: null,
+                failedLoginTry: 0,
+                status: 'ACTIVE',
+                statusChangeTime: new Date(),
+              },
+            });
+          } else {
+            await tx.user.update({
+              where: { id: userId },
+              data: {
+                failedLoginAttempts: 0,
+                lastFailedLoginAt: null,
+                status: 'ACTIVE',
+                statusChangeTime: new Date(),
+              },
+            });
+          }
+
+          await this.invalidateUserCache(userId, user.email, tx);
+        });
       }
     );
   }

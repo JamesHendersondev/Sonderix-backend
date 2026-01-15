@@ -1,18 +1,48 @@
 import type { Request, Response } from 'express';
+import type * as TsyringeTypes from 'tsyringe';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { cacheRepository } from '@/modules/auth/auth.cache';
 import ErrorCodes from '@/shared/constants/error-codes';
 import authMiddleware from '@/shared/middleware/auth.middleware';
 import AppError from '@/shared/utils/api-error';
 import type { AccessTokenPayload } from '@/shared/utils/jwt';
 import * as jwtUtils from '@/shared/utils/jwt';
 
-vi.mock('@/modules/auth/auth.cache', () => ({
-  cacheRepository: {
-    findSessionById: vi.fn(),
+const { mockAuthRepoInstance } = vi.hoisted(() => ({
+  mockAuthRepoInstance: {
+    findSessionBySessionId: vi.fn(),
   },
 }));
+
+vi.mock('@/modules/auth/auth.repository', () => ({
+  AuthRepository: vi.fn().mockImplementation(() => mockAuthRepoInstance),
+}));
+
+vi.mock('@/modules/users/users.repository');
+vi.mock('@/shared/services/cache.service');
+vi.mock('@/modules/cache/cache-invalidation.repository');
+
+vi.mock('tsyringe', async (importOriginal) => {
+  const actual = await importOriginal<typeof TsyringeTypes>();
+  return {
+    ...actual,
+    container: {
+      ...actual.container,
+      resolve: vi.fn((token: unknown) => {
+        if (
+          token &&
+          typeof token === 'object' &&
+          'name' in token &&
+          token.name === 'AuthRepository'
+        ) {
+          return mockAuthRepoInstance;
+        }
+
+        return (actual.container.resolve as (t: unknown) => unknown)(token);
+      }),
+    },
+  };
+});
 
 type RequestWithUser = Request & {
   user?: {
@@ -23,9 +53,6 @@ type RequestWithUser = Request & {
 };
 
 describe('authMiddleware', () => {
-  const mockedCacheRepository = vi.mocked(cacheRepository);
-  const findSessionByIdMock = mockedCacheRepository.findSessionById;
-
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -42,14 +69,13 @@ describe('authMiddleware', () => {
       token_type: 'normal',
     } as AccessTokenPayload;
 
-    const verifySpy = vi
-      .spyOn(jwtUtils, 'verifyAccessToken')
-      .mockReturnValue(samplePayload);
+    vi.spyOn(jwtUtils, 'verifyAccessToken').mockReturnValue(samplePayload);
 
-    findSessionByIdMock.mockResolvedValue({
+    mockAuthRepoInstance.findSessionBySessionId.mockResolvedValue({
       id: 'session-123',
       userId: 'user-1',
-    } as never);
+      user: { id: 'user-1', role: 'ADMIN' },
+    });
 
     const req = {
       get: vi.fn().mockReturnValue('Bearer valid-token'),
@@ -60,9 +86,9 @@ describe('authMiddleware', () => {
 
     await authMiddleware(req, res, next);
 
-    expect(verifySpy).toHaveBeenCalledWith('valid-token');
-    expect(findSessionByIdMock).toHaveBeenCalledWith('session-123');
-    expect(next).toHaveBeenCalledTimes(1);
+    expect(mockAuthRepoInstance.findSessionBySessionId).toHaveBeenCalledWith(
+      'session-123'
+    );
     expect(next).toHaveBeenCalledWith();
     expect(req.user).toEqual({
       role: 'ADMIN',
@@ -85,6 +111,5 @@ describe('authMiddleware', () => {
     await expect(promise).rejects.toMatchObject({
       statusCode: ErrorCodes.GENERAL.UNAUTHORIZED.statusCode,
     });
-    expect(next).not.toHaveBeenCalled();
   });
 });

@@ -14,6 +14,7 @@ import { JwksController } from '@/modules/auth/jwks.controller';
 import { BillingController } from '@/modules/billing/billing.controller';
 import { BillingRepository } from '@/modules/billing/billing.repository';
 import { BillingService } from '@/modules/billing/billing.service';
+import { CacheInvalidationRepository } from '@/modules/cache/cache-invalidation.repository';
 import { HealthController } from '@/modules/health/health.controller';
 import { HealthRepository } from '@/modules/health/health.repository';
 import { TfaController } from '@/modules/tfa/tfa.controller';
@@ -23,6 +24,7 @@ import { UserGuardService } from '@/modules/users/user-guard.service';
 import { UsersController } from '@/modules/users/users.controller';
 import { UserRepository } from '@/modules/users/users.repository';
 import { UserService } from '@/modules/users/users.service';
+import { CacheService } from '@/shared/services/cache.service';
 
 // Audit Module
 container.registerSingleton(AuditRepository);
@@ -62,3 +64,7 @@ container.registerSingleton(AccountController);
 // Health Module
 container.registerSingleton(HealthRepository);
 container.registerSingleton(HealthController);
+
+// Cache Module
+container.registerSingleton(CacheService);
+container.registerSingleton(CacheInvalidationRepository);

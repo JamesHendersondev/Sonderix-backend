@@ -38,6 +38,12 @@ enum UserStatus {
   DISABLED
 }
 
+enum CacheEventStatus {
+  PENDING
+  PROCESSED
+  FAILED
+}
+
 model User {
   id                       String     @id @default(cuid())
   name                     String?
@@ -159,4 +165,12 @@ model AuditLog {
   @@index([actorId])
   @@index([targetId])
   @@index([action])
+}
+
+model CacheInvalidationEvent {
+  id          String           @id @default(cuid())
+  keys        String[]
+  status      CacheEventStatus @default(PENDING)
+  createdAt   DateTime         @default(now())
+  processedAt DateTime?
 }
