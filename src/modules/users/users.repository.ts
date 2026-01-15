@@ -259,6 +259,7 @@ class UserRepository extends BaseRepository {
   ): Promise<void> {
     return this.execute('Update User Password', async () => {
       const db = tx || this.prisma;
+
       const user = await db.user.findUnique({
         where: { id: userID },
         select: { email: true },
@@ -266,26 +267,34 @@ class UserRepository extends BaseRepository {
 
       if (!user) return;
 
+      const sessionWhere: Prisma.SessionWhereInput = { userId: userID };
+      if (sessionId) {
+        sessionWhere.id = { not: sessionId };
+      }
+
+      const sessionsToDelete = await db.session.findMany({
+        where: sessionWhere,
+        select: { tokenHash: true },
+      });
+
+      const userKeys = this.getUserCacheKeys(userID, user.email);
+      const sessionKeys = sessionsToDelete.map((s) => `session:${s.tokenHash}`);
+      const allKeysToInvalidate = [...userKeys, ...sessionKeys];
+
       const performUpdate = async (client: PrismaTransactionClient) => {
         await client.user.update({
           where: { id: userID },
           data: { hashedPassword },
         });
 
-        if (sessionId) {
-          await client.session.deleteMany({
-            where: {
-              userId: userID,
-              id: { not: sessionId },
-            },
-          });
-        } else {
-          await client.session.deleteMany({
-            where: { userId: userID },
-          });
-        }
+        await client.session.deleteMany({
+          where: sessionWhere,
+        });
 
-        await this.invalidateUserCache(userID, user.email, client);
+        await Promise.all(
+          allKeysToInvalidate.map(async (key) => this.cacheService.delete(key))
+        );
+        await this.invalidationRepo.createEvent(allKeysToInvalidate, client);
       };
 
       if (tx) {
