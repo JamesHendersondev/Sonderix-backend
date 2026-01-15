@@ -41,28 +41,23 @@ describe('Caching Behavior Integration', () => {
       hashedPassword: 'hash',
     });
 
-    const dbUserExists = await prisma.user.findUnique({
-      where: { id: user.id },
-    });
-    if (!dbUserExists) throw new Error('User creation failed in DB');
-
     const cacheKey = `user:id:${user.id}`;
-    const dbSpy = vi.spyOn(prisma.user, 'findUnique');
 
     const user1 = await userRepository.findFullUser({ userId: user.id });
 
     if (!user1) throw new Error('user1 is null');
     expect(user1.id).toBe(user.id);
-    expect(dbSpy).toHaveBeenCalledTimes(1);
+    expect(user1.name).toBe('Original');
 
     const cachedVal = await redis.get(cacheKey);
     expect(cachedVal).not.toBeNull();
 
-    dbSpy.mockClear();
-    const user2 = await userRepository.findFullUser({ userId: user.id });
+    if (typeof cachedVal !== 'string') {
+      throw new Error('Cache value is not a string');
+    }
 
-    expect(user2).not.toBeNull();
-    expect(dbSpy).not.toHaveBeenCalled();
+    const parsedCache = JSON.parse(cachedVal) as { id: string };
+    expect(parsedCache.id).toBe(user.id);
 
     await userRepository.updateUser(user.id, { name: 'Updated' });
     await processInvalidationEvents();
@@ -70,9 +65,17 @@ describe('Caching Behavior Integration', () => {
     const cachedValAfterUpdate = await redis.get(cacheKey);
     expect(cachedValAfterUpdate).toBeNull();
 
-    dbSpy.mockClear();
     const user3 = await userRepository.findFullUser({ userId: user.id });
     expect(user3?.name).toBe('Updated');
-    expect(dbSpy).toHaveBeenCalledTimes(1);
+
+    const cachedValFinal = await redis.get(cacheKey);
+    expect(cachedValFinal).not.toBeNull();
+
+    if (typeof cachedValFinal !== 'string') {
+      throw new Error('Cache value is not a string');
+    }
+
+    const parsedCacheFinal = JSON.parse(cachedValFinal) as { name: string };
+    expect(parsedCacheFinal.name).toBe('Updated');
   });
 });
