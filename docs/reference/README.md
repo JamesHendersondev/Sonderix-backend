@@ -12,8 +12,6 @@ Technical descriptions, specifications, and catalogs of the system's machinery. 
 ## API & Protocols
 
 - **[API Route Catalogue](./api-catalogue.md)** - A high-level index of available endpoints.
-- **[API Error Reference](./api-errors.md)** - Catalog of error codes (`E-*`) and how to handle them.
-- **[API Success Codes](./success-codes.md)** - Catalog of success codes (`S-*`) and response payloads.
 
 ---
 

@@ -26,8 +26,6 @@ Practical recipes for completing specific engineering tasks.
 Technical descriptions and specifications.
 
 - **[Environment Variables](./reference/environment-variables.md)**
-- **[API Error Reference](./reference/api-errors.md)**
-- **[Success Codes](./reference/success-codes.md)**
 
 ### 4. [Explanation](./explanation/README.md) (Understanding-Oriented)
 
