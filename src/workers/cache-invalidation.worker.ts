@@ -5,8 +5,10 @@ import { CacheInvalidationRepository } from '@/modules/cache/cache-invalidation.
 import { CacheService } from '@/shared/services/cache.service';
 
 const BATCH_SIZE = 50;
+const POLLING_INTERVAL_MS = 2000;
 
 let isRunning = false;
+let timeoutId: NodeJS.Timeout | null = null;
 
 const processInvalidationEvents = async () => {
   if (isRunning) return;
@@ -52,4 +54,22 @@ const processInvalidationEvents = async () => {
   }
 };
 
-export { processInvalidationEvents };
+const startCacheWorker = () => {
+  logger.info('Starting Cache Invalidation Worker...');
+
+  void processInvalidationEvents();
+
+  timeoutId = setInterval(() => {
+    void processInvalidationEvents();
+  }, POLLING_INTERVAL_MS);
+};
+
+const stopCacheWorker = () => {
+  if (timeoutId) {
+    clearInterval(timeoutId);
+    timeoutId = null;
+    logger.info('Cache Invalidation Worker stopped.');
+  }
+};
+
+export { processInvalidationEvents, startCacheWorker, stopCacheWorker };

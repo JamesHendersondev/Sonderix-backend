@@ -11,6 +11,7 @@ import initialization from '@/utils/initialization';
 import terminateAlert, { shutdown } from '@/utils/shutdown';
 
 import { startMetricsCollection } from './lib/metrics';
+import { startCacheWorker } from './workers/cache-invalidation.worker';
 
 const main = async () => {
   try {
@@ -24,6 +25,7 @@ const main = async () => {
     });
 
     startMetricsCollection(prisma, emailQueue);
+    startCacheWorker();
 
     // Error handlers
     process.on('unhandledRejection', (reason: unknown) => {

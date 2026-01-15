@@ -3,12 +3,14 @@ import readline from 'readline';
 
 import { env } from '@/config/env';
 import { logger } from '@/lib/logger';
+import { stopCacheWorker } from '@/workers/cache-invalidation.worker';
 
 const GRACEFUL_SHUTDOWN_TIMEOUT = env.GRACEFUL_SHUTDOWN_TIMEOUT || 15000;
 
 const cleanupAndExit = async () => {
   logger.info('Shutting down database...');
   await new Promise((res) => setTimeout(res, 2500));
+  stopCacheWorker();
   logger.info('Database closed');
   throw new Error('CLEANUP_COMPLETE');
 };
