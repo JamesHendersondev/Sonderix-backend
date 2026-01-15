@@ -30,7 +30,7 @@ const envSchema = z.object({
     .int()
     .positive('PORT must be a positive number')
     .max(65535, 'PORT must be less than or equal to 65535')
-    .default(3000),
+    .default(8000), // CHANGED: Default to 8000
   LOG_LEVEL: z
     .enum(['trace', 'debug', 'info', 'warn', 'error', 'fatal'])
     .default('info'),

@@ -1,21 +1,21 @@
-# 3. Stateless Authentication with JWTs
+# 3. Hybrid Stateful Authentication (JWT + Session)
 
 - **Status:** Accepted
 - **Date:** 2026-01-15
 
 ## Context
 
-We need an authentication mechanism that scales horizontally without requiring sticky sessions or heavy database lookups on every request.
+We require an authentication mechanism that provides the highest level of security, specifically the ability to **immediately revoke access** (e.g., when a user is banned, changes their password, or clicks "Log out of all devices").
 
 ## Decision Outcome
 
-We chose **Stateless JWTs (Access Tokens)** paired with **Stateful Refresh Tokens**.
+We chose a **Hybrid Stateful Authentication** approach.
 
-- **Access Token:** Short-lived (10m), signed with RS256. Contains permissions (`role`). The server validates signature only (CPU bound, fast).
-- **Refresh Token:** Long-lived, stored in HTTP-only cookie. Stored in DB (`Session` table). Used to rotate Access Tokens.
+- **The Token:** We use JWTs (Access Tokens) to carry the session information (`sid`) and user permissions (`role`) to the client in a type-safe manner.
+- **The Check:** On **every** protected request, the `AuthMiddleware` extracts the `sid` (Session ID) from the JWT and verifies that this session exists and is valid in our persistence layer (Redis/Database).
 
 ## Consequences
 
-- **Positive:** Extremely fast API response times (no DB hit for Access Token validation).
-- **Positive:** Supports multiple devices.
-- **Negative:** Immediate revocation of Access Tokens is difficult (must wait 10m expiry).
+- **Security:** **Immediate Revocation.** By deleting a session record in the database, the user's Access Token becomes instantly invalid. This allows for immediate account locking and ban enforcement.
+- **Security:** **Session Control.** Users can view and revoke specific active sessions (e.g., "Log out of iPhone").
+- **Trade-off:** **Database Load.** Unlike insecure stateless auth, this requires a lookup for every API request. This is an intentional investment of resources to ensure strict access control.
