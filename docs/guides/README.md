@@ -14,6 +14,11 @@ Practical recipes for completing specific engineering tasks. These guides assume
 - **[Testing Architecture](./testing-architecture.md)**
   - How to use the custom test helpers (`createTestAccount`, `validateResponse`) to write clean E2E tests.
 
+## DevOps & SRE
+
+- **[Operations Runbook](./operations-runbook.md)** 🆕
+  - Procedures for deployment, incident response (CPU spikes, Queue backlogs), and maintenance.
+
 ---
 
 [⬅️ Back to Documentation Index](../README.md) | [🏠 Back to Project Home](../../README.md)

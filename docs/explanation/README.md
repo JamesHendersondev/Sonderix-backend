@@ -9,6 +9,11 @@ Deep dives into the architectural choices, history, and context of the Sonderix 
 - **[System Architecture](./architecture.md)**
   - Explains the Hexagonal Architecture (Ports & Adapters), the Request Lifecycle, and Dependency Injection strategy.
 
+## Security Deep Dives
+
+- **[Authentication Lifecycle](./auth-lifecycle.md)** 🆕
+  - Detailed explanation of the Hybrid Token Strategy, Refresh Token Rotation, and Double-Submit CSRF protection.
+
 ---
 
 [⬅️ Back to Documentation Index](../README.md) | [🏠 Back to Project Home](../../README.md)
