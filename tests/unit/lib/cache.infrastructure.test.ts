@@ -25,6 +25,7 @@ vi.mock('@/lib/logger', () => ({
 }));
 
 import { RedisCircuitBreaker } from '@/lib/circuit-breaker';
+import { CacheService } from '@/shared/services/cache.service';
 
 describe('Cache Infrastructure Unit Tests', () => {
   beforeEach(() => {
@@ -103,6 +104,68 @@ describe('Cache Infrastructure Unit Tests', () => {
 
       await breaker.get('key');
       expect(redisMock.get).toHaveBeenCalledTimes(3);
+    });
+  });
+
+  describe('CacheService (Singleflight)', () => {
+    beforeEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('should coalesce concurrent requests for the same key', async () => {
+      const cacheService = new CacheService();
+
+      const fetcher = vi.fn().mockImplementation(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        return { data: 'db-result' };
+      });
+
+      redisMock.get.mockResolvedValue(null);
+
+      const promises = Array.from({ length: 5 }).map(async () => {
+        return cacheService.getOrSet('concurrent-key', 60, fetcher);
+      });
+
+      const results = await Promise.all(promises);
+
+      results.forEach((res) => {
+        expect(res).toEqual({ data: 'db-result' });
+      });
+
+      expect(fetcher).toHaveBeenCalledTimes(1);
+
+      expect(redisMock.setex).toHaveBeenCalledWith(
+        'concurrent-key',
+        60,
+        JSON.stringify({ data: 'db-result' })
+      );
+    });
+
+    it('should return cached value if available', async () => {
+      const cacheService = new CacheService();
+      const fetcher = vi.fn();
+
+      redisMock.get.mockResolvedValue(JSON.stringify({ cached: true }));
+
+      const result = await cacheService.getOrSet('cached-key', 60, fetcher);
+
+      expect(result).toEqual({ cached: true });
+      expect(fetcher).not.toHaveBeenCalled();
+    });
+
+    it('should handle fetcher errors gracefully', async () => {
+      const cacheService = new CacheService();
+      const fetcher = vi.fn().mockRejectedValue(new Error('DB Error'));
+
+      redisMock.get.mockResolvedValue(null);
+
+      await expect(
+        cacheService.getOrSet('error-key', 60, fetcher)
+      ).rejects.toThrow('DB Error');
+
+      fetcher.mockResolvedValue('success');
+      const result = await cacheService.getOrSet('error-key', 60, fetcher);
+      expect(result).toBe('success');
     });
   });
 });
