@@ -7,6 +7,7 @@ import { env } from '@/config/env';
 import { logger } from '@/lib/logger';
 import prisma from '@/lib/prisma';
 import emailQueue from '@/lib/queue';
+import { redisSubscriber } from '@/lib/redis-subscriber';
 import initialization from '@/utils/initialization';
 import terminateAlert, { shutdown } from '@/utils/shutdown';
 
@@ -26,7 +27,7 @@ const main = async () => {
 
     startMetricsCollection(prisma, emailQueue);
     startCacheWorker();
-
+    await redisSubscriber.subscribe();
     // Error handlers
     process.on('unhandledRejection', (reason: unknown) => {
       const error =

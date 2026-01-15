@@ -1,11 +1,13 @@
 import { container } from 'tsyringe';
 
 import { logger } from '@/lib/logger';
+import redis from '@/lib/redis';
 import { CacheInvalidationRepository } from '@/modules/cache/cache-invalidation.repository';
 import { CacheService } from '@/shared/services/cache.service';
 
 const BATCH_SIZE = 50;
 const POLLING_INTERVAL_MS = 2000;
+const CHANNEL_NAME = 'system:cache:invalidation';
 
 let isRunning = false;
 let timeoutId: NodeJS.Timeout | null = null;
@@ -39,6 +41,7 @@ const processInvalidationEvents = async () => {
       await Promise.all(
         uniqueKeys.map(async (key) => cacheService.delete(key))
       );
+      await redis.publish(CHANNEL_NAME, JSON.stringify(uniqueKeys));
     }
 
     await repository.markProcessed(eventIds);
