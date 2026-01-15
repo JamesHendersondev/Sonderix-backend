@@ -104,6 +104,23 @@ export class RedisCircuitBreaker {
   public async get(key: string): Promise<string | null> {
     return this.execute('get', async () => this.client.get(key));
   }
+
+  public async set(
+    key: string,
+    value: string | number | Buffer
+  ): Promise<string | null> {
+    return this.execute('set', async () => this.client.set(key, value));
+  }
+
+  public async setex(
+    key: string,
+    seconds: number,
+    value: string | number | Buffer
+  ): Promise<string | null> {
+    return this.execute('setex', async () =>
+      this.client.setex(key, seconds, value)
+    );
+  }
 }
 
 export const redisCircuitBreaker = new RedisCircuitBreaker(redisClient);
