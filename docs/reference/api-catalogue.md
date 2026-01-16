@@ -7,8 +7,8 @@ We do **not** manually document request bodies or response schemas in Markdown f
 
 **To see the full details (Required fields, Data types, Example responses):**
 
-1.  Run the server: `npm run dev`
-2.  Visit: **[http://localhost:8000/api-docs](http://localhost:8000/api-docs)**
+1. Run the server: `npm run dev`
+2. Visit: **[http://localhost:8000/api-docs](http://localhost:8000/api-docs)**
 
 ---
 

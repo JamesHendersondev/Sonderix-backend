@@ -4,9 +4,9 @@ This document captures deployment, runtime, and recovery procedures for the Sond
 
 ## Deployment Lifecycle
 
-1.  **Build:** CI compiles TypeScript and runs tests. On success, it pushes a Docker image.
-2.  **Migrate:** The release workflow runs `npm run db:migrate:deploy` against the target DB.
-3.  **Rollout:** The orchestrator performs a rolling update. New pods only receive traffic after `/readyz` returns 200.
+1. **Build:** CI compiles TypeScript and runs tests. On success, it pushes a Docker image.
+2. **Migrate:** The release workflow runs `npm run db:migrate:deploy` against the target DB.
+3. **Rollout:** The orchestrator performs a rolling update. New pods only receive traffic after `/readyz` returns 200.
 
 ## Incident Response Playbooks
 

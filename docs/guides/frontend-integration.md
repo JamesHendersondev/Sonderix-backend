@@ -11,8 +11,8 @@ This guide explains how to consume the Sonderix API from a frontend client (Reac
 
 We use a **Hybrid Token Strategy**:
 
-1.  **Access Token (JWT):** Short-lived (10m). Sent in the `Authorization` header.
-2.  **Refresh Token (Opaque):** Long-lived (30d). Sent in an **HttpOnly Cookie**.
+1. **Access Token (JWT):** Short-lived (10m). Sent in the `Authorization` header.
+2. **Refresh Token (Opaque):** Long-lived (30d). Sent in an **HttpOnly Cookie**.
 
 ### How to make an Authenticated Request
 
@@ -89,6 +89,6 @@ interface ApiError {
 
 For mutation requests (`POST`, `PUT`, `DELETE`, `PATCH`) that rely _solely_ on cookies (rare in this API, but used for `auth/refresh`), you may need a CSRF token.
 
-1.  Call `GET /auth/csrf-token`.
-2.  Read the `csrfToken` from the response body (`data.csrfToken`).
-3.  Include it in the headers of your mutation request: `X-CSRF-Token: <token>`.
+1. Call `GET /auth/csrf-token`.
+2. Read the `csrfToken` from the response body (`data.csrfToken`).
+3. Include it in the headers of your mutation request: `X-CSRF-Token: <token>`.

@@ -19,11 +19,11 @@ We use a **Hybrid Token Strategy**:
 
 To prevent token theft, we use **Refresh Token Rotation**:
 
-1.  Client makes request to `POST /auth/refresh` with the cookie.
-2.  Server verifies the old refresh token hash against the DB.
-3.  **Security Check:** If the token was _already used_ (replay attack), the server **invalidates the entire token family** (logs the user out of all devices).
-4.  If valid, Server issues a **new** Access Token and a **new** Refresh Token cookie.
-5.  The old token is marked as "consumed" but kept for a short grace period to handle concurrent requests.
+1. Client makes request to `POST /auth/refresh` with the cookie.
+2. Server verifies the old refresh token hash against the DB.
+3. **Security Check:** If the token was _already used_ (replay attack), the server **invalidates the entire token family** (logs the user out of all devices).
+4. If valid, Server issues a **new** Access Token and a **new** Refresh Token cookie.
+5. The old token is marked as "consumed" but kept for a short grace period to handle concurrent requests.
 
 ## 3. CSRF Protection
 
@@ -31,9 +31,9 @@ Because we use cookies for the Refresh Token, we must defend against CSRF on the
 
 We use the **Double-Submit Cookie Pattern**:
 
-1.  Server sets a `_csrf` cookie (random value).
-2.  Client reads this cookie and sends it in a header `X-CSRF-Token`.
-3.  Middleware verifies the header matches the cookie.
+1. Server sets a `_csrf` cookie (random value).
+2. Client reads this cookie and sends it in a header `X-CSRF-Token`.
+3. Middleware verifies the header matches the cookie.
 
 _Note: Standard API endpoints (`/users/me`) use the Bearer token, which is immune to CSRF, so this protection is primarily for the auth endpoints._
 
