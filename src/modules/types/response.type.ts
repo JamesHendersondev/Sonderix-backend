@@ -5,12 +5,6 @@ import { z } from 'zod';
 // ============================================================================
 
 const RoleSchema = z.enum(['ADMIN', 'MEMBER']);
-const UserStatusSchema = z.enum([
-  'ACTIVE',
-  'LOCKED',
-  'TEMP_LOCKED',
-  'DISABLED',
-]);
 
 const UserSchema = z.object({
   id: z.string(),
@@ -170,7 +164,3 @@ export const ListUsersResponseDataSchema = z.object({
 export type ListUsersResponseDataType = z.infer<
   typeof ListUsersResponseDataSchema
 >;
-
-export const AdminUserResponseDataSchema = z.object({
-  user: AdminUserSchema,
-});
