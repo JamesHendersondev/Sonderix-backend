@@ -6,7 +6,7 @@ This document outlines the software and hardware requirements for running the So
 
 ### Runtime
 
-- **Node.js:** v20.x (LTS) or higher.
+- **Node.js:** V22.x (LTS) or higher.
 - **Package Manager:** pnpm v9.x or higher.
 
 ### Infrastructure (Backing Services)

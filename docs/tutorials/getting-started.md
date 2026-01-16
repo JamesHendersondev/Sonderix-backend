@@ -4,7 +4,7 @@ This guide walks you from zero to a running local environment.
 
 ## Prerequisites
 
-- **Node.js:** v20.x (LTS)
+- **Node.js:** V22.x (LTS)
 - **Docker Desktop:** Latest stable (for PostgreSQL and Redis)
 - **Git:** v2.40+
 

@@ -1,12 +1,7 @@
 import type { KnipConfig } from 'knip';
 
 const config: KnipConfig = {
-  entry: [
-    'run-tests.ts',
-    'tests/setup.ts',
-    'tests/teardown.ts',
-    'tests/setup-env.ts',
-  ],
+  entry: ['run-tests.ts'],
 
   project: ['src/**/*.ts', 'tests/**/*.ts', 'prisma/**/*.ts'],
 
@@ -18,9 +13,9 @@ const config: KnipConfig = {
     '**/*.d.ts',
   ],
 
-  ignoreDependencies: ['pino-pretty'],
+  ignoreDependencies: ['pino-pretty', 'markdownlint-cli2'],
 
-  ignoreBinaries: ['powershell', 'dotenv'],
+  ignoreBinaries: ['dotenv'],
 };
 
 export default config;

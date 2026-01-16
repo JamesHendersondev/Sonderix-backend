@@ -176,6 +176,18 @@ export default defineConfig(
         },
       ],
       'simple-import-sort/exports': 'error',
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['../*'],
+              message:
+                'Usage of relative parent imports is forbidden. Please use "@/..." alias.',
+            },
+          ],
+        },
+      ],
     },
   },
 
