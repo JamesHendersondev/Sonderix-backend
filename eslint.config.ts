@@ -1,6 +1,6 @@
 /**
  * Production ESLint v9 Configuration for Sonderix Backend
- * 2026-Ready: Node.js 25+ | TypeScript 5.9+ | Express | Prisma
+ * 2026-Ready: Node.js 20+ | TypeScript 5.9+ | Express | Prisma
  *
  * Philosophy: Catch real bugs, not style preferences.
  * Optimized for modern, concise TypeScript patterns.

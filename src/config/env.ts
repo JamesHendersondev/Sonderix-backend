@@ -23,19 +23,46 @@ if (isTestEnv) {
 }
 
 const envSchema = z.object({
-  // Application Environment
+  // ==================== APPLICATION CORE ====================
   NODE_ENV: z.enum(['development', 'production', 'test']),
   PORT: z.coerce
     .number()
     .int()
     .positive('PORT must be a positive number')
     .max(65535, 'PORT must be less than or equal to 65535')
-    .default(3000),
+    .default(8000), // CHANGED: Default to 8000
   LOG_LEVEL: z
     .enum(['trace', 'debug', 'info', 'warn', 'error', 'fatal'])
     .default('info'),
+  LOG_ERRORS: z.coerce.boolean().default(false),
+  GRACEFUL_SHUTDOWN_TIMEOUT: z.coerce.number().int().nonnegative(),
+  DEFAULT_BASE_PATH: z.string().default('/api/v1'),
+  TEST_DEFAULT_BASE_PATH: z.string().default('/api/v1'),
+  REQUEST_TIMEOUT_MS: z.coerce.number().int().positive().default(20000),
 
-  // Security & Authentication
+  // ==================== FRONTEND & CORS ====================
+  FRONTEND_URL: z.url({ message: 'FRONTEND_URL must be a valid URL' }),
+  CORS_ORIGIN: z.url({ message: 'CORS_ORIGIN must be a valid URL' }).optional(),
+
+  // ==================== DATABASE & INFRASTRUCTURE ====================
+  DATABASE_URL: z.string().regex(/^postgres(ql)?:\/\//, {
+    message: 'DATABASE_URL must start with postgres:// or postgresql://',
+  }),
+  REDIS_URL: z.string().regex(/^redis(s)?:\/\//, {
+    message: 'REDIS_URL must start with redis:// or rediss://',
+  }),
+
+  // ==================== SECURITY & ENCRYPTION ====================
+  ENCRYPTION_KEY: z
+    .string()
+    .length(64, {
+      message: 'ENCRYPTION_KEY must be exactly 64 characters long',
+    })
+    .regex(/^[\dA-Fa-f]+$/, {
+      message: 'ENCRYPTION_KEY must be a valid hexadecimal string',
+    }),
+
+  // ==================== AUTHENTICATION (JWT) ====================
   AUTH_ISSUER: z.string().min(1, { message: 'AUTH_ISSUER is required' }),
   AUTH_AUDIENCE: z.string().min(1, { message: 'AUTH_AUDIENCE is required' }),
   JWT_ALG: z.enum(['RS256', 'RS384', 'RS512']).default('RS256'),
@@ -67,13 +94,14 @@ const envSchema = z.object({
     message: 'REFRESH_TOKEN_PEPPER must be at least 32 characters long',
   }),
 
-  // Cookie Configuration
+  // ==================== COOKIES ====================
   COOKIE_REFRESH_NAME: z.string().default('refresh_token'),
   COOKIE_DOMAIN: z.string().min(1, { message: 'COOKIE_DOMAIN is required' }),
   COOKIE_SECURE: z.coerce.boolean().default(true),
   COOKIE_SAMESITE: z.enum(['strict', 'lax', 'none']).default('lax'),
   COOKIE_REFRESH_PATH: z.string(),
 
+  // ==================== ADMIN SEEDING ====================
   ADMIN_EMAIL: z.email({
     message: 'ADMIN_EMAIL must be a valid email address',
   }),
@@ -81,78 +109,15 @@ const envSchema = z.object({
     .string()
     .min(12, { message: 'ADMIN_PASSWORD must be at least 12 characters long' }),
 
-  // Crypto Package Encryption Secret
-  ENCRYPTION_KEY: z
-    .string()
-    .length(64, {
-      message: 'ENCRYPTION_KEY must be exactly 64 characters long',
-    })
-    .regex(/^[\dA-Fa-f]+$/, {
-      message: 'ENCRYPTION_KEY must be a valid hexadecimal string',
-    }),
+  // ==================== RATE LIMITING & POLICIES ====================
+  GLOBAL_POINT: z.coerce.number().int().positive().default(1000),
+  AUTH_POINT: z.coerce.number().int().positive().default(10),
+  IDENTITY_POINT: z.coerce.number().int().positive().default(100),
+  SENSITIVE_POINT: z.coerce.number().int().positive().default(5),
+  SENSITIVE_ACTION_POINT: z.coerce.number().int().positive().default(5),
+  USER_MAX_LOGIN_COUNT: z.coerce.number().int().positive().default(5),
 
-  // External Services
-  DATABASE_URL: z.string().regex(/^postgres(ql)?:\/\//, {
-    message: 'DATABASE_URL must start with postgres:// or postgresql://',
-  }),
-
-  REDIS_URL: z.string().regex(/^redis(s)?:\/\//, {
-    message: 'REDIS_URL must start with redis:// or rediss://',
-  }),
-
-  STRIPE_SECRET_KEY: z.string().min(1, {
-    message: 'STRIPE_SECRET_KEY must be provided',
-  }),
-  STRIPE_WEBHOOK_SECRET: z.string().min(1, {
-    message: 'STRIPE_WEBHOOK_SECRET must be provided',
-  }),
-  STRIPE_PRODUCT_ID: z.string().min(1, {
-    message: 'STRIPE_PRODUCT_ID must be provided',
-  }),
-  STRIPE_PRO_PLAN_PRICE_ID: z.string().min(1, {
-    message: 'STRIPE_PRO_PLAN_PRICE_ID must be provided',
-  }),
-  STRIPE_ENTERPRISE_PLAN_PRICE_ID: z.string().min(1, {
-    message: 'STRIPE_ENTERPRISE_PLAN_PRICE_ID must be provided',
-  }),
-
-  // storage
-  CLOUDINARY_CLOUD_NAME: z.string().min(1, {
-    message: 'CLOUDINARY_CLOUD_NAME must be provided',
-  }),
-  CLOUDINARY_API_KEY: z.string().min(1, {
-    message: 'CLOUDINARY_API_KEY must be provided',
-  }),
-  CLOUDINARY_API_SECRET: z.string().min(1, {
-    message: 'CLOUDINARY_API_SECRET must be provided',
-  }),
-
-  // Google OAuth
-  GOOGLE_CLIENT_ID: z.string().min(1, {
-    message: 'GOOGLE_CLIENT_ID must be provided',
-  }),
-  GOOGLE_CLIENT_SECRET: z.string().min(1, {
-    message: 'GOOGLE_CLIENT_SECRET must be provided',
-  }),
-  GOOGLE_CALLBACK_URL: z.url({
-    message: 'GOOGLE_CALLBACK_URL must be a valid URL',
-  }),
-
-  // CORS
-  CORS_ORIGIN: z.url({ message: 'CORS_ORIGIN must be a valid URL' }).optional(),
-
-  // Server Close Delay
-  // this can be provided as a string in env, we coerce to number
-  GRACEFUL_SHUTDOWN_TIMEOUT: z.coerce.number().int().nonnegative(),
-
-  // Frontend URL
-  FRONTEND_URL: z.url({ message: 'FRONTEND_URL must be a valid URL' }),
-
-  // Console Log Errors
-  // coerce from string like "true" or "false" into boolean
-  LOG_ERRORS: z.coerce.boolean().default(false),
-
-  // Primary SMTP configuration
+  // ==================== EMAIL (SMTP) ====================
   SMTP_HOST: z.string().min(1, 'SMTP_HOST is required'),
   SMTP_PORT: z.preprocess(
     (val) => {
@@ -192,20 +157,46 @@ const envSchema = z.object({
   SMTP_FALLBACK_USER: z.string().optional(),
   SMTP_FALLBACK_PASS: z.string().optional(),
 
-  // Rate Limit (point mean max req)
-  GLOBAL_POINT: z.coerce.number().int().positive().default(1000),
-  AUTH_POINT: z.coerce.number().int().positive().default(10),
-  IDENTITY_POINT: z.coerce.number().int().positive().default(100),
-  SENSITIVE_POINT: z.coerce.number().int().positive().default(5),
+  // ==================== BILLING (STRIPE) ====================
+  STRIPE_SECRET_KEY: z.string().min(1, {
+    message: 'STRIPE_SECRET_KEY must be provided',
+  }),
+  STRIPE_WEBHOOK_SECRET: z.string().min(1, {
+    message: 'STRIPE_WEBHOOK_SECRET must be provided',
+  }),
+  STRIPE_PRODUCT_ID: z.string().min(1, {
+    message: 'STRIPE_PRODUCT_ID must be provided',
+  }),
+  STRIPE_PRO_PLAN_PRICE_ID: z.string().min(1, {
+    message: 'STRIPE_PRO_PLAN_PRICE_ID must be provided',
+  }),
+  STRIPE_ENTERPRISE_PLAN_PRICE_ID: z.string().min(1, {
+    message: 'STRIPE_ENTERPRISE_PLAN_PRICE_ID must be provided',
+  }),
 
-  // test
-  TEST_DEFAULT_BASE_PATH: z.string().default('/api/v1'),
-  DEFAULT_BASE_PATH: z.string().default('/api/v1'),
+  // ==================== STORAGE (CLOUDINARY) ====================
+  CLOUDINARY_CLOUD_NAME: z.string().min(1, {
+    message: 'CLOUDINARY_CLOUD_NAME must be provided',
+  }),
+  CLOUDINARY_API_KEY: z.string().min(1, {
+    message: 'CLOUDINARY_API_KEY must be provided',
+  }),
+  CLOUDINARY_API_SECRET: z.string().min(1, {
+    message: 'CLOUDINARY_API_SECRET must be provided',
+  }),
 
-  SENSITIVE_ACTION_POINT: z.coerce.number().int().positive().default(5),
+  // ==================== OAUTH (GOOGLE) ====================
+  GOOGLE_CLIENT_ID: z.string().min(1, {
+    message: 'GOOGLE_CLIENT_ID must be provided',
+  }),
+  GOOGLE_CLIENT_SECRET: z.string().min(1, {
+    message: 'GOOGLE_CLIENT_SECRET must be provided',
+  }),
+  GOOGLE_CALLBACK_URL: z.url({
+    message: 'GOOGLE_CALLBACK_URL must be a valid URL',
+  }),
 
-  USER_MAX_LOGIN_COUNT: z.coerce.number().int().positive().default(5),
-
+  // ==================== OBSERVABILITY ====================
   OTEL_EXPORTER_OTLP_ENDPOINT: z
     .url({
       message: 'OTEL_EXPORTER_OTLP_ENDPOINT must be a valid URL',
@@ -214,7 +205,6 @@ const envSchema = z.object({
     .default('http://localhost:4318/v1/traces'),
 
   OTEL_EXPORTER_OTLP_HEADERS: z.string().optional(),
-  REQUEST_TIMEOUT_MS: z.coerce.number().int().positive().default(20000),
 });
 
 const parsedEnv = envSchema.safeParse(process.env);

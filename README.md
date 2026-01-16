@@ -1,88 +1,86 @@
 # Sonderix Backend
 
-> **Status:** Active development. Foundation services, tooling, and QA pipelines are stable while feature work continues to expand the platform.
+![CI Status](https://img.shields.io/badge/CI-passing-success?style=flat-square)
+![Coverage](https://img.shields.io/badge/coverage-85%25-green?style=flat-square)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue?style=flat-square)
+![License](https://img.shields.io/badge/license-Proprietary-red?style=flat-square)
 
-Sonderix Backend is the core API that powers authentication, billing, and account automation for the Sonderix product suite. It embraces a modular architecture (router -> controller -> service) coupled with explicit security controls so teams can ship features quickly without regressing safety, performance, or operability.
+**Sonderix Backend** is an enterprise-grade, modular REST API built to power the Sonderix SaaS platform. It features a hardened authentication system, subscription billing, and a resilient event-driven architecture.
 
 ---
 
-## Highlights
-- Opinionated architecture that isolates business logic in services, persistence in repositories, and transport in adapters.
-- Hardened authentication stack featuring rotating refresh tokens, TOTP-based MFA, CSRF protection, and device-scoped sessions.
-- Stripe-backed billing workflows with webhook reconciliation, subscription state machines, and usage audit trails.
-- Built-in asynchronous job processing (BullMQ) for email delivery, billing tasks, and long-running workflows.
-- Structured logging, Prometheus metrics, and health probes for out-of-the-box observability.
+## ⚡ Quick Start
 
-## Technology Stack
+Prerequisites: **Node.js v20+**, **Docker**, and **pnpm**.
 
-| Area | Tooling | Notes |
-| --- | --- | --- |
-| Runtime | Node.js 20.x, TypeScript | Compiled with `tsc` and bundled per-environment. |
-| Web framework | Express | Extended with modular routers and custom middleware. |
-| ORM | Prisma | Typed access to PostgreSQL; migrations drive schema evolution. |
-| Queueing | BullMQ + Redis | Manages transactional email and background jobs. |
-| Authentication | JWT, bcrypt, TOTP | Stateless access tokens, stateful refresh revocation. |
-| Billing | Stripe | Handles subscriptions, invoicing, and webhook ingestion. |
-| Observability | Pino, Prometheus | Structured logs and metrics endpoints for SREs. |
+```bash
+# 1. Install dependencies
+pnpm install
 
-## Getting Started
+# 2. Configure environment
+cp .env.example .env
 
-1. Clone the repository and install dependencies:
-   ```bash
-   git clone https://github.com/HenryHendersonDev/Sonderix-backend.git
-   cd Sonderix-backend
-   npm install
-   ```
-2. Copy environment defaults and start local services:
-   ```bash
-   cp .env.example .env
-   docker compose up -d
-   npm run db:migrate:dev
-   npm run db:seed:dev
-   ```
-3. Run the stack:
-   ```bash
-   npm run dev      # API server with hot reload
-   npm run worker   # BullMQ worker for background jobs
-   ```
+# 3. Start infrastructure (Postgres, Redis, Jaeger)
+docker compose up -d
 
-Refer to [docs/02-ONBOARDING.md](docs/02-ONBOARDING.md) for a comprehensive tour that covers daily workflows, troubleshooting, and collaboration expectations.
+# 4. Initialize database (Migrate & Seed)
+pnpm run db:migrate:dev
+pnpm run db:seed:dev
 
-## Project Layout
+# 5. Start the development server
+pnpm run dev
+```
 
-- `src/app.ts` - Express bootstrap with global middleware, metrics, and error handling.
-- `src/modules/*` - Feature modules (auth, billing, users, admin) with `routes -> controller -> service -> repository` layering.
-- `src/shared` - Cross-cutting utilities (validation, middleware, error primitives, constants).
-- `src/lib` - Infrastructure adapters (Prisma client, Redis connection, BullMQ queue factory, logger).
-- `prisma/` - Prisma schema, migrations, and seed scripts.
-- `tests/` - Vitest suites covering unit, integration, and contract-level scenarios.
-- `docs/` - Living architecture, onboarding, and operations manuals.
+The API will be available at `http://localhost:8000/api/v1`.
+Swagger documentation is available at `http://localhost:8000/api-docs`.
 
-## Development Scripts
+---
 
-- `npm run dev` - Start the API server in watch mode.
-- `npm run worker` - Start the BullMQ worker in watch mode.
-- `npm run test` - Execute the entire Vitest suite once.
-- `npm run test:watch` - Run tests in interactive watch mode.
-- `npm run lint` / `npm run format:check` - Enforce code style and formatting.
-- `npm run typecheck` - Run a strict TypeScript pass without emitting code.
-- `npm run db:migrate:dev` / `npm run db:migrate:deploy` - Apply migrations locally or in CI/CD.
-- `npm run db:seed:dev` - Seed development data (admin users, fixtures).
+## 🏗️ Architecture
 
-## Observability Checklist
+This project implements **Hexagonal Architecture (Ports & Adapters)** to isolate business logic from infrastructure concerns.
 
-- `GET /healthz` - Liveness probe used by the orchestrator to restart unhealthy pods.
-- `GET /readyz` - Readiness probe that validates database and Redis connectivity before routing traffic.
-- `GET /metrics` - Prometheus endpoint exporting request latency, queue depth, and process metrics.
-- Structured JSON logs - Streamed via Pino with `requestId`, user context, and module metadata for traceability.
+```mermaid
+graph TD
+    Client["Client / Frontend"] -->|HTTP| Router["Web Layer (Express)"]
+    Router -->|DTO| Controller["Adapters"]
+    Controller -->|Domain Objects| Service["Application Layer"]
+    Service -->|Interfaces| Repository["Data Access Layer"]
+    Repository -->|SQL| DB[("PostgreSQL")]
+    Service -->|Jobs| Queue["Infrastructure (BullMQ)"]
+```
 
-## Documentation Index
+### Core Technology Stack
 
-- [Architecture Narrative](docs/01-ARCHITECTURE.md) - End-to-end system design, module boundaries, and guiding principles.
-- [API Reference Index](docs/api/README.md) - Module-by-module HTTP contract with quick navigation into each endpoint catalogue.
-- [Developer Onboarding](docs/02-ONBOARDING.md) - Local setup, daily workflows, and collaboration guardrails.
-- [Operations Runbook](docs/03-OPERATIONS.md) - Deployment, monitoring, incident response, and compliance procedures.
+- **Runtime:** Node.js, TypeScript
+- **Framework:** Express.js (with `tsyringe` for Dependency Injection)
+- **Data:** Prisma ORM, PostgreSQL, Redis
+- **Async:** BullMQ (Message Queues)
+- **Observability:** OpenTelemetry, Prometheus, Pino Logger
+- **Billing:** Stripe
 
-## License
+---
 
-This project is proprietary and distributed under an `UNLICENSED` notice. External redistribution or derivative works require explicit written approval.
+## 📚 Documentation
+
+We follow the **[Diátaxis](https://diataxis.fr/)** framework for documentation.
+
+| Type            | Description                                                   | Location                                                    |
+| :-------------- | :------------------------------------------------------------ | :---------------------------------------------------------- |
+| **Tutorials**   | Learning-oriented lessons for beginners.                      | [📂 docs/tutorials/README.md](docs/tutorials/README.md)     |
+| **Guides**      | Problem-oriented recipes (e.g., "How to add a migration").    | [📂 docs/guides/README.md](docs/guides/README.md)           |
+| **Reference**   | Information-oriented technical specs (Env vars, Error codes). | [📂 docs/reference/README.md](docs/reference/README.md)     |
+| **Explanation** | Understanding-oriented architectural deep dives.              | [📂 docs/explanation/README.md](docs/explanation/README.md) |
+| **ADRs**        | Architecture Decision Records (The "Why" behind decisions).   | [📂 docs/adr/README.md](docs/adr/README.md)                 |
+
+---
+
+## 🤝 Contributing
+
+Please read [CONTRIBUTING.md](CONTRIBUTING.md) for details on our code of conduct, branching strategy, and the process for submitting pull requests.
+
+## 📄 License
+
+**Proprietary & Confidential.**
+Copyright © 2026 Sonderix. All Rights Reserved.
+Unauthorized copying of this file, via any medium, is strictly prohibited.
