@@ -13,7 +13,8 @@
     "start": "cross-env NODE_ENV=production node dist/index.js",
     "dev": "tsx watch src/index.ts",
     "clean": "rimraf dist coverage",
-    "lint": "eslint --config ./eslint.config.ts --ext .ts .",
+    "lint": "eslint --config ./eslint.config.ts --max-warnings=0 src/",
+    "lint:dead-code": "knip",
     "lint:fix": "eslint --config ./eslint.config.ts --ext .ts . --fix",
     "lint:docs": "markdownlint-cli2 docs/**/*.md *.md",
     "lint:docs:fix": "markdownlint-cli2 docs/**/*.md *.md --fix",
@@ -35,6 +36,11 @@
     "db:clean": "prisma migrate reset --force && rimraf ./prisma/migrations",
     "db:seed": "prisma db seed",
     "db:seed:dev": "dotenv -e .env.development -- tsx prisma/devSeed.ts"
+  },
+  "pnpm": {
+    "overrides": {
+      "hono": ">=4.11.4"
+    }
   },
   "lint-staged": {
     "*.{js,ts,jsx,tsx}": [
@@ -98,7 +104,6 @@
     "rimraf": "^6.1.2",
     "supertest": "^7.2.2",
     "tsc-alias": "^1.8.16",
-    "tsconfig-paths": "^4.2.0",
     "tsx": "^4.21.0",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.52.0",

@@ -196,6 +196,16 @@ export default defineConfig(
     },
   },
 
+  // ==================== CONSOLE POLICY (MAIN APP) ====================
+  {
+    name: 'sonderix/console-policy',
+    files: ['src/**/*.ts'],
+    ignores: ['src/index.ts', 'src/worker.ts'],
+    rules: {
+      'no-console': ['error', { allow: ['warn', 'error'] }],
+    },
+  },
+
   // ==================== TEST FILES ====================
   {
     name: 'sonderix/vitest',

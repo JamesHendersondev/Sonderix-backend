@@ -2,21 +2,10 @@ import type { KnipConfig } from 'knip';
 
 const config: KnipConfig = {
   entry: [
-    'src/index.ts',
-    'src/worker.ts',
-
-    'prisma/seed.ts',
-    'prisma/devSeed.ts',
-
-    'tests/setup.ts',
-    'tests/setup-env.ts',
-    'tests/teardown.ts',
     'run-tests.ts',
-
-    'eslint.config.ts',
-    'vitest.config.ts',
-    'commitlint.config.ts',
-    'prisma.config.ts',
+    'tests/setup.ts',
+    'tests/teardown.ts',
+    'tests/setup-env.ts',
   ],
 
   project: ['src/**/*.ts', 'tests/**/*.ts', 'prisma/**/*.ts'],
@@ -29,18 +18,9 @@ const config: KnipConfig = {
     '**/*.d.ts',
   ],
 
-  ignoreDependencies: [
-    'husky',
-    'lint-staged',
-    'markdownlint-cli2',
-    'pino-pretty',
-    'cross-env',
-    'rimraf',
-    'npm-run-all',
-    'tsc-alias',
-    'tsconfig-paths',
-    'tsx',
-  ],
+  ignoreDependencies: ['pino-pretty'],
+
+  ignoreBinaries: ['powershell', 'dotenv'],
 };
 
 export default config;
