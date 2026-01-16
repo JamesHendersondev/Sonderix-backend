@@ -12,41 +12,41 @@ This guide walks you from zero to a running local environment.
 
 1. **Clone the repository**
 
-    ```bash
-    git clone https://github.com/HenryHendersonDev/Sonderix-backend.git
-    cd Sonderix-backend
-    ```
+   ```bash
+   git clone https://github.com/HenryHendersonDev/Sonderix-backend.git
+   cd Sonderix-backend
+   ```
 
 2. **Install dependencies**
 
-    ```bash
-    pnpm install
-    ```
+   ```bash
+   pnpm install
+   ```
 
 3. **Configure environment**
 
-    ```bash
-    cp .env.example .env
-    ```
+   ```bash
+   cp .env.example .env
+   ```
 
-    _Note: The default values in `.env.example` are pre-configured to work with the Docker services defined in `compose.yml`._
+   _Note: The default values in `.env.example` are pre-configured to work with the Docker services defined in `compose.yml`._
 
 4. **Start Infrastructure**
 
-    ```bash
-    docker compose up -d
-    ```
+   ```bash
+   docker compose up -d
+   ```
 
-    This spins up PostgreSQL (Port 5432), Redis (Port 6379), and Jaeger (Port 16686).
+   This spins up PostgreSQL (Port 5432), Redis (Port 6379), and Jaeger (Port 16686).
 
 5. **Initialize Database**
 
-    ```bash
-    pnpm run db:migrate:dev
-    pnpm run db:seed:dev
-    ```
+   ```bash
+   pnpm run db:migrate:dev
+   pnpm run db:seed:dev
+   ```
 
-    This applies the Prisma schema and creates default admin users.
+   This applies the Prisma schema and creates default admin users.
 
 ## 2. Running the App
 
