@@ -56,16 +56,30 @@ const makeReq = (partial?: {
     ...partial,
   }) as unknown as Request;
 
+type EventName = 'finish' | 'close' | 'error';
+
 const makeRes = () => {
-  const eventListeners: Record<string, (...args: unknown[]) => void> = {};
+  const eventListeners = new Map<EventName, (...args: unknown[]) => void>();
 
   const res = {
     headersSent: false,
     on: vi.fn((event: string, callback: (...args: unknown[]) => void) => {
-      eventListeners[event] = callback;
+      if (event === 'finish' || event === 'close' || event === 'error') {
+        eventListeners.set(event, callback);
+      }
       return res;
     }),
-    _eventListeners: eventListeners,
+    _eventListeners: {
+      get finish() {
+        return eventListeners.get('finish');
+      },
+      get close() {
+        return eventListeners.get('close');
+      },
+      get error() {
+        return eventListeners.get('error');
+      },
+    },
   };
 
   return res;
@@ -151,7 +165,7 @@ describe('timeoutMiddleware - Unit Tests', () => {
 
     next.mockClear();
 
-    res._eventListeners.finish();
+    res._eventListeners.finish?.();
 
     vi.advanceTimersByTime(101);
 
@@ -168,7 +182,7 @@ describe('timeoutMiddleware - Unit Tests', () => {
 
     next.mockClear();
 
-    res._eventListeners.close();
+    res._eventListeners.close?.();
 
     vi.advanceTimersByTime(101);
 
@@ -185,7 +199,7 @@ describe('timeoutMiddleware - Unit Tests', () => {
 
     next.mockClear();
 
-    res._eventListeners.error();
+    res._eventListeners.error?.();
 
     vi.advanceTimersByTime(101);
 
@@ -220,7 +234,7 @@ describe('timeoutMiddleware - Unit Tests', () => {
 
     next.mockClear();
 
-    res._eventListeners.finish();
+    res._eventListeners.finish?.();
     vi.advanceTimersByTime(100);
 
     expect(next).not.toHaveBeenCalled();

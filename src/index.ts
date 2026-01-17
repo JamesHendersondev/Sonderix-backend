@@ -1,4 +1,5 @@
 import '@/lib/tracing';
+import '@/container';
 
 import { type Server } from 'http';
 

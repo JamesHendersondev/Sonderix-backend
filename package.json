@@ -6,34 +6,42 @@
   "private": true,
   "main": "dist/index.js",
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=22.0.0"
   },
   "scripts": {
+    "---------------- BUILD ----------------": "",
     "build": "rimraf dist && tsc -p tsconfig.build.json && tsc-alias -p tsconfig.build.json --resolve-full-paths",
+    "clean": "rimraf dist coverage",
     "start": "cross-env NODE_ENV=production node dist/index.js",
     "dev": "tsx watch src/index.ts",
-    "clean": "rimraf dist coverage",
-    "lint": "eslint --config ./eslint.config.ts --ext .ts .",
-    "lint:fix": "eslint --config ./eslint.config.ts --ext .ts . --fix",
-    "lint:docs": "markdownlint \"**/*.md\" --ignore node_modules",
-    "format": "prettier --check .",
-    "format:fix": "prettier --write .",
-    "typecheck": "tsc --noEmit",
-    "test": "vitest run",
-    "test:watch": "vitest --ui",
-    "test:coverage": "vitest run --coverage",
-    "check": "run-s lint format typecheck test",
-    "fix": "run-s lint:fix format:fix",
-    "verify": "run-s clean lint format typecheck test:coverage build",
-    "prepare": "husky",
     "worker": "tsx watch src/worker.ts",
-    "db:studio": "powershell -Command \"$env:BROWSER='echo'; npx prisma studio\"",
+    "---------------- DATABASE ----------------": "",
     "db:generate": "prisma generate",
     "db:migrate:dev": "prisma migrate dev",
     "db:migrate:deploy": "prisma migrate deploy",
-    "db:clean": "prisma migrate reset --force && rimraf ./prisma/migrations",
     "db:seed": "prisma db seed",
-    "db:seed:dev": "dotenv -e .env.development -- tsx prisma/devSeed.ts"
+    "db:seed:dev": "dotenv -e .env.development -- tsx prisma/devSeed.ts",
+    "db:studio": "cross-env BROWSER=echo prisma studio",
+    "db:clean": "prisma migrate reset --force && rimraf ./prisma/migrations",
+    "---------------- QUALITY ----------------": "",
+    "lint": "eslint --config ./eslint.config.ts --max-warnings=0 .",
+    "lint:fix": "eslint --config ./eslint.config.ts --fix .",
+    "lint:dead-code": "knip",
+    "format": "prettier --check .",
+    "format:fix": "prettier --write .",
+    "typecheck": "tsc --noEmit",
+    "verify": "run-s clean lint lint:dead-code format typecheck test:coverage build",
+    "---------------- TEST ----------------": "",
+    "test": "vitest run",
+    "test:watch": "vitest --ui",
+    "test:coverage": "vitest run --coverage",
+    "---------------- LIFECYCLE ----------------": "",
+    "prepare": "husky"
+  },
+  "pnpm": {
+    "overrides": {
+      "hono": ">=4.11.4"
+    }
   },
   "lint-staged": {
     "*.{js,ts,jsx,tsx}": [
@@ -46,7 +54,8 @@
     "authentication",
     "nodejs",
     "express",
-    "typescript"
+    "typescript",
+    "hexagonal-architecture"
   ],
   "author": "Sonderix Project",
   "license": "UNLICENSED",
@@ -63,7 +72,7 @@
     "@types/geoip-lite": "^1.4.4",
     "@types/http-errors": "^2.0.5",
     "@types/jsonwebtoken": "^9.0.10",
-    "@types/node": "^25.0.5",
+    "@types/node": "^22.10.7",
     "@types/nodemailer": "^7.0.4",
     "@types/passport": "^1.0.17",
     "@types/passport-google-oauth20": "^2.0.17",
@@ -72,8 +81,6 @@
     "@types/supertest": "^6.0.3",
     "@types/swagger-jsdoc": "^6.0.4",
     "@types/swagger-ui-express": "^4.1.8",
-    "@typescript-eslint/eslint-plugin": "^8.52.0",
-    "@typescript-eslint/parser": "^8.52.0",
     "@vitest/coverage-v8": "3.2.4",
     "@vitest/eslint-plugin": "1.5.2",
     "@vitest/ui": "3.2.4",
@@ -89,8 +96,9 @@
     "eslint-plugin-unicorn": "^62.0.0",
     "globals": "^17.0.0",
     "husky": "^9.1.7",
+    "knip": "^5.81.0",
     "lint-staged": "^16.2.7",
-    "markdownlint-cli": "^0.44.0",
+    "markdownlint-cli2": "^0.20.0",
     "npm-run-all": "^4.1.5",
     "pino-pretty": "^13.1.3",
     "prettier": "^3.7.4",
@@ -98,7 +106,6 @@
     "rimraf": "^6.1.2",
     "supertest": "^7.2.2",
     "tsc-alias": "^1.8.16",
-    "tsconfig-paths": "^4.2.0",
     "tsx": "^4.21.0",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.52.0",
@@ -149,7 +156,6 @@
     "swagger-ui-express": "^5.0.1",
     "tsyringe": "^4.10.0",
     "ua-parser-js": "^2.0.7",
-    "zod": "^4.3.5",
-    "zod-to-ts": "^2.0.0"
+    "zod": "^4.3.5"
   }
 }

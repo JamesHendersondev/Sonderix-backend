@@ -17,6 +17,7 @@ interface Jwk {
   kid: string;
   n: string;
   e: string;
+  [key: string]: unknown;
 }
 
 interface JwksResponse {

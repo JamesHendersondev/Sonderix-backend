@@ -243,11 +243,4 @@ export const startMetricsCollection = (
   }, 5000);
 };
 
-export const stopMetricsCollection = (): void => {
-  if (metricsCollectionInterval) {
-    clearInterval(metricsCollectionInterval);
-    metricsCollectionInterval = null;
-  }
-};
-
 export { registry };

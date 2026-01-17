@@ -11,9 +11,9 @@ We utilize a caching layer (Redis) to optimize read performance. Ensuring consis
 
 We implemented the **Transactional Outbox Pattern**.
 
-1.  Database updates do not write to Redis directly.
-2.  Instead, a `CacheInvalidationEvent` is inserted into the PostgreSQL database **inside the same transaction** as the data update.
-3.  A dedicated background worker processes these events to clear the relevant Redis keys.
+1. Database updates do not write to Redis directly.
+2. Instead, a `CacheInvalidationEvent` is inserted into the PostgreSQL database **inside the same transaction** as the data update.
+3. A dedicated background worker processes these events to clear the relevant Redis keys.
 
 ## Consequences
 

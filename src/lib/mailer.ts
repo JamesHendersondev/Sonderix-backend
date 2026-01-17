@@ -2,6 +2,8 @@ import nodemailer from 'nodemailer';
 
 import { env } from '@/config/env';
 
+import { logger } from './logger';
+
 const createTransporter = (
   host: string | undefined,
   port: number | undefined,
@@ -55,7 +57,7 @@ const sendMailWithFallback = async (
       );
     }
 
-    console.info('Attempting to send email using fallback SMTP server...');
+    logger.warn('Attempting to send email using fallback SMTP server...');
     return await fallbackTransporter.sendMail(mailOptions);
   }
 };

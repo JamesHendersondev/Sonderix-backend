@@ -10,24 +10,23 @@ import app from '@/app';
 
 const BASE_URL = env.TEST_DEFAULT_BASE_PATH;
 
-import { subMinutes } from 'date-fns';
-
-import { env } from '@/config/env';
-import prisma from '@/lib/prisma';
-import redis from '@/lib/redis';
-
 import createTestAccount, {
   genPassword,
   getCsrfToken,
   loginUser,
   makeRegisterBody,
-} from '../helpers/auth.helper';
+} from '@tests/helpers/auth.helper';
 import {
   expireEmailVerificationTokens,
   findUserSession,
   upsertUserAuthenticator,
-} from '../utils/database.utils';
-import validateResponse from '../utils/responseValidate';
+} from '@tests/utils/database.utils';
+import validateResponse from '@tests/utils/responseValidate';
+import { subMinutes } from 'date-fns';
+
+import { env } from '@/config/env';
+import prisma from '@/lib/prisma';
+import redis from '@/lib/redis';
 
 beforeAll(() => {
   vi.stubEnv('AUTH_POINT', '100');

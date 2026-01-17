@@ -23,14 +23,14 @@ We enforce **Conventional Commits**. Your commit message must look like this:
 
 ## 3. Pull Request Process
 
-1.  **Create a Branch:** From `main`.
-2.  **Write Code:** Ensure you stick to the style guide (Prettier/ESLint will help).
-3.  **Write Tests:**
-    - **Unit Tests:** Required for all new Services and Utilities.
-    - **Integration Tests:** Required for all new Repositories.
-    - **E2E Tests:** Required for new API endpoints.
-4.  **Verify:** Run `npm run verify` locally. This runs linting, type-checking, and tests. **If this fails, do not open a PR.**
-5.  **Open PR:** Target `main`. Provide a clear description of changes.
+1. **Create a Branch:** From `main`.
+2. **Write Code:** Ensure you stick to the style guide (Prettier/ESLint will help).
+3. **Write Tests:**
+   - **Unit Tests:** Required for all new Services and Utilities.
+   - **Integration Tests:** Required for all new Repositories.
+   - **E2E Tests:** Required for new API endpoints.
+4. **Verify:** Run `npm run verify` locally. This runs linting, type-checking, and tests. **If this fails, do not open a PR.**
+5. **Open PR:** Target `main`. Provide a clear description of changes.
 
 ## 4. Coding Standards
 

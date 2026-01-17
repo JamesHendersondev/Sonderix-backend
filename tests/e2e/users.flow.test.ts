@@ -10,11 +10,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import app from '@/app';
 
 const BASE_URL = env.TEST_DEFAULT_BASE_PATH;
+import { findUserSession } from '@tests/utils/database.utils';
+import validateResponse from '@tests/utils/responseValidate';
+
 import { env } from '@/config/env';
 import type { SanitizedUserType } from '@/modules/types/response.type';
-
-import { findUserSession } from '../utils/database.utils';
-import validateResponse from '../utils/responseValidate';
 
 vi.mock('@/shared/utils/storage/providers/cloudinary', () => ({
   generateSignedUploadParams: vi.fn(),

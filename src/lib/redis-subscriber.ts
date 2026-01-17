@@ -59,4 +59,3 @@ class RedisSubscriber {
 }
 
 export const redisSubscriber = new RedisSubscriber();
-export { RedisSubscriber };

@@ -7,9 +7,9 @@ import app from '@/app';
 
 const BASE_URL = env.TEST_DEFAULT_BASE_PATH;
 
-import { env } from '@/config/env';
+import validateResponse from '@tests/utils/responseValidate';
 
-import validateResponse from '../utils/responseValidate';
+import { env } from '@/config/env';
 
 describe('Test Suite for Password Reset | account.forgotPassword, account.resetPassword', () => {
   it('should send the password reset email when request is made', async () => {

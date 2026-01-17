@@ -176,6 +176,18 @@ export default defineConfig(
         },
       ],
       'simple-import-sort/exports': 'error',
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['../*'],
+              message:
+                'Usage of relative parent imports is forbidden. Please use "@/..." alias.',
+            },
+          ],
+        },
+      ],
     },
   },
 
@@ -193,6 +205,16 @@ export default defineConfig(
       'unicorn/prefer-top-level-await': 'error',
       'unicorn/better-regex': 'warn',
       'unicorn/empty-brace-spaces': 'error',
+    },
+  },
+
+  // ==================== CONSOLE POLICY (MAIN APP) ====================
+  {
+    name: 'sonderix/console-policy',
+    files: ['src/**/*.ts'],
+    ignores: ['src/index.ts', 'src/worker.ts'],
+    rules: {
+      'no-console': ['error', { allow: ['warn', 'error'] }],
     },
   },
 
