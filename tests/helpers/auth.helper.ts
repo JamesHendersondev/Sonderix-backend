@@ -6,11 +6,12 @@ import request from 'supertest';
 import app from '@/app';
 
 const BASE_URL = env.TEST_DEFAULT_BASE_PATH;
+import { updateUser } from '@tests/utils/database.utils';
+
 import { env } from '@/config/env';
 import { passwordRegex } from '@/modules/account/account.dto';
 import type { RegisterUserInputType } from '@/modules/auth/auth.dto';
 
-import { updateUser } from '../utils/database.utils';
 // ============================================================================
 // Types
 // ============================================================================
