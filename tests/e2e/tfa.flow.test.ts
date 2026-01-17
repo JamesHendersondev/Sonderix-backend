@@ -7,9 +7,9 @@ import app from '@/app';
 
 const BASE_URL = env.TEST_DEFAULT_BASE_PATH;
 
-import { env } from '@/config/env';
+import validateResponse from '@tests/utils/responseValidate';
 
-import validateResponse from '../utils/responseValidate';
+import { env } from '@/config/env';
 
 describe('Test Suite for 2FA Setup', () => {
   it('should successfully set up TOTP for a user', async () => {
